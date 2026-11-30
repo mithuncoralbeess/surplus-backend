@@ -980,128 +980,176 @@ def _build_enquiries_report(request, for_export=False):
     elif blocked_f == "no":
         cont_qs = cont_qs.filter(is_blocked=False)
 
+    from concurrent.futures import ThreadPoolExecutor
+
     # Counts per source (applying filters except `type` so KPI breakdown stays clear)
     if not q and not status_f and not blocked_f and period_f == "all":
         counts_key = "rpt_enquiries_default_counts_v2"
         counts = cache.get(counts_key)
         if counts is None:
-            counts = (prod_qs.count(), lot_qs.count(), part_qs.count(), cont_qs.count(), source_qs.count())
+            with ThreadPoolExecutor(max_workers=5) as ex:
+                f1 = ex.submit(prod_qs.count)
+                f2 = ex.submit(lot_qs.count)
+                f3 = ex.submit(part_qs.count)
+                f4 = ex.submit(cont_qs.count)
+                f5 = ex.submit(source_qs.count)
+                counts = (f1.result(), f2.result(), f3.result(), f4.result(), f5.result())
             cache.set(counts_key, counts, 300)
         prod_cnt, lot_cnt, part_cnt, cont_cnt, source_cnt = counts
     else:
-        prod_cnt = prod_qs.count() if not blocked_f else 0
-        lot_cnt = lot_qs.count() if not blocked_f else 0
-        part_cnt = part_qs.count() if not blocked_f else 0
-        cont_cnt = cont_qs.count()
-        source_cnt = source_qs.count() if not blocked_f else 0
+        with ThreadPoolExecutor(max_workers=5) as ex:
+            f1 = ex.submit(prod_qs.count) if not blocked_f else None
+            f2 = ex.submit(lot_qs.count) if not blocked_f else None
+            f3 = ex.submit(part_qs.count) if not blocked_f else None
+            f4 = ex.submit(cont_qs.count)
+            f5 = ex.submit(source_qs.count) if not blocked_f else None
+            prod_cnt = f1.result() if f1 else 0
+            lot_cnt = f2.result() if f2 else 0
+            part_cnt = f3.result() if f3 else 0
+            cont_cnt = f4.result()
+            source_cnt = f5.result() if f5 else 0
 
-    rows = []
     limit_each = 1000 if for_export else 50
 
-    if type_f in ("", "seller_product") and not blocked_f:
-        for p in prod_qs.order_by("-created_at")[:limit_each]:
-            v_email = p.vendor.email if p.vendor else "—"
-            v_phone = p.vendor.mobile_number if p.vendor else "—"
-            val = (p.liquidating_price or Decimal("0")) * (p.quantity or 0)
-            rows.append({
-                "id": p.id,
-                "drill_kind": "product",
-                "detail_url": f"/admin/enquiries/seller/{p.id}/",
-                "sort_dt": p.created_at,
-                "cells": {
-                    "type": "Seller Product",
-                    "reference": f"{p.product_name} ({p.product_code or p.product_id})",
-                    "email": v_email,
-                    "phone": v_phone or "—",
-                    "subject": f"{p.category.name if p.category else 'General'} · {p.quantity:,} units",
-                    "value": _fmt_money(val, p.currency or "USD"),
-                    "status": p.get_enquiry_status_display(),
-                    "status_raw": (p.enquiry_status or "").lower(),
-                    "created_at": _fmt_dt(p.created_at),
-                },
-            })
+    def _fetch_prod():
+        if type_f in ("", "seller_product") and not blocked_f:
+            return list(prod_qs.order_by("-created_at")[:limit_each])
+        return []
 
-    if type_f in ("", "lot") and not blocked_f:
-        for l in lot_qs.order_by("-created_at")[:limit_each]:
-            v_email = l.vendor.email if l.vendor else "—"
-            v_phone = l.vendor.mobile_number if l.vendor else "—"
-            rows.append({
-                "id": l.id,
-                "drill_kind": "lot",
-                "detail_url": f"/admin/enquiries/lots/{l.id}/",
-                "sort_dt": l.created_at,
-                "cells": {
-                    "type": "Lot Submission",
-                    "reference": f"{l.lot_number} · {l.title or 'Bulk Lot'}",
-                    "email": v_email,
-                    "phone": v_phone or "—",
-                    "subject": f"{l.number_of_distinct_skus or 0} SKUs · {l.total_units_quantity or 0:,} units",
-                    "value": _fmt_money(l.ask_price_surplus_payout, l.currency or "USD") if l.ask_price_surplus_payout else "—",
-                    "status": (l.enquiry_status or "pending").replace("_", " ").title(),
-                    "status_raw": (l.enquiry_status or "").lower(),
-                    "created_at": _fmt_dt(l.created_at),
-                },
-            })
+    def _fetch_lot():
+        if type_f in ("", "lot") and not blocked_f:
+            return list(lot_qs.order_by("-created_at")[:limit_each])
+        return []
 
-    if type_f in ("", "partnership") and not blocked_f:
-        for pe in part_qs.order_by("-created_at")[:limit_each]:
-            rows.append({
-                "id": pe.id,
-                "drill_kind": "",
-                "detail_url": "/admin/enquiries/partnership/",
-                "sort_dt": pe.created_at,
-                "cells": {
-                    "type": "Partnership",
-                    "reference": pe.name,
-                    "email": pe.email,
-                    "phone": "—",
-                    "subject": pe.subject or pe.partnership_interest or "Partnership",
-                    "value": "—",
-                    "status": (pe.status or "PENDING").title(),
-                    "status_raw": (pe.status or "").lower(),
-                    "created_at": _fmt_dt(pe.created_at),
-                },
-            })
+    def _fetch_part():
+        if type_f in ("", "partnership") and not blocked_f:
+            return list(part_qs.order_by("-created_at")[:limit_each])
+        return []
 
-    if type_f in ("", "sourcing") and not blocked_f:
-        for se in source_qs.order_by("-created_at")[:limit_each]:
-            rows.append({
-                "id": se.id,
-                "drill_kind": "",
-                "detail_url": "/admin/enquiries/sourcing/",
-                "sort_dt": se.created_at,
-                "cells": {
-                    "type": "Sourcing",
-                    "reference": se.full_name,
-                    "email": se.email,
-                    "phone": se.phone or "—",
-                    "subject": f"{se.item_name} ({se.quantity or 'Any qty'})" if se.item_name else (se.source_widget or "Sourcing Desk"),
-                    "value": str(se.target_price) if se.target_price else "—",
-                    "status": (se.status or "PENDING").replace("_", " ").title(),
-                    "status_raw": (se.status or "").lower(),
-                    "created_at": _fmt_dt(se.created_at),
-                },
-            })
+    def _fetch_source():
+        if type_f in ("", "sourcing") and not blocked_f:
+            return list(source_qs.order_by("-created_at")[:limit_each])
+        return []
 
-    if type_f in ("", "contact"):
-        for ce in cont_qs.order_by("-created_at")[:limit_each]:
-            rows.append({
-                "id": ce.id,
-                "drill_kind": "",
-                "detail_url": "/admin/enquiries/contact-us/",
-                "sort_dt": ce.created_at,
-                "cells": {
-                    "type": "Contact",
-                    "reference": ce.full_name,
-                    "email": ce.email,
-                    "phone": ce.phone or "—",
-                    "subject": ce.enquiry_type or (ce.message[:45] if ce.message else "General"),
-                    "value": "—",
-                    "status": "Blocked" if ce.is_blocked else (ce.status or "PENDING").title(),
-                    "status_raw": "declined" if ce.is_blocked else (ce.status or "").lower(),
-                    "created_at": _fmt_dt(ce.created_at),
-                },
-            })
+    def _fetch_cont():
+        if type_f in ("", "contact"):
+            return list(cont_qs.order_by("-created_at")[:limit_each])
+        return []
+
+    with ThreadPoolExecutor(max_workers=5) as executor:
+        f_p = executor.submit(_fetch_prod)
+        f_l = executor.submit(_fetch_lot)
+        f_pa = executor.submit(_fetch_part)
+        f_s = executor.submit(_fetch_source)
+        f_c = executor.submit(_fetch_cont)
+
+        prod_items = f_p.result()
+        lot_items = f_l.result()
+        part_items = f_pa.result()
+        source_items = f_s.result()
+        cont_items = f_c.result()
+
+    rows = []
+
+    for p in prod_items:
+        v_email = p.vendor.email if p.vendor else "—"
+        v_phone = p.vendor.mobile_number if p.vendor else "—"
+        val = (p.liquidating_price or Decimal("0")) * (p.quantity or 0)
+        rows.append({
+            "id": p.id,
+            "drill_kind": "product",
+            "detail_url": f"/admin/enquiries/seller/{p.id}/",
+            "sort_dt": p.created_at,
+            "cells": {
+                "type": "Seller Product",
+                "reference": f"{p.product_name} ({p.product_code or p.product_id})",
+                "email": v_email,
+                "phone": v_phone or "—",
+                "subject": f"{p.category.name if p.category else 'General'} · {p.quantity:,} units",
+                "value": _fmt_money(val, p.currency or "USD"),
+                "status": p.get_enquiry_status_display(),
+                "status_raw": (p.enquiry_status or "").lower(),
+                "created_at": _fmt_dt(p.created_at),
+            },
+        })
+
+    for l in lot_items:
+        v_email = l.vendor.email if l.vendor else "—"
+        v_phone = l.vendor.mobile_number if l.vendor else "—"
+        rows.append({
+            "id": l.id,
+            "drill_kind": "lot",
+            "detail_url": f"/admin/enquiries/lots/{l.id}/",
+            "sort_dt": l.created_at,
+            "cells": {
+                "type": "Lot Submission",
+                "reference": f"{l.lot_number} · {l.title or 'Bulk Lot'}",
+                "email": v_email,
+                "phone": v_phone or "—",
+                "subject": f"{l.number_of_distinct_skus or 0} SKUs · {l.total_units_quantity or 0:,} units",
+                "value": _fmt_money(l.ask_price_surplus_payout, l.currency or "USD") if l.ask_price_surplus_payout else "—",
+                "status": (l.enquiry_status or "pending").replace("_", " ").title(),
+                "status_raw": (l.enquiry_status or "").lower(),
+                "created_at": _fmt_dt(l.created_at),
+            },
+        })
+
+    for pe in part_items:
+        rows.append({
+            "id": pe.id,
+            "drill_kind": "",
+            "detail_url": "/admin/enquiries/partnership/",
+            "sort_dt": pe.created_at,
+            "cells": {
+                "type": "Partnership",
+                "reference": pe.name,
+                "email": pe.email,
+                "phone": "—",
+                "subject": pe.subject or pe.partnership_interest or "Partnership",
+                "value": "—",
+                "status": (pe.status or "PENDING").title(),
+                "status_raw": (pe.status or "").lower(),
+                "created_at": _fmt_dt(pe.created_at),
+            },
+        })
+
+    for se in source_items:
+        rows.append({
+            "id": se.id,
+            "drill_kind": "",
+            "detail_url": "/admin/enquiries/sourcing/",
+            "sort_dt": se.created_at,
+            "cells": {
+                "type": "Sourcing",
+                "reference": se.full_name,
+                "email": se.email,
+                "phone": se.phone or "—",
+                "subject": f"{se.item_name} ({se.quantity or 'Any qty'})" if se.item_name else (se.source_widget or "Sourcing Desk"),
+                "value": str(se.target_price) if se.target_price else "—",
+                "status": (se.status or "PENDING").replace("_", " ").title(),
+                "status_raw": (se.status or "").lower(),
+                "created_at": _fmt_dt(se.created_at),
+            },
+        })
+
+    for ce in cont_items:
+        rows.append({
+            "id": ce.id,
+            "drill_kind": "",
+            "detail_url": "/admin/enquiries/contact-us/",
+            "sort_dt": ce.created_at,
+            "cells": {
+                "type": "Contact",
+                "reference": ce.full_name,
+                "email": ce.email,
+                "phone": ce.phone or "—",
+                "subject": ce.enquiry_type or (ce.message[:45] if ce.message else "General"),
+                "value": "—",
+                "status": "Blocked" if ce.is_blocked else (ce.status or "PENDING").title(),
+                "status_raw": "declined" if ce.is_blocked else (ce.status or "").lower(),
+                "created_at": _fmt_dt(ce.created_at),
+            },
+        })
 
     sort_param = request.GET.get("sort", "-created_at")
     reverse = sort_param != "created_at"

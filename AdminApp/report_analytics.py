@@ -104,70 +104,36 @@ def get_products_comparative_analytics(now=None) -> Dict[str, Any]:
         sub_quarter=Count("id", filter=Q(created_at__gte=q_start)),
     )
 
-    # 3. Sub-Category Wise Breakdown for Products (Available & Comparative Submissions)
-    # Available active products by category & subcategory
+    # 3. Sub-Category Wise Breakdown for Products (Available & Comparative Submissions) in 1 Query
     prod_cat_subcat_qs = (
-        Product.objects.filter(is_active=True, category__isnull=False)
+        Product.objects.filter(category__isnull=False)
+        .filter(Q(is_active=True) | Q(created_at__gte=q_start))
         .values("category_id", "category__name", "subcategory_id", "subcategory__name")
         .annotate(
-            available_count=Count("id"),
-            total_units=Coalesce(Sum("quantity"), Value(0)),
-        )
-        .order_by("-available_count")
-    )
-
-    # Product Submissions by Category & Subcategory across windows
-    prod_submissions_qs = (
-        Product.objects.filter(created_at__gte=q_start, category__isnull=False)
-        .values("category_id", "category__name", "subcategory_id", "subcategory__name")
-        .annotate(
+            available_count=Count("id", filter=Q(is_active=True)),
+            total_units=Coalesce(Sum("quantity", filter=Q(is_active=True)), Value(0)),
             week_count=Count("id", filter=Q(created_at__gte=w_start)),
             month_count=Count("id", filter=Q(created_at__gte=m_start)),
-            quarter_count=Count("id"),
+            quarter_count=Count("id", filter=Q(created_at__gte=q_start)),
             pending_count=Count("id", filter=Q(enquiry_status__in=["pending", "PENDING", "CORRECTION_NEEDED"])),
         )
     )
 
-    prod_sub_map = {}
-    for item in prod_submissions_qs:
-        key = (item["category_id"], item["subcategory_id"])
-        prod_sub_map[key] = item
-
-    prod_breakdown = []
-    seen_prod_keys = set()
-    for item in prod_cat_subcat_qs:
-        key = (item["category_id"], item["subcategory_id"])
-        seen_prod_keys.add(key)
-        sub_data = prod_sub_map.get(key, {})
-        prod_breakdown.append({
+    prod_breakdown = [
+        {
             "category_id": item["category_id"],
             "category_name": item["category__name"] or "Uncategorized",
             "subcategory_id": item["subcategory_id"],
             "subcategory_name": item["subcategory__name"] or "General / All",
             "available_count": item["available_count"],
             "available_units": item["total_units"],
-            "pending_approval": sub_data.get("pending_count", 0),
-            "submitted_week": sub_data.get("week_count", 0),
-            "submitted_month": sub_data.get("month_count", 0),
-            "submitted_quarter": sub_data.get("quarter_count", 0),
-        })
-
-    # Include any items that had submissions in last quarter but no active available inventory right now
-    for key, sub_data in prod_sub_map.items():
-        if key not in seen_prod_keys:
-            prod_breakdown.append({
-                "category_id": sub_data["category_id"],
-                "category_name": sub_data["category__name"] or "Uncategorized",
-                "subcategory_id": sub_data["subcategory_id"],
-                "subcategory_name": sub_data["subcategory__name"] or "General / All",
-                "available_count": 0,
-                "available_units": 0,
-                "pending_approval": sub_data.get("pending_count", 0),
-                "submitted_week": sub_data.get("week_count", 0),
-                "submitted_month": sub_data.get("month_count", 0),
-                "submitted_quarter": sub_data.get("quarter_count", 0),
-            })
-
+            "pending_approval": item["pending_count"],
+            "submitted_week": item["week_count"],
+            "submitted_month": item["month_count"],
+            "submitted_quarter": item["quarter_count"],
+        }
+        for item in prod_cat_subcat_qs
+    ]
     prod_breakdown.sort(key=lambda x: (x["available_count"], x["submitted_quarter"]), reverse=True)
 
     # 4. Category & Allocation Wise Breakdown for Lots (Available & Comparative Submissions)
@@ -241,44 +207,117 @@ def get_category_rankings_analytics() -> Dict[str, Any]:
       4. RFQ Demand Ranking (Highest buyer RFQ demand)
       5. Submission Activity Ranking (Highest new listings)
       6. Sales Ranking (Highest accepted deal volume / proforma value)
+    Optimized: Consolidates 7 sequential queries into 2 queries.
     """
-    # 1. Quantity Ranking (Units)
-    qty_ranking = list(
-        Product.objects.filter(is_active=True, category__isnull=False)
-        .values("category_id", "category__name", "subcategory_id", "subcategory__name")
-        .annotate(
-            total_units=Coalesce(Sum("quantity"), Value(0)),
-            listings_count=Count("id")
-        )
-        .order_by("-total_units")[:15]
-    )
+    now = timezone.now()
+    sub_window = now - timedelta(days=90)
 
-    # 2. Valuation Ranking ($ Value)
-    val_ranking = list(
-        Product.objects.filter(is_active=True, category__isnull=False)
-        .values("category_id", "category__name", "subcategory_id", "subcategory__name")
-        .annotate(
-            total_val=Sum(
-                Coalesce("current_price", "liquidating_price", Value(0), output_field=DecimalField()) * F("quantity")
-            ),
-            listings_count=Count("id"),
-        )
-        .order_by("-total_val")[:15]
-    )
-
-    # 3. Views / Engagement Ranking (Clicks / Views)
-    views_ranking = list(
+    # 1. Product Dimensions (Quantity, Valuation, Views, Submissions, Category Summary) in 1 query
+    prod_grouped = list(
         Product.objects.filter(category__isnull=False)
         .values("category_id", "category__name", "subcategory_id", "subcategory__name")
         .annotate(
-            total_views=Sum("views_count"),
-            listings_count=Count("id")
+            active_count=Count("id", filter=Q(is_active=True)),
+            total_units=Coalesce(Sum("quantity", filter=Q(is_active=True)), Value(0)),
+            total_val=Coalesce(Sum(
+                Coalesce("current_price", "liquidating_price", Value(0), output_field=DecimalField()) * F("quantity"),
+                filter=Q(is_active=True)
+            ), Value(Decimal("0.00"), output_field=DecimalField())),
+            total_views=Coalesce(Sum("views_count"), Value(0)),
+            recent_submissions=Count("id", filter=Q(created_at__gte=sub_window)),
+            total_submissions=Count("id"),
         )
-        .order_by("-total_views")[:15]
     )
 
-    # 4. RFQ Demand Ranking (Top-to-Bottom RFQs)
-    rfq_ranking = list(
+    qty_ranking = sorted(
+        [
+            {
+                "category_id": x["category_id"],
+                "category__name": x["category__name"],
+                "subcategory_id": x["subcategory_id"],
+                "subcategory__name": x["subcategory__name"],
+                "total_units": x["total_units"],
+                "listings_count": x["active_count"],
+            }
+            for x in prod_grouped if x["active_count"] > 0
+        ],
+        key=lambda x: x["total_units"],
+        reverse=True
+    )[:15]
+
+    val_ranking = sorted(
+        [
+            {
+                "category_id": x["category_id"],
+                "category__name": x["category__name"],
+                "subcategory_id": x["subcategory_id"],
+                "subcategory__name": x["subcategory__name"],
+                "total_val": x["total_val"],
+                "listings_count": x["active_count"],
+            }
+            for x in prod_grouped if x["active_count"] > 0
+        ],
+        key=lambda x: x["total_val"],
+        reverse=True
+    )[:15]
+
+    views_ranking = sorted(
+        [
+            {
+                "category_id": x["category_id"],
+                "category__name": x["category__name"],
+                "subcategory_id": x["subcategory_id"],
+                "subcategory__name": x["subcategory__name"],
+                "total_views": x["total_views"],
+                "listings_count": x["total_submissions"],
+            }
+            for x in prod_grouped
+        ],
+        key=lambda x: x["total_views"],
+        reverse=True
+    )[:15]
+
+    sub_ranking = sorted(
+        [
+            {
+                "category_id": x["category_id"],
+                "category__name": x["category__name"],
+                "subcategory_id": x["subcategory_id"],
+                "subcategory__name": x["subcategory__name"],
+                "recent_submissions": x["recent_submissions"],
+                "total_submissions": x["total_submissions"],
+            }
+            for x in prod_grouped
+        ],
+        key=lambda x: x["recent_submissions"],
+        reverse=True
+    )[:15]
+
+    # Category summary aggregated in-memory
+    cat_summary_map = {}
+    for x in prod_grouped:
+        if x["active_count"] <= 0 and x["total_submissions"] <= 0:
+            continue
+        c_id = x["category_id"]
+        c_name = x["category__name"] or "Uncategorized"
+        if c_id not in cat_summary_map:
+            cat_summary_map[c_id] = {
+                "category_id": c_id,
+                "category__name": c_name,
+                "total_products": 0,
+                "total_units": 0,
+                "total_value": Decimal("0.00"),
+                "total_views": 0,
+            }
+        cat_summary_map[c_id]["total_products"] += x["active_count"]
+        cat_summary_map[c_id]["total_units"] += x["total_units"]
+        cat_summary_map[c_id]["total_value"] += x["total_val"]
+        cat_summary_map[c_id]["total_views"] += x["total_views"]
+
+    category_summary = sorted(cat_summary_map.values(), key=lambda x: x["total_value"], reverse=True)[:12]
+
+    # 2. RFQ Demand & Sales Ranking in 1 Query
+    rfq_grouped = list(
         RfqEnquiryItem.objects.filter(product__isnull=False, product__category__isnull=False)
         .values(
             category_id=F("product__category_id"),
@@ -288,57 +327,43 @@ def get_category_rankings_analytics() -> Dict[str, Any]:
         )
         .annotate(
             rfq_count=Count("id"),
-            total_rfq_qty=Coalesce(Sum("quantity"), Value(0))
+            total_rfq_qty=Coalesce(Sum("quantity"), Value(0)),
+            deal_count=Count("id", filter=Q(rfq__status__in=["ACCEPTED", "QUOTED", "accepted", "quoted"])),
+            accepted_amount=Coalesce(Sum("rfq__proforma_amount", filter=Q(rfq__status__in=["ACCEPTED", "QUOTED", "accepted", "quoted"])), Value(Decimal("0.00"), output_field=DecimalField())),
         )
-        .order_by("-rfq_count")[:15]
     )
 
-    # 5. Submission Ranking (Recently Added Listings)
-    now = timezone.now()
-    sub_ranking = list(
-        Product.objects.filter(category__isnull=False)
-        .values("category_id", "category__name", "subcategory_id", "subcategory__name")
-        .annotate(
-            recent_submissions=Count("id", filter=Q(created_at__gte=now - timedelta(days=90))),
-            total_submissions=Count("id")
-        )
-        .order_by("-recent_submissions")[:15]
-    )
+    rfq_ranking = sorted(
+        [
+            {
+                "category_id": x["category_id"],
+                "category__name": x["category__name"],
+                "subcategory_id": x["subcategory_id"],
+                "subcategory__name": x["subcategory__name"],
+                "rfq_count": x["rfq_count"],
+                "total_rfq_qty": x["total_rfq_qty"],
+            }
+            for x in rfq_grouped
+        ],
+        key=lambda x: x["rfq_count"],
+        reverse=True
+    )[:15]
 
-    # 6. Sales / Accepted Proforma Ranking
-    sales_ranking = list(
-        RfqEnquiryItem.objects.filter(
-            rfq__status__in=["ACCEPTED", "QUOTED", "accepted", "quoted"],
-            product__isnull=False,
-            product__category__isnull=False
-        )
-        .values(
-            category_id=F("product__category_id"),
-            category__name=F("product__category__name"),
-            subcategory_id=F("product__subcategory_id"),
-            subcategory__name=F("product__subcategory__name"),
-        )
-        .annotate(
-            deal_count=Count("id"),
-            accepted_amount=Coalesce(Sum("rfq__proforma_amount"), Value(Decimal("0.00")))
-        )
-        .order_by("-deal_count")[:15]
-    )
-
-    # Summary by Category (Aggregated level for overview bar charts)
-    category_summary = list(
-        Product.objects.filter(is_active=True, category__isnull=False)
-        .values("category_id", "category__name")
-        .annotate(
-            total_products=Count("id"),
-            total_units=Coalesce(Sum("quantity"), Value(0)),
-            total_value=Sum(
-                Coalesce("current_price", "liquidating_price", Value(0), output_field=DecimalField()) * F("quantity")
-            ),
-            total_views=Sum("views_count"),
-        )
-        .order_by("-total_value")[:12]
-    )
+    sales_ranking = sorted(
+        [
+            {
+                "category_id": x["category_id"],
+                "category__name": x["category__name"],
+                "subcategory_id": x["subcategory_id"],
+                "subcategory__name": x["subcategory__name"],
+                "deal_count": x["deal_count"],
+                "accepted_amount": x["accepted_amount"],
+            }
+            for x in rfq_grouped if x["deal_count"] > 0
+        ],
+        key=lambda x: x["deal_count"],
+        reverse=True
+    )[:15]
 
     return {
         "quantity_ranking": qty_ranking,
@@ -672,24 +697,18 @@ def get_geography_analytics() -> Dict[str, Any]:
         .order_by("inventory_country", "-products_count")
     )
 
-    # 8. Country-wise Where Are Most Sellers & Buyers From
-    top_seller_countries = list(
-        VendorDetails.objects.filter(user_type__in=["SELLER", "BOTH"])
-        .exclude(country__isnull=True)
-        .exclude(country="")
-        .values("country")
-        .annotate(seller_count=Count("id"))
-        .order_by("-seller_count")[:10]
-    )
+    # 8. Country-wise Where Are Most Sellers & Buyers From (extracted in-memory from user_country_map)
+    top_seller_countries = sorted(
+        [{"country": c, "seller_count": d.get("sellers", 0)} for c, d in user_country_map.items() if d.get("sellers", 0) > 0],
+        key=lambda x: x["seller_count"],
+        reverse=True
+    )[:10]
 
-    top_buyer_countries = list(
-        VendorDetails.objects.filter(user_type__in=["BUYER", "BOTH"])
-        .exclude(country__isnull=True)
-        .exclude(country="")
-        .values("country")
-        .annotate(buyer_count=Count("id"))
-        .order_by("-buyer_count")[:10]
-    )
+    top_buyer_countries = sorted(
+        [{"country": c, "buyer_count": d.get("buyers", 0)} for c, d in user_country_map.items() if d.get("buyers", 0) > 0],
+        key=lambda x: x["buyer_count"],
+        reverse=True
+    )[:10]
 
     return {
         "country_analytics": country_analytics,
@@ -711,30 +730,40 @@ def get_geography_analytics() -> Dict[str, Any]:
 # ==============================================================================
 # 5. Master Aggregator Bundle
 # ==============================================================================
-def get_full_report_and_analysis_bundle(force_refresh=False) -> Dict[str, Any]:
+def get_full_report_and_analysis_bundle(period: str = "30d", force_refresh: bool = False) -> Dict[str, Any]:
     """
     Consolidates Products, Category Rankings, Users, and Geography into one
-    master analytics bundle with intelligent caching for instant dashboard loads.
+    master analytics bundle with multi-threaded parallel execution and intelligent caching
+    for instant dashboard loads.
     """
-    cache_key = "report_and_analysis_master_bundle_v1"
+    from concurrent.futures import ThreadPoolExecutor
+
+    cache_key = f"report_and_analysis_bundle_v2_{period}"
     if not force_refresh:
         cached = cache.get(cache_key)
         if cached is not None:
             return cached
 
     now = timezone.now()
-    products_data = get_products_comparative_analytics(now=now)
-    categories_data = get_category_rankings_analytics()
-    users_data = get_users_comparative_analytics(now=now)
-    geography_data = get_geography_analytics()
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        f_prod = executor.submit(get_products_comparative_analytics, now)
+        f_cat = executor.submit(get_category_rankings_analytics)
+        f_usr = executor.submit(get_users_comparative_analytics, now)
+        f_geo = executor.submit(get_geography_analytics)
+
+        products_data = f_prod.result()
+        categories_data = f_cat.result()
+        users_data = f_usr.result()
+        geography_data = f_geo.result()
 
     bundle = {
         "products": products_data,
         "categories": categories_data,
         "users": users_data,
         "geography": geography_data,
+        "period": period,
         "generated_at": now.strftime("%Y-%m-%d %H:%M:%S UTC"),
     }
 
-    cache.set(cache_key, bundle, timeout=120)  # 2 minutes cache
+    cache.set(cache_key, bundle, timeout=600)  # 10 minutes cache
     return bundle
