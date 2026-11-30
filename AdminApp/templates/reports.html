@@ -5,1061 +5,574 @@
 
 {% block content %}
 <style>
-    /* ==========================================================================
-   COMMAND CENTER DESIGN SYSTEM — FULL-VERSION CLEAN SLATE
+/* ==========================================================================
+   DASHSPACE / FULL-VERSION MODERN REPORT & ANALYSIS DESIGN SYSTEM
    ========================================================================== */
 
-    :root {
-        --cc-bg: #f8fafc;
-        --cc-card: #ffffff;
-        --cc-text-dark: #0f172a;
-        --cc-text-body: #334155;
-        --cc-text-sub: #64748b;
-        --cc-text-muted: #94a3b8;
-        --cc-border: #e2e8f0;
-        --cc-border-subtle: #f1f5f9;
-        --cc-primary: #0f172a;
-        --cc-brand: #059669;
-        --cc-brand-hover: #047857;
-        --cc-amber-bg: #fffbeb;
-        --cc-amber-border: #fde68a;
-        --cc-amber-text: #92400e;
-        --cc-radius-xl: 18px;
-        --cc-radius-lg: 14px;
-        --cc-radius-md: 10px;
-        --cc-radius-pill: 9999px;
-        --cc-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
-    }
-
-    [data-bs-theme="dark"] {
-        --cc-bg: #0b1120;
-        --cc-card: #1e293b;
-        --cc-text-dark: #f8fafc;
-        --cc-text-body: #cbd5e1;
-        --cc-text-sub: #94a3b8;
-        --cc-text-muted: #64748b;
-        --cc-border: #334155;
-        --cc-border-subtle: #1e293b;
-        --cc-amber-bg: rgba(245, 158, 11, 0.12);
-        --cc-amber-border: rgba(245, 158, 11, 0.3);
-        --cc-amber-text: #fbbf24;
-    }
-
-    .command-center-wrap {
-        max-width: 1480px;
-        margin: 0 auto;
-        padding-bottom: 3.5rem;
-    }
-
-    /* Header */
-    .cc-eyebrow {
-        font-size: 0.72rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: #64748b;
-        margin-bottom: 0.25rem;
-    }
-
-    .cc-title {
-        font-size: 1.85rem;
-        font-weight: 800;
-        color: var(--cc-text-dark);
-        letter-spacing: -0.03em;
-        line-height: 1.15;
-        margin: 0;
-    }
-
-    .cc-subtitle {
-        font-size: 0.88rem;
-        color: var(--cc-text-sub);
-        margin-top: 0.3rem;
-    }
-
-    /* Pill Tabs */
-    .cc-period-pills {
-        display: inline-flex;
-        align-items: center;
-        background: #e2e8f0;
-        padding: 3px;
-        border-radius: 9px;
-        gap: 2px;
-    }
-
-    [data-bs-theme="dark"] .cc-period-pills {
-        background: #334155;
-    }
-
-    .cc-period-btn {
-        border: none;
-        background: transparent;
-        font-size: 0.78rem;
-        font-weight: 600;
-        color: #475569;
-        padding: 0.35rem 0.85rem;
-        border-radius: 7px;
-        text-decoration: none;
-        transition: all 0.15s ease;
-    }
-
-    [data-bs-theme="dark"] .cc-period-btn {
-        color: #cbd5e1;
-    }
-
-    .cc-period-btn.active {
-        background: #0f766e;
-        color: #ffffff !important;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-    }
-
-    .cc-btn-export {
-        background: #ffffff;
-        border: 1px solid #cbd5e1;
-        color: #334155;
-        font-size: 0.82rem;
-        font-weight: 600;
-        padding: 0.42rem 1.1rem;
-        border-radius: 9px;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.45rem;
-        text-decoration: none;
-        transition: all 0.15s ease;
-    }
-
-    .cc-btn-export:hover {
-        background: #f8fafc;
-        color: #0f172a;
-        border-color: #94a3b8;
-    }
-
-    /* ==========================================================================
-       DOCUMENT REQUIREMENTS: 4 BUSINESS PILLARS & COMPARATIVE DESIGN SYSTEM
-       ========================================================================== */
-
-    .dash-domain-tabs-wrap {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.75rem;
-        background: #f1f5f9;
-        padding: 6px;
-        border-radius: 16px;
-        border: 1px solid var(--cc-border);
-    }
-
-    [data-bs-theme="dark"] .dash-domain-tabs-wrap {
-        background: #1e293b;
-        border-color: #334155;
-    }
-
-    .dash-domain-tabs {
-        display: inline-flex;
-        flex-wrap: wrap;
-        gap: 4px;
-        width: 100%;
-    }
-
-    .dash-domain-tab-btn {
-        flex: 1;
-        min-width: 180px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        padding: 0.65rem 1rem;
-        font-size: 0.84rem;
-        font-weight: 700;
-        color: var(--cc-text-sub);
-        border: none;
-        background: transparent;
-        border-radius: 12px;
-        transition: all 0.2s ease;
-        cursor: pointer;
-        text-align: center;
-    }
-
-    .dash-domain-tab-btn:hover {
-        background: rgba(255, 255, 255, 0.7);
-        color: var(--cc-text-dark);
-    }
-
-    [data-bs-theme="dark"] .dash-domain-tab-btn:hover {
-        background: rgba(255, 255, 255, 0.08);
-        color: #f8fafc;
-    }
-
-    .dash-domain-tab-btn.active {
-        background: #0f766e !important;
-        color: #ffffff !important;
-        box-shadow: 0 4px 12px rgba(15, 118, 110, 0.25);
-    }
-
-    /* Comparative KPI Card with Week/Month/Quarter */
-    .comp-kpi-card {
-        background: var(--cc-card);
-        border: 1px solid var(--cc-border);
-        border-radius: var(--cc-radius-lg);
-        padding: 1.25rem 1.35rem;
-        box-shadow: var(--cc-shadow);
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        position: relative;
-    }
-
-    .comp-kpi-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 0.5rem;
-    }
-
-    .comp-kpi-title {
-        font-size: 0.74rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: var(--cc-text-sub);
-    }
-
-    .comp-kpi-value {
-        font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
-        font-size: 1.75rem;
-        font-weight: 800;
-        color: var(--cc-text-dark);
-        line-height: 1.1;
-        margin-bottom: 0.85rem;
-    }
-
-    .comp-window-strip {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 6px;
-        background: #f8fafc;
-        border: 1px solid #eef2f6;
-        border-radius: 10px;
-        padding: 8px 10px;
-    }
-
-    [data-bs-theme="dark"] .comp-window-strip {
-        background: #0f172a;
-        border-color: #1e293b;
-    }
-
-    .comp-window-col {
-        text-align: center;
-    }
-
-    .comp-window-label {
-        font-size: 0.65rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        color: var(--cc-text-muted);
-        display: block;
-        letter-spacing: 0.04em;
-    }
-
-    .comp-window-num {
-        font-family: 'Outfit', 'Plus Jakarta Sans', monospace;
-        font-size: 0.95rem;
-        font-weight: 700;
-        color: var(--cc-text-dark);
-        margin-top: 2px;
-        display: block;
-    }
-
-    /* Ranking Board Dimensions Switcher */
-    .ranking-nav-wrap {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        background: #f1f5f9;
-        padding: 4px;
-        border-radius: var(--cc-radius-pill);
-        margin-bottom: 1.25rem;
-    }
-
-    [data-bs-theme="dark"] .ranking-nav-wrap {
-        background: #1e293b;
-    }
-
-    .ranking-nav-btn {
-        border: none;
-        background: transparent;
-        padding: 0.4rem 0.95rem;
-        border-radius: var(--cc-radius-pill);
-        font-size: 0.80rem;
-        font-weight: 700;
-        color: var(--cc-text-sub);
-        transition: all 0.18s ease;
-        cursor: pointer;
-    }
-
-    .ranking-nav-btn:hover {
-        color: var(--cc-text-dark);
-    }
-
-    .ranking-nav-btn.active {
-        background: #ffffff;
-        color: #0f766e;
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-    }
-
-    [data-bs-theme="dark"] .ranking-nav-btn.active {
-        background: #334155;
-        color: #34d399;
-    }
-
-    /* Rank Badges */
-    .rank-badge {
-        width: 26px;
-        height: 26px;
-        border-radius: 50%;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: 800;
-        font-size: 0.76rem;
-    }
-
-    .rank-1 { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
-    .rank-2 { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
-    .rank-3 { background: #ffedd5; color: #c2410c; border: 1px solid #fed7aa; }
-    .rank-default { background: transparent; color: #94a3b8; font-weight: 600; }
-
-    /* Progress visual bar in tables */
-    .metric-progress-track {
-        height: 6px;
-        background: #e2e8f0;
-        border-radius: 9999px;
-        overflow: hidden;
-        margin-top: 4px;
-        width: 100%;
-        max-width: 120px;
-    }
-
-    .metric-progress-fill {
-        height: 100%;
-        border-radius: 9999px;
-        background: #0f766e;
-    }
-
-    .metric-progress-fill.amber { background: #f59e0b; }
-    .metric-progress-fill.blue { background: #2563eb; }
-    .metric-progress-fill.violet { background: #7c3aed; }
-
-    /* Search input inside section cards */
-    .table-search-input {
-        background-color: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: var(--cc-radius-pill);
-        padding: 0.45rem 1rem 0.45rem 2.2rem;
-        font-size: 0.82rem;
-        color: var(--cc-text-dark);
-        transition: all 0.2s ease;
-    }
-
-    .table-search-input:focus {
-        background-color: #ffffff;
-        border-color: #0f766e;
-        box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
-        outline: none;
-    }
-
-    [data-bs-theme="dark"] .cc-btn-export {
-        background: #1e293b;
-        border-color: #334155;
-        color: #e2e8f0;
-    }
-
-    /* Alert Banner */
-    .cc-alert-banner {
-        background: #fffbeb;
-        border: 1px solid #fef3c7;
-        border-radius: 14px;
-        padding: 1.1rem 1.35rem;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1.25rem;
-        margin-bottom: 2rem;
-    }
-
-    [data-bs-theme="dark"] .cc-alert-banner {
-        background: rgba(245, 158, 11, 0.10);
-        border-color: rgba(245, 158, 11, 0.25);
-    }
-
-    .cc-alert-title {
-        font-size: 0.95rem;
-        font-weight: 700;
-        color: #92400e;
-        margin-bottom: 0.2rem;
-        display: flex;
-        align-items: center;
-        gap: 0.45rem;
-    }
-
-    [data-bs-theme="dark"] .cc-alert-title {
-        color: #fde68a;
-    }
-
-    .cc-alert-body {
-        font-size: 0.84rem;
-        color: #78350f;
-        line-height: 1.45;
-        margin: 0;
-    }
-
-    [data-bs-theme="dark"] .cc-alert-body {
-        color: #fef3c7;
-    }
-
-    .cc-alert-btn {
-        background: #065f46;
-        color: #ffffff !important;
-        font-size: 0.82rem;
-        font-weight: 600;
-        padding: 0.55rem 1.25rem;
-        border-radius: 9px;
-        white-space: nowrap;
-        text-decoration: none;
-        transition: background-color 0.15s ease;
-        border: none;
-    }
-
-    .cc-alert-btn:hover {
-        background: #047857;
-    }
-
-    /* Needs Your Attention Cards */
-    .cc-section-label {
-        font-size: 0.92rem;
-        font-weight: 700;
-        color: var(--cc-text-dark);
-        display: flex;
-        align-items: center;
-        gap: 0.55rem;
-        margin-bottom: 1rem;
-    }
-
-    .cc-badge-count {
-        background: #fee2e2;
-        color: #991b1b;
-        font-size: 0.72rem;
-        font-weight: 700;
-        padding: 0.15rem 0.55rem;
-        border-radius: var(--cc-radius-pill);
-    }
-
-    .cc-attention-card {
-        background: var(--cc-card);
-        border: 1px solid var(--cc-border);
-        border-radius: 12px;
-        padding: 1.25rem 1.2rem;
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        transition: transform 0.15s ease, box-shadow 0.15s ease;
-        box-shadow: var(--cc-shadow);
-    }
-
-    .cc-attention-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
-    }
-
-    .cc-card-top-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 0.75rem;
-    }
-
-    .cc-card-tag {
-        font-size: 0.70rem;
-        font-weight: 800;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        display: flex;
-        align-items: center;
-        gap: 0.35rem;
-    }
-
-    .tag-approvals {
-        color: #d97706;
-    }
-
-    .tag-demand {
-        color: #ef4444;
-    }
-
-    .tag-outliers {
-        color: #f59e0b;
-    }
-
-    .tag-supplygap {
-        color: #0d9488;
-    }
-
-    .tag-cleanup {
-        color: #ea580c;
-    }
-
-    .cc-card-big-num {
-        font-size: 2.2rem;
-        font-weight: 800;
-        color: var(--cc-text-dark);
-        line-height: 1;
-        margin-bottom: 0.35rem;
-        letter-spacing: -0.03em;
-    }
-
-    .cc-card-title {
-        font-size: 0.88rem;
-        font-weight: 700;
-        color: var(--cc-text-dark);
-        margin-bottom: 0.35rem;
-    }
-
-    .cc-card-sub {
-        font-size: 0.76rem;
-        color: var(--cc-text-sub);
-        line-height: 1.35;
-        margin-bottom: 1.15rem;
-        flex-grow: 1;
-    }
-
-    .cc-card-btn {
-        font-size: 0.78rem;
-        font-weight: 700;
-        padding: 0.42rem 0.85rem;
-        border-radius: 7px;
-        text-align: center;
-        text-decoration: none;
-        display: block;
-        width: 100%;
-        transition: all 0.15s ease;
-    }
-
-    .btn-approvals {
-        background: #b45309;
-        color: #ffffff !important;
-    }
-
-    .btn-approvals:hover {
-        background: #92400e;
-    }
-
-    .btn-demand {
-        background: #b91c1c;
-        color: #ffffff !important;
-    }
-
-    .btn-demand:hover {
-        background: #991b1b;
-    }
-
-    .btn-outliers {
-        background: #b45309;
-        color: #ffffff !important;
-    }
-
-    .btn-outliers:hover {
-        background: #92400e;
-    }
-
-    .btn-supplygap {
-        background: transparent;
-        border: 1px solid #0d9488;
-        color: #0f766e !important;
-    }
-
-    .btn-supplygap:hover {
-        background: rgba(13, 148, 136, 0.08);
-    }
-
-    .btn-cleanup {
-        background: #c2410c;
-        color: #ffffff !important;
-    }
-
-    .btn-cleanup:hover {
-        background: #9a3412;
-    }
-
-    /* Pulse Section */
-    .cc-pulse-card {
-        background: var(--cc-card);
-        border: 1px solid var(--cc-border);
-        border-radius: 12px;
-        padding: 1.25rem 1.5rem;
-        box-shadow: var(--cc-shadow);
-        margin-bottom: 2rem;
-    }
-
-    .cc-pulse-item {
-        border-right: 1px solid var(--cc-border-subtle);
-        padding: 0.35rem 1rem;
-    }
-
-    .cc-pulse-item:last-child {
-        border-right: none;
-    }
-
-    .cc-pulse-label {
-        font-size: 0.70rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: var(--cc-text-sub);
-        margin-bottom: 0.4rem;
-    }
-
-    .cc-pulse-val-wrap {
-        display: flex;
-        align-items: baseline;
-        gap: 0.45rem;
-    }
-
-    .cc-pulse-val {
-        font-size: 1.55rem;
-        font-weight: 800;
-        color: var(--cc-text-dark);
-        line-height: 1;
-    }
-
-    .cc-pulse-delta {
-        font-size: 0.76rem;
-        font-weight: 700;
-    }
-
-    .delta-up {
-        color: #16a34a;
-    }
-
-    .delta-down {
-        color: #dc2626;
-    }
-
-    .delta-neutral {
-        color: #94a3b8;
-    }
-
-    /* Where to Act Tables */
-    .cc-act-card {
-        background: var(--cc-card);
-        border: 1px solid var(--cc-border);
-        border-radius: 12px;
-        padding: 1.35rem;
-        box-shadow: var(--cc-shadow);
-        height: 100%;
-    }
-
-    .cc-act-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 1.15rem;
-    }
-
-    .cc-act-title {
-        font-size: 0.95rem;
-        font-weight: 700;
-        color: var(--cc-text-dark);
-        margin: 0;
-    }
-
-    .cc-act-badge {
-        font-size: 0.74rem;
-        color: var(--cc-text-sub);
-    }
-
-    .cc-table {
-        width: 100%;
-        border-collapse: collapse;
-    }
-
-    .cc-table th {
-        font-size: 0.70rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: var(--cc-text-sub);
-        padding: 0.6rem 0.75rem;
-        border-bottom: 1px solid var(--cc-border);
-    }
-
-    .cc-table td {
-        font-size: 0.82rem;
-        padding: 0.75rem 0.75rem;
-        border-bottom: 1px solid var(--cc-border-subtle);
-        color: var(--cc-text-body);
-    }
-
-    .cc-table tr:last-child td {
-        border-bottom: none;
-    }
-
-    /* Pill Badges in Supply/Demand */
-    .pill-signal {
-        display: inline-block;
-        font-size: 0.70rem;
-        font-weight: 700;
-        padding: 0.2rem 0.55rem;
-        border-radius: 6px;
-        text-transform: lowercase;
-    }
-
-    .pill-under {
-        background: #fef2f2;
-        color: #b91c1c;
-    }
-
-    .pill-over {
-        background: #fffbeb;
-        color: #b45309;
-    }
-
-    .pill-balanced {
-        background: #f0fdf4;
-        color: #15803d;
-    }
-
-    .cc-link-action {
-        color: #0d9488;
-        font-size: 0.78rem;
-        font-weight: 700;
-        text-decoration: none;
-    }
-
-    .cc-link-action:hover {
-        color: #0f766e;
-        text-decoration: underline;
-    }
-
-    /* Recent Activity Feed */
-    .cc-activity-list {
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
-    }
-
-    .cc-activity-item {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 0.75rem;
-        padding-bottom: 0.85rem;
-        border-bottom: 1px solid var(--cc-border-subtle);
-    }
-
-    .cc-activity-item:last-child {
-        border-bottom: none;
-        padding-bottom: 0;
-    }
-
-    .cc-activity-left {
-        display: flex;
-        align-items: flex-start;
-        gap: 0.65rem;
-    }
-
-    .cc-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        margin-top: 5px;
-        flex-shrink: 0;
-    }
-
-    .dot-red {
-        background-color: #ef4444;
-    }
-
-    .dot-amber {
-        background-color: #f59e0b;
-    }
-
-    .dot-green {
-        background-color: #10b981;
-    }
-
-    .cc-activity-title {
-        font-size: 0.84rem;
-        font-weight: 700;
-        color: var(--cc-text-dark);
-        line-height: 1.25;
-    }
-
-    .cc-activity-sub {
-        font-size: 0.75rem;
-        color: var(--cc-text-sub);
-        margin-top: 0.15rem;
-    }
-
-    .cc-activity-time {
-        font-size: 0.72rem;
-        color: var(--cc-text-muted);
-        white-space: nowrap;
-    }
-
-    /* Bottom Explanatory Banner */
-    .cc-why-banner {
-        background: #ffffff;
-        border: 1px solid var(--cc-border);
-        border-radius: 12px;
-        padding: 1rem 1.35rem;
-        margin-top: 2rem;
-        box-shadow: var(--cc-shadow);
-    }
-
-    [data-bs-theme="dark"] .cc-why-banner {
-        background: #1e293b;
-        border-color: #334155;
-    }
-
-    .cc-why-banner p {
-        font-size: 0.82rem;
-        color: var(--cc-text-sub);
-        line-height: 1.5;
-        margin: 0;
-    }
-
-    .cc-why-banner strong {
-        color: var(--cc-text-dark);
-    }
-
-    /* Catalog Breakdown by Category & Subcategories */
-    .cat-breakdown-card {
-        background: #ffffff;
-        border: 1px solid var(--cc-border);
-        border-radius: 14px;
-        padding: 1.35rem 1.5rem;
-        box-shadow: var(--cc-shadow);
-        margin-top: 1.75rem;
-    }
-
-    [data-bs-theme="dark"] .cat-breakdown-card {
-        background: #1e293b;
-        border-color: #334155;
-    }
-
-    .cat-breakdown-table {
-        width: 100%;
-        margin-bottom: 0;
-    }
-
-    .cat-breakdown-table thead th {
-        background: #f8fafc;
-        font-size: 0.72rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: var(--cc-text-sub);
-        padding: 0.75rem 1rem;
-        border-bottom: 1px solid var(--cc-border);
-        white-space: nowrap;
-    }
-
-    [data-bs-theme="dark"] .cat-breakdown-table thead th {
-        background: #0f172a;
-        border-color: #334155;
-    }
-
-    .cat-main-row {
-        transition: background 0.15s ease;
-        cursor: pointer;
-    }
-
-    .cat-main-row:hover {
-        background: rgba(241, 245, 249, 0.7);
-    }
-
-    [data-bs-theme="dark"] .cat-main-row:hover {
-        background: rgba(51, 65, 85, 0.4);
-    }
-
-    .cat-main-row td {
-        padding: 0.95rem 1rem;
-        border-bottom: 1px solid var(--cc-border-subtle);
-        vertical-align: middle;
-    }
-
-    .cat-chevron-btn {
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        width: 28px !important;
-        height: 28px !important;
-        min-width: 28px !important;
-        min-height: 28px !important;
-        max-width: 28px !important;
-        max-height: 28px !important;
-        padding: 0 !important;
-        border-radius: 6px;
-        background: var(--cc-border-subtle);
-        border: 1px solid var(--cc-border);
-        color: var(--cc-text-sub);
-        font-size: 0.78rem;
-        transition: all 0.2s ease;
-        cursor: pointer;
-        text-decoration: none;
-        flex-shrink: 0 !important;
-        margin-right: 1.25rem !important;
-    }
-
-    .cat-chevron-btn:hover {
-        background: #0f766e;
-        color: #ffffff;
-        border-color: #0f766e;
-    }
-
-    .cat-chevron-btn.expanded i {
-        transform: rotate(90deg);
-    }
-
-    .cat-chevron-btn i {
-        transition: transform 0.2s ease;
-    }
-
-    .cat-sub-drawer {
-        background: #fafbfd;
-        border-bottom: 1px solid var(--cc-border);
-    }
-
-    [data-bs-theme="dark"] .cat-sub-drawer {
-        background: #0f172a;
-        border-color: #334155;
-    }
-
-    .subcat-box {
-        padding: 1.1rem 1.25rem 1.25rem 2.5rem;
-    }
-
-    .subcat-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-        gap: 0.75rem;
-    }
-
-    .subcat-item-card {
-        background: #ffffff;
-        border: 1px solid var(--cc-border);
-        border-radius: 10px;
-        padding: 0.7rem 0.9rem;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.75rem;
-        transition: all 0.15s ease;
-        text-decoration: none;
-        color: inherit;
-    }
-
-    [data-bs-theme="dark"] .subcat-item-card {
-        background: #1e293b;
-        border-color: #334155;
-    }
-
-    .subcat-item-card:hover {
-        border-color: #0f766e;
-        transform: translateY(-1px);
-        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
-    }
-
-    .subcat-item-card.has-products {
-        border-left: 3.5px solid #0f766e;
-    }
-
-    .subcat-item-card.empty-cat {
-        opacity: 0.75;
-    }
-
-    .cat-share-bar-wrap {
-        width: 90px;
-        height: 6px;
-        background: #e2e8f0;
-        border-radius: 999px;
-        overflow: hidden;
-    }
-
-    [data-bs-theme="dark"] .cat-share-bar-wrap {
-        background: #334155;
-    }
-
-    .cat-share-bar-fill {
-        height: 100%;
-        background: #0f766e;
-        border-radius: 999px;
-    }
+:root {
+    --dash-bg: #f8fafc;
+    --dash-card: #ffffff;
+    --dash-text-dark: #0f172a;
+    --dash-text-body: #334155;
+    --dash-text-sub: #64748b;
+    --dash-text-muted: #94a3b8;
+    --dash-border: #e2e8f0;
+    --dash-border-subtle: #f1f5f9;
+    --dash-primary: #4f46e5;
+    --dash-primary-hover: #4338ca;
+    --dash-primary-light: #eef2ff;
+    --dash-emerald: #10b981;
+    --dash-emerald-light: #ecfdf5;
+    --dash-amber: #f59e0b;
+    --dash-amber-light: #fffbeb;
+    --dash-rose: #f43f5e;
+    --dash-rose-light: #fff1f2;
+    --dash-blue: #0284c7;
+    --dash-blue-light: #f0f9ff;
+    --dash-purple: #7c3aed;
+    --dash-purple-light: #f5f3ff;
+    --dash-radius-xl: 16px;
+    --dash-radius-lg: 12px;
+    --dash-radius-md: 8px;
+    --dash-radius-pill: 9999px;
+    --dash-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
+    --dash-shadow-hover: 0 10px 25px -4px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.03);
+}
+
+[data-bs-theme="dark"] {
+    --dash-bg: #0f172a;
+    --dash-card: #1e293b;
+    --dash-text-dark: #f8fafc;
+    --dash-text-body: #cbd5e1;
+    --dash-text-sub: #94a3b8;
+    --dash-text-muted: #64748b;
+    --dash-border: #334155;
+    --dash-border-subtle: #1e293b;
+    --dash-primary-light: rgba(79, 70, 229, 0.15);
+    --dash-emerald-light: rgba(16, 185, 129, 0.15);
+    --dash-amber-light: rgba(245, 158, 11, 0.15);
+    --dash-rose-light: rgba(244, 63, 94, 0.15);
+    --dash-blue-light: rgba(2, 132, 199, 0.15);
+    --dash-purple-light: rgba(124, 58, 237, 0.15);
+    --dash-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.25);
+    --dash-shadow-hover: 0 10px 25px -4px rgba(0, 0, 0, 0.45);
+}
+
+.report-container {
+    max-width: 1540px;
+    margin: 0 auto;
+    padding-bottom: 3.5rem;
+}
+
+/* Breadcrumb pill */
+.dash-breadcrumb-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.85rem;
+    border-radius: var(--dash-radius-pill);
+    background: #f1f5f9;
+    border: 1px solid var(--dash-border);
+    font-size: 0.78rem;
+    font-weight: 500;
+    margin-bottom: 0.75rem;
+}
+.dash-breadcrumb-pill a {
+    color: var(--dash-text-sub);
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+.dash-breadcrumb-pill a:hover {
+    color: var(--dash-primary);
+}
+.dash-breadcrumb-pill .sep {
+    color: #94a3b8;
+    font-size: 0.7rem;
+}
+.dash-breadcrumb-pill .current {
+    color: var(--dash-text-dark);
+    font-weight: 600;
+}
+
+/* Page Header */
+.dash-header-title {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--dash-text-dark);
+    letter-spacing: -0.025em;
+    margin: 0;
+    line-height: 1.2;
+}
+.dash-header-sub {
+    font-size: 0.86rem;
+    color: var(--dash-text-sub);
+    margin: 0.25rem 0 0 0;
+}
+
+/* Period Pills */
+.dash-period-pills {
+    display: inline-flex;
+    align-items: center;
+    background: #f1f5f9;
+    padding: 4px;
+    border-radius: var(--dash-radius-pill);
+    border: 1px solid var(--dash-border);
+    gap: 3px;
+}
+[data-bs-theme="dark"] .dash-period-pills {
+    background: #1e293b;
+}
+.dash-period-btn {
+    border: none;
+    background: transparent;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--dash-text-sub);
+    padding: 0.4rem 0.95rem;
+    border-radius: var(--dash-radius-pill);
+    text-decoration: none;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+}
+.dash-period-btn:hover {
+    color: var(--dash-text-dark);
+    background: rgba(255, 255, 255, 0.7);
+}
+.dash-period-btn.active {
+    background: #ffffff !important;
+    color: var(--dash-primary) !important;
+    font-weight: 700;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+[data-bs-theme="dark"] .dash-period-btn.active {
+    background: #334155 !important;
+    color: #ffffff !important;
+}
+
+/* Export Button */
+.dash-btn-export {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: #ffffff;
+    border: 1px solid var(--dash-border);
+    border-radius: var(--dash-radius-pill);
+    padding: 0.45rem 1.15rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--dash-text-dark);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    transition: all 0.18s ease;
+    text-decoration: none;
+}
+.dash-btn-export:hover {
+    border-color: var(--dash-primary);
+    color: var(--dash-primary);
+    background: var(--dash-primary-light);
+}
+
+/* 4 Document Pillars Switcher Navigation */
+.dash-pillars-nav-wrap {
+    margin-bottom: 2rem;
+}
+.dash-pillars-nav {
+    display: flex;
+    align-items: center;
+    background: #f1f5f9;
+    padding: 6px;
+    border-radius: 14px;
+    border: 1px solid var(--dash-border);
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.dash-pillars-nav::-webkit-scrollbar {
+    display: none;
+}
+[data-bs-theme="dark"] .dash-pillars-nav {
+    background: #1e293b;
+}
+.dash-pillar-btn {
+    flex: 1;
+    min-width: 170px;
+    border: none;
+    background: transparent;
+    color: var(--dash-text-sub);
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0.65rem 1.25rem;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    white-space: nowrap;
+}
+.dash-pillar-btn:hover {
+    color: var(--dash-text-dark);
+    background: rgba(255, 255, 255, 0.6);
+}
+.dash-pillar-btn.active {
+    background: var(--dash-primary) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35);
+}
+.dash-pillar-btn i {
+    font-size: 1.05rem;
+}
+
+/* Modern Card (DashSpace) */
+.dash-card {
+    background: var(--dash-card);
+    border: 1px solid var(--dash-border);
+    border-radius: var(--dash-radius-lg);
+    box-shadow: var(--dash-shadow);
+    transition: all 0.2s ease;
+    margin-bottom: 1.75rem;
+    overflow: hidden;
+}
+.dash-card-header {
+    padding: 1.15rem 1.5rem;
+    border-bottom: 1px solid var(--dash-border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    background: #ffffff;
+}
+[data-bs-theme="dark"] .dash-card-header {
+    background: #1e293b;
+}
+.dash-card-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--dash-text-dark);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    letter-spacing: -0.01em;
+}
+.dash-card-subtitle {
+    font-size: 0.8125rem;
+    color: var(--dash-text-sub);
+    margin: 0.25rem 0 0 0;
+}
+.dash-card-body {
+    padding: 1.5rem;
+}
+
+/* Statistic Widget (KPI Card) */
+.dash-stat-widget {
+    background: var(--dash-card);
+    border: 1px solid var(--dash-border);
+    border-radius: var(--dash-radius-lg);
+    padding: 1.35rem 1.45rem;
+    box-shadow: var(--dash-shadow);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.dash-stat-widget:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--dash-shadow-hover);
+}
+.dash-stat-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+}
+.dash-stat-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    flex-shrink: 0;
+}
+.dash-stat-icon.emerald { background: var(--dash-emerald-light); color: var(--dash-emerald); }
+.dash-stat-icon.amber { background: var(--dash-amber-light); color: var(--dash-amber); }
+.dash-stat-icon.indigo { background: var(--dash-primary-light); color: var(--dash-primary); }
+.dash-stat-icon.rose { background: var(--dash-rose-light); color: var(--dash-rose); }
+.dash-stat-icon.blue { background: var(--dash-blue-light); color: var(--dash-blue); }
+.dash-stat-icon.purple { background: var(--dash-purple-light); color: var(--dash-purple); }
+
+.dash-stat-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--dash-text-sub);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.25rem;
+}
+.dash-stat-value {
+    font-size: 1.85rem;
+    font-weight: 800;
+    color: var(--dash-text-dark);
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+}
+
+/* Micro-Strip for Rolling Submissions (7d, 30d, 90d) */
+.dash-stat-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding: 0.65rem 0.5rem;
+    background: var(--dash-border-subtle);
+    border: 1px solid var(--dash-border);
+    border-radius: 10px;
+    margin-top: 1.15rem;
+    text-align: center;
+}
+.dash-stat-strip-col:not(:last-child) {
+    border-right: 1px solid var(--dash-border);
+}
+.dash-stat-strip-lbl {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--dash-text-muted);
+}
+.dash-stat-strip-val {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 700;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Modern Tables (DashSpace Table) */
+.dash-table {
+    width: 100%;
+    margin-bottom: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+.dash-table thead th {
+    background: #f8fafc;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--dash-text-sub);
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--dash-border);
+    white-space: nowrap;
+}
+[data-bs-theme="dark"] .dash-table thead th {
+    background: #0f172a;
+}
+.dash-table tbody td {
+    padding: 0.88rem 1rem;
+    font-size: 0.84rem;
+    color: var(--dash-text-body);
+    border-bottom: 1px solid var(--dash-border-subtle);
+    vertical-align: middle;
+    transition: background 0.15s ease;
+}
+.dash-table tbody tr:hover td {
+    background-color: rgba(248, 250, 252, 0.8);
+}
+[data-bs-theme="dark"] .dash-table tbody tr:hover td {
+    background-color: rgba(51, 65, 85, 0.35);
+}
+
+/* Rank Badges */
+.dash-rank-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    font-family: ui-monospace, monospace;
+}
+.dash-rank-badge.rank-1 { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+.dash-rank-badge.rank-2 { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+.dash-rank-badge.rank-3 { background: #ffedd5; color: #c2410c; border: 1px solid #fed7aa; }
+.dash-rank-badge.rank-def { background: #f8fafc; color: #64748b; border: 1px solid var(--dash-border); }
+
+/* Progress Bar in Tables */
+.dash-prog-track {
+    width: 100%;
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: var(--dash-radius-pill);
+    overflow: hidden;
+}
+[data-bs-theme="dark"] .dash-prog-track { background: #334155; }
+.dash-prog-fill {
+    height: 100%;
+    border-radius: var(--dash-radius-pill);
+}
+.dash-prog-fill.emerald { background: var(--dash-emerald); }
+.dash-prog-fill.indigo { background: var(--dash-primary); }
+.dash-prog-fill.purple { background: var(--dash-purple); }
+.dash-prog-fill.amber { background: var(--dash-amber); }
+.dash-prog-fill.blue { background: var(--dash-blue); }
+
+/* Table Search Input */
+.dash-table-search {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+.dash-table-search i {
+    position: absolute;
+    left: 0.85rem;
+    color: var(--dash-text-muted);
+    font-size: 0.85rem;
+    pointer-events: none;
+}
+.dash-table-search input {
+    height: 38px;
+    border-radius: var(--dash-radius-pill);
+    border: 1px solid var(--dash-border);
+    padding: 0.4rem 1rem 0.4rem 2.2rem;
+    font-size: 0.82rem;
+    background: #ffffff;
+    color: var(--dash-text-dark);
+    min-width: 240px;
+    transition: all 0.18s ease;
+}
+.dash-table-search input:focus {
+    outline: none;
+    border-color: var(--dash-primary);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+}
+
+/* 6-Dimension Switcher Pills (Pillar 2) */
+.dash-dim-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 5px;
+    background: #f1f5f9;
+    border-radius: 12px;
+    border: 1px solid var(--dash-border);
+    margin-bottom: 1.5rem;
+}
+[data-bs-theme="dark"] .dash-dim-nav { background: #1e293b; }
+.dash-dim-btn {
+    border: none;
+    background: transparent;
+    color: var(--dash-text-sub);
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0.45rem 1rem;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+}
+.dash-dim-btn:hover {
+    color: var(--dash-text-dark);
+    background: rgba(255, 255, 255, 0.7);
+}
+.dash-dim-btn.active {
+    background: #ffffff !important;
+    color: var(--dash-primary) !important;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+[data-bs-theme="dark"] .dash-dim-btn.active {
+    background: #334155 !important;
+    color: #ffffff !important;
+}
+
+/* Category Pill Badges */
+.dash-cat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: var(--dash-radius-pill);
+    background: var(--dash-border-subtle);
+    border: 1px solid var(--dash-border);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--dash-text-sub);
+}
 </style>
 
-<div class="container-fluid pt-3">
+<div class="report-container pt-3">
 
     <!-- Top Sub-Navigation Tabs -->
     {% include "partials/reports_nav.html" %}
 
-    <!-- Header & Filter Row -->
+    <!-- Page Breadcrumb -->
+    <div class="dash-breadcrumb-pill">
+        <a href="/admin/dashboard/"><i class="bi bi-house me-1"></i>Dashboard</a>
+        <span class="sep">&gt;</span>
+        <a href="/admin/reports/">Reports &amp; Intelligence</a>
+        <span class="sep">&gt;</span>
+        <span class="current">Report &amp; Analysis</span>
+    </div>
+
+    <!-- Header & Period Filter Row -->
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
         <div>
-            <div class="cc-eyebrow">INTELLIGENCE &amp; ANALYTICS</div>
-            <h1 class="cc-title">Report &amp; Analysis</h1>
-            <p class="cc-subtitle">Operational intelligence across Products, Category Rankings, Users, and Geography.</p>
+            <h1 class="dash-header-title">Report &amp; Analysis</h1>
+            <p class="dash-header-sub">Enterprise multi-dimensional analytics strictly covering Products, Category Rankings, Users, and Geography.</p>
         </div>
 
-        <div class="d-flex align-items-center gap-2">
-            <!-- Period Pills: 7d, 30d, 90d, All -->
-            <div class="cc-period-pills">
-                <a href="?period=7d{% if active_tab %}&tab={{ active_tab }}{% endif %}" class="cc-period-btn {% if period == '7d' %}active{% endif %}">Last Week (7d)</a>
-                <a href="?period=30d{% if active_tab %}&tab={{ active_tab }}{% endif %}" class="cc-period-btn {% if period == '30d' or not period %}active{% endif %}">Last Month (30d)</a>
-                <a href="?period=90d{% if active_tab %}&tab={{ active_tab }}{% endif %}" class="cc-period-btn {% if period == '90d' %}active{% endif %}">Last Quarter (90d)</a>
-                <a href="?period=all{% if active_tab %}&tab={{ active_tab }}{% endif %}" class="cc-period-btn {% if period == 'all' %}active{% endif %}">All Time</a>
+        <div class="d-flex align-items-center flex-wrap gap-2">
+            <!-- Period Rolling Pills: 7d, 30d, 90d, All -->
+            <div class="dash-period-pills">
+                <a href="?period=7d{% if active_tab %}&tab={{ active_tab }}{% endif %}" class="dash-period-btn {% if period == '7d' %}active{% endif %}">Last Week (7d)</a>
+                <a href="?period=30d{% if active_tab %}&tab={{ active_tab }}{% endif %}" class="dash-period-btn {% if period == '30d' or not period %}active{% endif %}">Last Month (30d)</a>
+                <a href="?period=90d{% if active_tab %}&tab={{ active_tab }}{% endif %}" class="dash-period-btn {% if period == '90d' %}active{% endif %}">Last Quarter (90d)</a>
+                <a href="?period=all{% if active_tab %}&tab={{ active_tab }}{% endif %}" class="dash-period-btn {% if period == 'all' %}active{% endif %}">All Time</a>
             </div>
 
-            <!-- Export Button -->
+            <!-- Export Dropdown -->
             <div class="dropdown">
-                <button class="cc-btn-export dropdown-toggle" type="button" data-bs-toggle="dropdown"
-                    aria-expanded="false">
-                    <i class="bi bi-download me-1"></i>
-                    <span>Export</span>
+                <button class="dash-btn-export dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-download"></i>
+                    <span>Export Data</span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3" style="font-size: 0.82rem;">
-                    <li>
-                        <h6 class="dropdown-header text-uppercase text-muted" style="font-size: 0.68rem;">Download Datasets</h6>
-                    </li>
-                    <li><a class="dropdown-item py-2" href="/admin/reports/export/products/"><i
-                                class="bi bi-box-seam me-2 text-success"></i>Products Report (.csv)</a></li>
-                    <li><a class="dropdown-item py-2" href="/admin/reports/export/lots/"><i
-                                class="bi bi-boxes me-2 text-warning"></i>Lots Report (.csv)</a></li>
-                    <li><a class="dropdown-item py-2" href="/admin/reports/export/rfqs/"><i
-                                class="bi bi-file-earmark-text me-2 text-primary"></i>RFQs Demand (.csv)</a></li>
-                    <li><a class="dropdown-item py-2" href="/admin/reports/export/users/"><i
-                                class="bi bi-people me-2 text-info"></i>Users Directory (.csv)</a></li>
+                    <li><h6 class="dropdown-header text-uppercase text-muted" style="font-size: 0.68rem;">Download Datasets (.csv)</h6></li>
+                    <li><a class="dropdown-item py-2" href="/admin/reports/export/products/"><i class="bi bi-box-seam me-2 text-success"></i>Products Report</a></li>
+                    <li><a class="dropdown-item py-2" href="/admin/reports/export/lots/"><i class="bi bi-boxes me-2 text-warning"></i>Lots Report</a></li>
+                    <li><a class="dropdown-item py-2" href="/admin/reports/export/rfqs/"><i class="bi bi-file-earmark-text me-2 text-primary"></i>RFQs Demand</a></li>
+                    <li><a class="dropdown-item py-2" href="/admin/reports/export/users/"><i class="bi bi-people me-2 text-info"></i>Users Directory</a></li>
                 </ul>
             </div>
         </div>
     </div>
 
     <!-- 4 Document Pillars Switcher Navigation -->
-    <div class="dash-domain-tabs-wrap mb-4">
-        <div class="dash-domain-tabs">
-            <button type="button" class="dash-domain-tab-btn {% if not active_tab or active_tab == 'products' %}active{% endif %}" onclick="switchDomain('products', this)">
+    <div class="dash-pillars-nav-wrap">
+        <div class="dash-pillars-nav">
+            <button type="button" class="dash-pillar-btn {% if not active_tab or active_tab == 'products' %}active{% endif %}" onclick="switchDomain('products', this)">
                 <i class="bi bi-box-seam"></i>
                 <span>1. Products &amp; Lots</span>
             </button>
-            <button type="button" class="dash-domain-tab-btn {% if active_tab == 'categories' %}active{% endif %}" onclick="switchDomain('categories', this)">
-                <i class="bi bi-grid-3x3-gap"></i>
+            <button type="button" class="dash-pillar-btn {% if active_tab == 'categories' %}active{% endif %}" onclick="switchDomain('categories', this)">
+                <i class="bi bi-trophy"></i>
                 <span>2. Category Rankings</span>
             </button>
-            <button type="button" class="dash-domain-tab-btn {% if active_tab == 'users' %}active{% endif %}" onclick="switchDomain('users', this)">
+            <button type="button" class="dash-pillar-btn {% if active_tab == 'users' %}active{% endif %}" onclick="switchDomain('users', this)">
                 <i class="bi bi-people"></i>
                 <span>3. Users &amp; Companies</span>
             </button>
-            <button type="button" class="dash-domain-tab-btn {% if active_tab == 'geography' %}active{% endif %}" onclick="switchDomain('geography', this)">
+            <button type="button" class="dash-pillar-btn {% if active_tab == 'geography' %}active{% endif %}" onclick="switchDomain('geography', this)">
                 <i class="bi bi-globe-americas"></i>
                 <span>4. Geography &amp; Regions</span>
             </button>
@@ -1068,48 +581,56 @@
 
 
     <!-- ======================================================================
-         DOMAIN 2: PRODUCTS & LOTS INVENTORY INTELLIGENCE (PILLAR 1)
+         DOMAIN 1: PRODUCTS & LOTS INVENTORY INTELLIGENCE (PILLAR 1)
          ====================================================================== -->
     <div id="domain-products" class="domain-content-panel mb-4" style="{% if active_tab != 'products' %}display: none;{% endif %}">
+        
         <!-- Pillar Header -->
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
             <div>
-                <div class="cc-eyebrow text-success"><i class="bi bi-box-seam me-1"></i>PILLAR 1: INVENTORY &amp; APPROVALS</div>
-                <h2 class="cc-title fs-3">Products &amp; Lots Inventory Intelligence</h2>
-                <p class="cc-subtitle">Sub-category availability, pending review status, and comparative submission velocity.</p>
+                <span class="badge bg-success-subtle text-success border border-success-subtle font-monospace px-2.5 py-1 rounded-pill mb-1">
+                    <i class="bi bi-box-seam me-1"></i>PILLAR 1: INVENTORY &amp; APPROVALS
+                </span>
+                <h2 class="dash-header-title fs-3 mt-1">Products &amp; Lots Inventory Intelligence</h2>
+                <p class="dash-header-sub">Sub-category availability, moderation review status, and comparative submission velocity across rolling windows.</p>
             </div>
             <div class="d-flex align-items-center gap-2">
-                <a href="/admin/reports/export/products/" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-2">
-                    <i class="bi bi-download"></i><span>Export Products</span>
+                <a href="/admin/reports/export/products/" class="dash-btn-export">
+                    <i class="bi bi-download text-success"></i><span>Export Products</span>
                 </a>
-                <a href="/admin/reports/export/lots/" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-2">
-                    <i class="bi bi-download"></i><span>Export Lots</span>
+                <a href="/admin/reports/export/lots/" class="dash-btn-export">
+                    <i class="bi bi-download text-warning"></i><span>Export Lots</span>
                 </a>
             </div>
         </div>
 
-        <!-- KPI Strip: 4 Comparative Cards -->
+        <!-- 4 Statistic Widgets -->
         <div class="row g-3 mb-4">
             <!-- 1. Available Products -->
             <div class="col-12 col-md-6 col-xl-3">
-                <div class="comp-kpi-card">
-                    <div class="comp-kpi-header">
-                        <span class="comp-kpi-title">Active Products</span>
-                        <span class="badge bg-success-subtle text-success rounded-pill px-2 py-0.5" style="font-size: 0.70rem;">Available</span>
+                <div class="dash-stat-widget">
+                    <div class="dash-stat-top">
+                        <div>
+                            <div class="dash-stat-label">Active Products</div>
+                            <div class="dash-stat-value text-success">{{ analytics.products.prod_kpis.total_available|default:0|intcomma }}</div>
+                            <div class="small text-muted font-monospace mt-1">{{ analytics.products.prod_kpis.total_units_available|default:0|intcomma }} units in stock</div>
+                        </div>
+                        <div class="dash-stat-icon emerald">
+                            <i class="bi bi-box-seam"></i>
+                        </div>
                     </div>
-                    <div class="comp-kpi-value">{{ analytics.products.prod_kpis.total_available|default:0|intcomma }}</div>
-                    <div class="comp-window-strip">
-                        <div class="comp-window-col">
-                            <span class="comp-window-label">Last 7d</span>
-                            <span class="comp-window-num text-success">+{{ analytics.products.prod_kpis.sub_week|default:0 }}</span>
+                    <div class="dash-stat-strip">
+                        <div class="dash-stat-strip-col">
+                            <span class="dash-stat-strip-lbl">Last 7d</span>
+                            <span class="dash-stat-strip-val text-success">+{{ analytics.products.prod_kpis.sub_week|default:0 }}</span>
                         </div>
-                        <div class="comp-window-col">
-                            <span class="comp-window-label">Last 30d</span>
-                            <span class="comp-window-num text-primary">+{{ analytics.products.prod_kpis.sub_month|default:0 }}</span>
+                        <div class="dash-stat-strip-col">
+                            <span class="dash-stat-strip-lbl">Last 30d</span>
+                            <span class="dash-stat-strip-val text-primary">+{{ analytics.products.prod_kpis.sub_month|default:0 }}</span>
                         </div>
-                        <div class="comp-window-col">
-                            <span class="comp-window-label">Last 90d</span>
-                            <span class="comp-window-num text-dark">+{{ analytics.products.prod_kpis.sub_quarter|default:0 }}</span>
+                        <div class="dash-stat-strip-col">
+                            <span class="dash-stat-strip-lbl">Last 90d</span>
+                            <span class="dash-stat-strip-val text-dark">+{{ analytics.products.prod_kpis.sub_quarter|default:0 }}</span>
                         </div>
                     </div>
                 </div>
@@ -1117,39 +638,49 @@
 
             <!-- 2. Products Pending Review -->
             <div class="col-12 col-md-6 col-xl-3">
-                <div class="comp-kpi-card">
-                    <div class="comp-kpi-header">
-                        <span class="comp-kpi-title">Products Pending</span>
-                        <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-2 py-0.5" style="font-size: 0.70rem;">Needs Review</span>
+                <div class="dash-stat-widget">
+                    <div class="dash-stat-top">
+                        <div>
+                            <div class="dash-stat-label">Products Pending</div>
+                            <div class="dash-stat-value text-warning">{{ analytics.products.prod_kpis.pending_approval|default:0 }}</div>
+                            <div class="small text-muted font-monospace mt-1">Awaiting moderation review</div>
+                        </div>
+                        <div class="dash-stat-icon amber">
+                            <i class="bi bi-hourglass-split"></i>
+                        </div>
                     </div>
-                    <div class="comp-kpi-value text-warning-emphasis">{{ analytics.products.prod_kpis.pending_approval|default:0 }}</div>
                     <div class="d-flex align-items-center justify-content-between p-2 rounded-3 bg-light border mt-auto">
-                        <span class="small text-muted font-monospace" style="font-size: 0.72rem;">Awaiting moderation</span>
-                        <a href="/admin/reports/products/?segment=needs_approval" class="btn btn-sm btn-primary rounded-pill px-2.5 py-0.5" style="font-size: 0.74rem;">Review &rarr;</a>
+                        <span class="small text-muted font-monospace" style="font-size: 0.72rem;">Action required</span>
+                        <a href="/admin/reports/products/?segment=needs_approval" class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-semibold" style="font-size: 0.76rem;">Review Queue &rarr;</a>
                     </div>
                 </div>
             </div>
 
             <!-- 3. Available Wholesale Lots -->
             <div class="col-12 col-md-6 col-xl-3">
-                <div class="comp-kpi-card">
-                    <div class="comp-kpi-header">
-                        <span class="comp-kpi-title">Available Lots</span>
-                        <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-0.5" style="font-size: 0.70rem;">Pallet Batches</span>
+                <div class="dash-stat-widget">
+                    <div class="dash-stat-top">
+                        <div>
+                            <div class="dash-stat-label">Available Lots</div>
+                            <div class="dash-stat-value text-primary">{{ analytics.products.lot_kpis.total_available|default:0 }}</div>
+                            <div class="small text-muted font-monospace mt-1">{{ analytics.products.lot_kpis.total_units_available|default:0|intcomma }} pallet units</div>
+                        </div>
+                        <div class="dash-stat-icon indigo">
+                            <i class="bi bi-boxes"></i>
+                        </div>
                     </div>
-                    <div class="comp-kpi-value">{{ analytics.products.lot_kpis.total_available|default:0 }}</div>
-                    <div class="comp-window-strip">
-                        <div class="comp-window-col">
-                            <span class="comp-window-label">Last 7d</span>
-                            <span class="comp-window-num text-success">+{{ analytics.products.lot_kpis.sub_week|default:0 }}</span>
+                    <div class="dash-stat-strip">
+                        <div class="dash-stat-strip-col">
+                            <span class="dash-stat-strip-lbl">Last 7d</span>
+                            <span class="dash-stat-strip-val text-success">+{{ analytics.products.lot_kpis.sub_week|default:0 }}</span>
                         </div>
-                        <div class="comp-window-col">
-                            <span class="comp-window-label">Last 30d</span>
-                            <span class="comp-window-num text-primary">+{{ analytics.products.lot_kpis.sub_month|default:0 }}</span>
+                        <div class="dash-stat-strip-col">
+                            <span class="dash-stat-strip-lbl">Last 30d</span>
+                            <span class="dash-stat-strip-val text-primary">+{{ analytics.products.lot_kpis.sub_month|default:0 }}</span>
                         </div>
-                        <div class="comp-window-col">
-                            <span class="comp-window-label">Last 90d</span>
-                            <span class="comp-window-num text-dark">+{{ analytics.products.lot_kpis.sub_quarter|default:0 }}</span>
+                        <div class="dash-stat-strip-col">
+                            <span class="dash-stat-strip-lbl">Last 90d</span>
+                            <span class="dash-stat-strip-val text-dark">+{{ analytics.products.lot_kpis.sub_quarter|default:0 }}</span>
                         </div>
                     </div>
                 </div>
@@ -1157,66 +688,75 @@
 
             <!-- 4. Lots Pending Review -->
             <div class="col-12 col-md-6 col-xl-3">
-                <div class="comp-kpi-card">
-                    <div class="comp-kpi-header">
-                        <span class="comp-kpi-title">Lots Pending</span>
-                        <span class="badge bg-amber-subtle text-amber rounded-pill px-2 py-0.5" style="font-size: 0.70rem; background: #fef3c7; color: #b45309;">Queue</span>
+                <div class="dash-stat-widget">
+                    <div class="dash-stat-top">
+                        <div>
+                            <div class="dash-stat-label">Lots Pending</div>
+                            <div class="dash-stat-value text-danger">{{ analytics.products.lot_kpis.pending_approval|default:0 }}</div>
+                            <div class="small text-muted font-monospace mt-1">Wholesale pallets in queue</div>
+                        </div>
+                        <div class="dash-stat-icon rose">
+                            <i class="bi bi-shield-exclamation"></i>
+                        </div>
                     </div>
-                    <div class="comp-kpi-value text-danger">{{ analytics.products.lot_kpis.pending_approval|default:0 }}</div>
                     <div class="d-flex align-items-center justify-content-between p-2 rounded-3 bg-light border mt-auto">
-                        <span class="small text-muted font-monospace" style="font-size: 0.72rem;">Pending Lot batches</span>
-                        <a href="/admin/reports/lots/?status=pending" class="btn btn-sm btn-outline-danger rounded-pill px-2.5 py-0.5" style="font-size: 0.74rem;">Inspect &rarr;</a>
+                        <span class="small text-muted font-monospace" style="font-size: 0.72rem;">Lot batches</span>
+                        <a href="/admin/reports/lots/?status=pending" class="btn btn-sm btn-outline-danger rounded-pill px-3 py-1 fw-semibold" style="font-size: 0.76rem;">Inspect Queue &rarr;</a>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Section 1A: Single Products by Category & Sub-Category -->
-        <div class="cat-breakdown-card mb-4">
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+        <!-- Section 1A: Single Products by Category & Sub-Category Table -->
+        <div class="dash-card mb-4">
+            <div class="dash-card-header">
                 <div>
-                    <h3 class="cc-act-title mb-0" style="font-size: 1.15rem;">
-                        <i class="bi bi-diagram-3-fill text-success me-2"></i>Products Available &amp; Comparative Submissions (Sub-Category Wise)
+                    <h3 class="dash-card-title">
+                        <i class="bi bi-diagram-3-fill text-success"></i>
+                        <span>Available Products &amp; Comparative Submissions (Sub-Category Wise)</span>
                     </h3>
-                    <p class="text-muted small mb-0 mt-0.5">Sub-category availability and comparative review submissions across Last Week, Month, and Quarter.</p>
+                    <p class="dash-card-subtitle">Sub-category in-stock inventory and comparative seller review submissions across rolling windows.</p>
                 </div>
-                <div class="d-flex align-items-center gap-2">
-                    <input type="text" class="table-search-input" id="searchProdSubcatInput" onkeyup="filterTable('searchProdSubcatInput', 'prodSubcatTable')" placeholder="Search subcategory or category...">
+                <div class="dash-table-search">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="searchProdSubcatInput" onkeyup="filterTable('searchProdSubcatInput', 'prodSubcatTable')" placeholder="Search subcategory or category...">
                 </div>
             </div>
 
-            <div class="table-responsive border rounded-3 overflow-hidden">
-                <table class="cat-breakdown-table align-middle" id="prodSubcatTable">
+            <div class="table-responsive">
+                <table class="dash-table align-middle" id="prodSubcatTable">
                     <thead>
                         <tr>
-                            <th style="min-width: 240px;">Category &amp; Sub-Category</th>
+                            <th style="min-width: 240px;" class="ps-4">Category &amp; Sub-Category</th>
                             <th class="text-end" style="width: 130px;">Available Items</th>
-                            <th class="text-end" style="width: 140px;">Total In-Stock Units</th>
+                            <th class="text-end" style="width: 150px;">Total Units</th>
                             <th class="text-center" style="width: 130px;">Pending Review</th>
                             <th class="text-end" style="width: 120px;">Last Week (7d)</th>
                             <th class="text-end" style="width: 120px;">Last Month (30d)</th>
                             <th class="text-end" style="width: 120px;">Last Quarter (90d)</th>
-                            <th class="text-end pe-3" style="width: 110px;">Action</th>
+                            <th class="text-end pe-4" style="width: 110px;">Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for row in analytics.products.products_breakdown %}
                         <tr>
-                            <td>
+                            <td class="ps-4">
                                 <div class="fw-bold text-dark" style="font-size: 0.88rem;">{{ row.subcategory_name }}</div>
-                                <div class="text-muted small" style="font-size: 0.74rem;">
-                                    <i class="bi bi-tag-fill me-1 opacity-50"></i>{{ row.category_name }}
+                                <div class="mt-0.5">
+                                    <span class="dash-cat-pill"><i class="bi bi-tag-fill me-0.5 opacity-50"></i>{{ row.category_name }}</span>
                                 </div>
                             </td>
                             <td class="text-end">
-                                <span class="fw-bold font-monospace {% if row.available_count > 0 %}text-success{% else %}text-muted{% endif %}">{{ row.available_count }}</span>
+                                <span class="badge bg-light text-dark border font-monospace px-2.5 py-1 rounded-pill {% if row.available_count > 0 %}text-success fw-bold{% endif %}">
+                                    {{ row.available_count }}
+                                </span>
                             </td>
                             <td class="text-end font-monospace text-secondary fw-semibold">
                                 {{ row.available_units|intcomma }}
                             </td>
                             <td class="text-center">
                                 {% if row.pending_approval > 0 %}
-                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill font-monospace px-2.5 py-0.5">
+                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill font-monospace px-2.5 py-1">
                                     {{ row.pending_approval }} pending
                                 </span>
                                 {% else %}
@@ -1224,16 +764,16 @@
                                 {% endif %}
                             </td>
                             <td class="text-end font-monospace">
-                                {% if row.submitted_week > 0 %}<span class="badge bg-success-subtle text-success px-2 py-0.5">+{{ row.submitted_week }}</span>{% else %}<span class="text-muted">0</span>{% endif %}
+                                {% if row.submitted_week > 0 %}<span class="badge bg-success-subtle text-success px-2 py-0.5 font-monospace">+{{ row.submitted_week }}</span>{% else %}<span class="text-muted">0</span>{% endif %}
                             </td>
                             <td class="text-end font-monospace">
-                                {% if row.submitted_month > 0 %}<span class="badge bg-primary-subtle text-primary px-2 py-0.5">+{{ row.submitted_month }}</span>{% else %}<span class="text-muted">0</span>{% endif %}
+                                {% if row.submitted_month > 0 %}<span class="badge bg-primary-subtle text-primary px-2 py-0.5 font-monospace">+{{ row.submitted_month }}</span>{% else %}<span class="text-muted">0</span>{% endif %}
                             </td>
                             <td class="text-end font-monospace text-dark fw-bold">
                                 {{ row.submitted_quarter }}
                             </td>
-                            <td class="text-end pe-3">
-                                <a href="/admin/reports/products/?category={{ row.category_name|urlencode }}&q={{ row.subcategory_name|urlencode }}" class="btn btn-sm btn-outline-secondary px-2.5 py-0.5" style="font-size: 0.74rem;">
+                            <td class="text-end pe-4">
+                                <a href="/admin/reports/products/?category={{ row.category_name|urlencode }}&q={{ row.subcategory_name|urlencode }}" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-1" style="font-size: 0.74rem;">
                                     <span>Filter</span> <i class="bi bi-arrow-right"></i>
                                 </a>
                             </td>
@@ -1248,50 +788,54 @@
             </div>
         </div>
 
-        <!-- Section 1B: Wholesale Lots by Category & Allocation -->
-        <div class="cat-breakdown-card">
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+        <!-- Section 1B: Wholesale Lots by Category & Allocation Table -->
+        <div class="dash-card mb-4">
+            <div class="dash-card-header">
                 <div>
-                    <h3 class="cc-act-title mb-0" style="font-size: 1.15rem;">
-                        <i class="bi bi-boxes text-warning me-2"></i>Wholesale Lots Available &amp; Comparative Submissions
+                    <h3 class="dash-card-title">
+                        <i class="bi bi-boxes text-warning"></i>
+                        <span>Wholesale Lots Available &amp; Comparative Submissions</span>
                     </h3>
-                    <p class="text-muted small mb-0 mt-0.5">Available wholesale lot batches, pending lots, and comparative submission velocity.</p>
+                    <p class="dash-card-subtitle">Wholesale pallet package inventory, queue status, and comparative submission velocity.</p>
                 </div>
-                <div class="d-flex align-items-center gap-2">
-                    <input type="text" class="table-search-input" id="searchLotSubcatInput" onkeyup="filterTable('searchLotSubcatInput', 'lotSubcatTable')" placeholder="Search lot category...">
+                <div class="dash-table-search">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="searchLotSubcatInput" onkeyup="filterTable('searchLotSubcatInput', 'lotSubcatTable')" placeholder="Search lot category...">
                 </div>
             </div>
 
-            <div class="table-responsive border rounded-3 overflow-hidden">
-                <table class="cat-breakdown-table align-middle" id="lotSubcatTable">
+            <div class="table-responsive">
+                <table class="dash-table align-middle" id="lotSubcatTable">
                     <thead>
                         <tr>
-                            <th style="min-width: 240px;">Lot Category / Allocation</th>
+                            <th style="min-width: 240px;" class="ps-4">Lot Category / Allocation</th>
                             <th class="text-end" style="width: 130px;">Available Lots</th>
-                            <th class="text-end" style="width: 140px;">Total Pallet / Units</th>
+                            <th class="text-end" style="width: 150px;">Total Units</th>
                             <th class="text-center" style="width: 130px;">Pending Lots</th>
                             <th class="text-end" style="width: 120px;">Last Week (7d)</th>
                             <th class="text-end" style="width: 120px;">Last Month (30d)</th>
                             <th class="text-end" style="width: 120px;">Last Quarter (90d)</th>
-                            <th class="text-end pe-3" style="width: 110px;">Action</th>
+                            <th class="text-end pe-4" style="width: 110px;">Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for row in analytics.products.lots_breakdown %}
                         <tr>
-                            <td>
+                            <td class="ps-4">
                                 <div class="fw-bold text-dark" style="font-size: 0.88rem;">{{ row.category_name }}</div>
                                 <div class="text-muted small" style="font-size: 0.74rem;">{{ row.subcategory_name }}</div>
                             </td>
                             <td class="text-end">
-                                <span class="fw-bold font-monospace {% if row.available_count > 0 %}text-primary{% else %}text-muted{% endif %}">{{ row.available_count }}</span>
+                                <span class="badge bg-light text-primary border font-monospace px-2.5 py-1 rounded-pill fw-bold">
+                                    {{ row.available_count }}
+                                </span>
                             </td>
                             <td class="text-end font-monospace text-secondary fw-semibold">
                                 {{ row.available_quantity|intcomma }}
                             </td>
                             <td class="text-center">
                                 {% if row.pending_approval > 0 %}
-                                <span class="badge bg-amber-subtle text-amber border rounded-pill font-monospace px-2.5 py-0.5" style="background: #fef3c7; color: #b45309;">
+                                <span class="badge bg-amber-subtle text-amber border rounded-pill font-monospace px-2.5 py-1" style="background: #fef3c7; color: #b45309;">
                                     {{ row.pending_approval }} pending
                                 </span>
                                 {% else %}
@@ -1299,16 +843,16 @@
                                 {% endif %}
                             </td>
                             <td class="text-end font-monospace">
-                                {% if row.submitted_week > 0 %}<span class="badge bg-success-subtle text-success px-2 py-0.5">+{{ row.submitted_week }}</span>{% else %}<span class="text-muted">0</span>{% endif %}
+                                {% if row.submitted_week > 0 %}<span class="badge bg-success-subtle text-success px-2 py-0.5 font-monospace">+{{ row.submitted_week }}</span>{% else %}<span class="text-muted">0</span>{% endif %}
                             </td>
                             <td class="text-end font-monospace">
-                                {% if row.submitted_month > 0 %}<span class="badge bg-primary-subtle text-primary px-2 py-0.5">+{{ row.submitted_month }}</span>{% else %}<span class="text-muted">0</span>{% endif %}
+                                {% if row.submitted_month > 0 %}<span class="badge bg-primary-subtle text-primary px-2 py-0.5 font-monospace">+{{ row.submitted_month }}</span>{% else %}<span class="text-muted">0</span>{% endif %}
                             </td>
                             <td class="text-end font-monospace text-dark fw-bold">
                                 {{ row.submitted_quarter }}
                             </td>
-                            <td class="text-end pe-3">
-                                <a href="/admin/reports/lots/?category={{ row.category_name|urlencode }}" class="btn btn-sm btn-outline-secondary px-2.5 py-0.5" style="font-size: 0.74rem;">
+                            <td class="text-end pe-4">
+                                <a href="/admin/reports/lots/?category={{ row.category_name|urlencode }}" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-1" style="font-size: 0.74rem;">
                                     <span>Filter</span> <i class="bi bi-arrow-right"></i>
                                 </a>
                             </td>
@@ -1324,83 +868,91 @@
         </div>
     </div>
 
+
     <!-- ======================================================================
-         DOMAIN 3: CATEGORY & SUB-CATEGORY RANKINGS (PILLAR 2)
+         DOMAIN 2: CATEGORY & SUB-CATEGORY RANKINGS (PILLAR 2)
          ====================================================================== -->
     <div id="domain-categories" class="domain-content-panel mb-4" style="{% if active_tab != 'categories' %}display: none;{% endif %}">
+        
+        <!-- Pillar Header -->
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
             <div>
-                <div class="cc-eyebrow text-primary"><i class="bi bi-trophy me-1"></i>PILLAR 2: CATEGORY PERFORMANCE</div>
-                <h2 class="cc-title fs-3">Category &amp; Sub-Category Rankings (6 Dimensions)</h2>
-                <p class="cc-subtitle">Multi-dimensional rankings across Quantity, Valuation, Views, RFQ Demand, Submissions, and Sales.</p>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace px-2.5 py-1 rounded-pill mb-1">
+                    <i class="bi bi-trophy me-1"></i>PILLAR 2: CATEGORY PERFORMANCE
+                </span>
+                <h2 class="dash-header-title fs-3 mt-1">Category &amp; Sub-Category Rankings (6 Dimensions)</h2>
+                <p class="dash-header-sub">Interactive ranking boards across Quantity, Valuation, Views, RFQ Demand, Submissions, and Sales.</p>
             </div>
         </div>
 
         <!-- 6 Dimension Switcher Pills -->
-        <div class="ranking-nav-wrap">
-            <button type="button" class="ranking-nav-btn active" id="btn-rank-qty" onclick="switchRanking('qty', this)">
-                <i class="bi bi-box-seam me-1"></i>1. Highest Quantity (Units)
+        <div class="dash-dim-nav">
+            <button type="button" class="dash-dim-btn active" id="btn-rank-qty" onclick="switchRanking('qty', this)">
+                <i class="bi bi-box-seam text-success"></i><span>1. Highest Quantity (Units)</span>
             </button>
-            <button type="button" class="ranking-nav-btn" id="btn-rank-val" onclick="switchRanking('val', this)">
-                <i class="bi bi-cash-stack me-1"></i>2. Highest Valuation ($)
+            <button type="button" class="dash-dim-btn" id="btn-rank-val" onclick="switchRanking('val', this)">
+                <i class="bi bi-cash-stack text-primary"></i><span>2. Highest Valuation ($)</span>
             </button>
-            <button type="button" class="ranking-nav-btn" id="btn-rank-views" onclick="switchRanking('views', this)">
-                <i class="bi bi-eye me-1"></i>3. Most Viewed (Clicks)
+            <button type="button" class="dash-dim-btn" id="btn-rank-views" onclick="switchRanking('views', this)">
+                <i class="bi bi-eye text-purple"></i><span>3. Most Viewed (Clicks)</span>
             </button>
-            <button type="button" class="ranking-nav-btn" id="btn-rank-rfq" onclick="switchRanking('rfq', this)">
-                <i class="bi bi-file-earmark-text me-1"></i>4. RFQ Demand Ranking
+            <button type="button" class="dash-dim-btn" id="btn-rank-rfq" onclick="switchRanking('rfq', this)">
+                <i class="bi bi-file-earmark-text text-danger"></i><span>4. RFQ Demand Ranking</span>
             </button>
-            <button type="button" class="ranking-nav-btn" id="btn-rank-sub" onclick="switchRanking('sub', this)">
-                <i class="bi bi-upload me-1"></i>5. Submission Velocity
+            <button type="button" class="dash-dim-btn" id="btn-rank-sub" onclick="switchRanking('sub', this)">
+                <i class="bi bi-upload text-info"></i><span>5. Submission Velocity</span>
             </button>
-            <button type="button" class="ranking-nav-btn" id="btn-rank-sales" onclick="switchRanking('sales', this)">
-                <i class="bi bi-check-circle-fill me-1 text-success"></i>6. Sales &amp; Accepted Deals
+            <button type="button" class="dash-dim-btn" id="btn-rank-sales" onclick="switchRanking('sales', this)">
+                <i class="bi bi-check-circle-fill text-success"></i><span>6. Sales &amp; Deals</span>
             </button>
         </div>
 
         <!-- 1. Quantity Ranking Board -->
-        <div class="cat-breakdown-card ranking-board-panel" id="board-qty">
-            <div class="d-flex align-items-center justify-content-between mb-3">
-                <h4 class="fs-6 fw-bold text-dark mb-0"><i class="bi bi-box-seam text-success me-2"></i>Ranking: Highest In-Stock Quantity (Category &amp; Sub-Category)</h4>
+        <div class="dash-card ranking-board-panel" id="board-qty">
+            <div class="dash-card-header">
+                <h4 class="dash-card-title">
+                    <i class="bi bi-box-seam text-success"></i>
+                    <span>Ranking: Highest In-Stock Quantity (Category &amp; Sub-Category)</span>
+                </h4>
                 <span class="badge bg-light text-muted border font-monospace">Top {{ analytics.categories.quantity_ranking|length }} Segments</span>
             </div>
-            <div class="table-responsive border rounded-3 overflow-hidden">
-                <table class="cat-breakdown-table align-middle">
+            <div class="table-responsive">
+                <table class="dash-table align-middle">
                     <thead>
                         <tr>
-                            <th style="width: 70px;" class="ps-3">Rank</th>
-                            <th style="min-width: 280px;">Category &amp; Sub-Category</th>
-                            <th class="text-end" style="width: 180px;">Available Units</th>
-                            <th style="width: 180px;">Visual Volume</th>
-                            <th class="text-end" style="width: 140px;">Listings Count</th>
-                            <th class="text-end pe-3" style="width: 110px;">Action</th>
+                            <th style="width: 70px;" class="ps-4">Rank</th>
+                            <th style="min-width: 260px;">Category &amp; Sub-Category</th>
+                            <th class="text-end" style="width: 160px;">Available Units</th>
+                            <th style="width: 200px;">Visual Share</th>
+                            <th class="text-end" style="width: 140px;">Listings</th>
+                            <th class="text-end pe-4" style="width: 110px;">Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for item in analytics.categories.quantity_ranking %}
                         <tr>
-                            <td class="ps-3">
-                                <span class="rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-default{% endif %}">
+                            <td class="ps-4">
+                                <span class="dash-rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-def{% endif %}">
                                     {{ forloop.counter }}
                                 </span>
                             </td>
                             <td>
                                 <div class="fw-bold text-dark">{{ item.subcategory__name|default:"General / All" }}</div>
-                                <div class="text-muted small" style="font-size: 0.74rem;">{{ item.category__name }}</div>
+                                <span class="dash-cat-pill mt-0.5"><i class="bi bi-tag-fill me-0.5 opacity-50"></i>{{ item.category__name }}</span>
                             </td>
                             <td class="text-end font-monospace fs-6 fw-bold text-dark">
                                 {{ item.total_units|intcomma }}
                             </td>
                             <td>
-                                <div class="metric-progress-track">
-                                    <div class="metric-progress-fill" style="width: {% widthratio item.total_units analytics.categories.quantity_ranking.0.total_units 100 %}%;"></div>
+                                <div class="dash-prog-track">
+                                    <div class="dash-prog-fill emerald" style="width: {% widthratio item.total_units analytics.categories.quantity_ranking.0.total_units 100 %}%;"></div>
                                 </div>
                             </td>
                             <td class="text-end font-monospace text-secondary">
                                 {{ item.listings_count }} items
                             </td>
-                            <td class="text-end pe-3">
-                                <a href="/admin/reports/products/?category={{ item.category__name|urlencode }}&q={{ item.subcategory__name|urlencode }}" class="btn btn-sm btn-outline-secondary px-2.5 py-0.5" style="font-size: 0.74rem;">Inspect</a>
+                            <td class="text-end pe-4">
+                                <a href="/admin/reports/products/?category={{ item.category__name|urlencode }}&q={{ item.subcategory__name|urlencode }}" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-1" style="font-size: 0.74rem;">Inspect</a>
                             </td>
                         </tr>
                         {% empty %}
@@ -1412,52 +964,55 @@
         </div>
 
         <!-- 2. Valuation Ranking Board -->
-        <div class="cat-breakdown-card ranking-board-panel" id="board-val" style="display: none;">
-            <div class="d-flex align-items-center justify-content-between mb-3">
-                <h4 class="fs-6 fw-bold text-dark mb-0"><i class="bi bi-cash-stack text-primary me-2"></i>Ranking: Highest Valuation $ (Category &amp; Sub-Category)</h4>
+        <div class="dash-card ranking-board-panel" id="board-val" style="display: none;">
+            <div class="dash-card-header">
+                <h4 class="dash-card-title">
+                    <i class="bi bi-cash-stack text-primary"></i>
+                    <span>Ranking: Highest Valuation $ (Category &amp; Sub-Category)</span>
+                </h4>
                 <span class="badge bg-light text-muted border font-monospace">Top {{ analytics.categories.valuation_ranking|length }} Segments</span>
             </div>
-            <div class="table-responsive border rounded-3 overflow-hidden">
-                <table class="cat-breakdown-table align-middle">
+            <div class="table-responsive">
+                <table class="dash-table align-middle">
                     <thead>
                         <tr>
-                            <th style="width: 70px;" class="ps-3">Rank</th>
-                            <th style="min-width: 280px;">Category &amp; Sub-Category</th>
-                            <th class="text-end" style="width: 180px;">Catalog Value ($)</th>
-                            <th style="width: 180px;">Share of Value</th>
-                            <th class="text-end" style="width: 140px;">Listings Count</th>
-                            <th class="text-end pe-3" style="width: 110px;">Action</th>
+                            <th style="width: 70px;" class="ps-4">Rank</th>
+                            <th style="min-width: 260px;">Category &amp; Sub-Category</th>
+                            <th class="text-end" style="width: 160px;">Catalog Worth ($)</th>
+                            <th style="width: 200px;">Share of Valuation</th>
+                            <th class="text-end" style="width: 140px;">Listings</th>
+                            <th class="text-end pe-4" style="width: 110px;">Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for item in analytics.categories.valuation_ranking %}
                         <tr>
-                            <td class="ps-3">
-                                <span class="rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-default{% endif %}">
+                            <td class="ps-4">
+                                <span class="dash-rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-def{% endif %}">
                                     {{ forloop.counter }}
                                 </span>
                             </td>
                             <td>
                                 <div class="fw-bold text-dark">{{ item.subcategory__name|default:"General / All" }}</div>
-                                <div class="text-muted small" style="font-size: 0.74rem;">{{ item.category__name }}</div>
+                                <span class="dash-cat-pill mt-0.5"><i class="bi bi-tag-fill me-0.5 opacity-50"></i>{{ item.category__name }}</span>
                             </td>
                             <td class="text-end font-monospace fs-6 fw-bold text-success">
                                 ${{ item.total_val|default:0|intcomma }}
                             </td>
                             <td>
-                                <div class="metric-progress-track">
-                                    <div class="metric-progress-fill blue" style="width: {% widthratio item.total_val analytics.categories.valuation_ranking.0.total_val 100 %}%;"></div>
+                                <div class="dash-prog-track">
+                                    <div class="dash-prog-fill indigo" style="width: {% widthratio item.total_val analytics.categories.valuation_ranking.0.total_val 100 %}%;"></div>
                                 </div>
                             </td>
                             <td class="text-end font-monospace text-secondary">
                                 {{ item.listings_count }} items
                             </td>
-                            <td class="text-end pe-3">
-                                <a href="/admin/reports/products/?category={{ item.category__name|urlencode }}" class="btn btn-sm btn-outline-secondary px-2.5 py-0.5" style="font-size: 0.74rem;">Inspect</a>
+                            <td class="text-end pe-4">
+                                <a href="/admin/reports/products/?category={{ item.category__name|urlencode }}" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-1" style="font-size: 0.74rem;">Inspect</a>
                             </td>
                         </tr>
                         {% empty %}
-                        <tr><td colspan="6" class="text-center py-4 text-muted small">No ranking data recorded.</td></tr>
+                        <tr><td colspan="6" class="text-center py-4 text-muted small">No valuation ranking data recorded.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -1465,46 +1020,49 @@
         </div>
 
         <!-- 3. Views / Engagement Ranking Board -->
-        <div class="cat-breakdown-card ranking-board-panel" id="board-views" style="display: none;">
-            <div class="d-flex align-items-center justify-content-between mb-3">
-                <h4 class="fs-6 fw-bold text-dark mb-0"><i class="bi bi-eye text-violet me-2"></i>Ranking: Most Viewed / Clicked (Category &amp; Sub-Category)</h4>
+        <div class="dash-card ranking-board-panel" id="board-views" style="display: none;">
+            <div class="dash-card-header">
+                <h4 class="dash-card-title">
+                    <i class="bi bi-eye text-purple"></i>
+                    <span>Ranking: Most Viewed / Clicked (Category &amp; Sub-Category)</span>
+                </h4>
                 <span class="badge bg-light text-muted border font-monospace">Top {{ analytics.categories.views_ranking|length }} Segments</span>
             </div>
-            <div class="table-responsive border rounded-3 overflow-hidden">
-                <table class="cat-breakdown-table align-middle">
+            <div class="table-responsive">
+                <table class="dash-table align-middle">
                     <thead>
                         <tr>
-                            <th style="width: 70px;" class="ps-3">Rank</th>
-                            <th style="min-width: 280px;">Category &amp; Sub-Category</th>
-                            <th class="text-end" style="width: 180px;">Total Views / Clicks</th>
-                            <th style="width: 180px;">Relative Interest</th>
-                            <th class="text-end" style="width: 140px;">Listings Count</th>
-                            <th class="text-end pe-3" style="width: 110px;">Action</th>
+                            <th style="width: 70px;" class="ps-4">Rank</th>
+                            <th style="min-width: 260px;">Category &amp; Sub-Category</th>
+                            <th class="text-end" style="width: 160px;">Total Views / Clicks</th>
+                            <th style="width: 200px;">Interest Share</th>
+                            <th class="text-end" style="width: 140px;">Listings</th>
+                            <th class="text-end pe-4" style="width: 110px;">Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for item in analytics.categories.views_ranking %}
                         <tr>
-                            <td class="ps-3">
-                                <span class="rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-default{% endif %}">
+                            <td class="ps-4">
+                                <span class="dash-rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-def{% endif %}">
                                     {{ forloop.counter }}
                                 </span>
                             </td>
                             <td>
                                 <div class="fw-bold text-dark">{{ item.subcategory__name|default:"General / All" }}</div>
-                                <div class="text-muted small" style="font-size: 0.74rem;">{{ item.category__name }}</div>
+                                <span class="dash-cat-pill mt-0.5"><i class="bi bi-tag-fill me-0.5 opacity-50"></i>{{ item.category__name }}</span>
                             </td>
                             <td class="text-end font-monospace fs-6 fw-bold text-dark">
                                 <i class="bi bi-eye me-1 text-muted"></i>{{ item.total_views|default:0|intcomma }}
                             </td>
                             <td>
-                                <div class="metric-progress-track">
-                                    <div class="metric-progress-fill violet" style="width: {% widthratio item.total_views analytics.categories.views_ranking.0.total_views|default:1 100 %}%;"></div>
+                                <div class="dash-prog-track">
+                                    <div class="dash-prog-fill purple" style="width: {% widthratio item.total_views analytics.categories.views_ranking.0.total_views|default:1 100 %}%;"></div>
                                 </div>
                             </td>
                             <td class="text-end font-monospace text-secondary">{{ item.listings_count }} items</td>
-                            <td class="text-end pe-3">
-                                <a href="/admin/reports/products/?category={{ item.category__name|urlencode }}" class="btn btn-sm btn-outline-secondary px-2.5 py-0.5" style="font-size: 0.74rem;">Inspect</a>
+                            <td class="text-end pe-4">
+                                <a href="/admin/reports/products/?category={{ item.category__name|urlencode }}" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-1" style="font-size: 0.74rem;">Inspect</a>
                             </td>
                         </tr>
                         {% empty %}
@@ -1516,48 +1074,51 @@
         </div>
 
         <!-- 4. RFQ Demand Ranking Board -->
-        <div class="cat-breakdown-card ranking-board-panel" id="board-rfq" style="display: none;">
-            <div class="d-flex align-items-center justify-content-between mb-3">
-                <h4 class="fs-6 fw-bold text-dark mb-0"><i class="bi bi-file-earmark-text text-danger me-2"></i>Ranking: Top-to-Bottom RFQ Demand (Category &amp; Sub-Category)</h4>
+        <div class="dash-card ranking-board-panel" id="board-rfq" style="display: none;">
+            <div class="dash-card-header">
+                <h4 class="dash-card-title">
+                    <i class="bi bi-file-earmark-text text-danger"></i>
+                    <span>Ranking: Top-to-Bottom RFQ Demand (Category &amp; Sub-Category)</span>
+                </h4>
                 <span class="badge bg-light text-muted border font-monospace">Top {{ analytics.categories.rfq_ranking|length }} Demanded Segments</span>
             </div>
-            <div class="table-responsive border rounded-3 overflow-hidden">
-                <table class="cat-breakdown-table align-middle">
+            <div class="table-responsive">
+                <table class="dash-table align-middle">
                     <thead>
                         <tr>
-                            <th style="width: 70px;" class="ps-3">Rank</th>
-                            <th style="min-width: 280px;">Category &amp; Sub-Category</th>
-                            <th class="text-end" style="width: 180px;">Buyer RFQs</th>
-                            <th style="width: 180px;">Demand Intensity</th>
-                            <th class="text-end" style="width: 160px;">Requested Volume</th>
-                            <th class="text-end pe-3" style="width: 110px;">Action</th>
+                            <th style="width: 70px;" class="ps-4">Rank</th>
+                            <th style="min-width: 260px;">Category &amp; Sub-Category</th>
+                            <th class="text-end" style="width: 160px;">Buyer RFQs</th>
+                            <th style="width: 200px;">Demand Share</th>
+                            <th class="text-end" style="width: 160px;">Requested Units</th>
+                            <th class="text-end pe-4" style="width: 110px;">Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for item in analytics.categories.rfq_ranking %}
                         <tr>
-                            <td class="ps-3">
-                                <span class="rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-default{% endif %}">
+                            <td class="ps-4">
+                                <span class="dash-rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-def{% endif %}">
                                     {{ forloop.counter }}
                                 </span>
                             </td>
                             <td>
                                 <div class="fw-bold text-dark">{{ item.subcategory__name|default:"General / All" }}</div>
-                                <div class="text-muted small" style="font-size: 0.74rem;">{{ item.category__name }}</div>
+                                <span class="dash-cat-pill mt-0.5"><i class="bi bi-tag-fill me-0.5 opacity-50"></i>{{ item.category__name }}</span>
                             </td>
                             <td class="text-end font-monospace fs-6 fw-bold text-danger">
                                 {{ item.rfq_count }} RFQs
                             </td>
                             <td>
-                                <div class="metric-progress-track">
-                                    <div class="metric-progress-fill amber" style="width: {% widthratio item.rfq_count analytics.categories.rfq_ranking.0.rfq_count 100 %}%;"></div>
+                                <div class="dash-prog-track">
+                                    <div class="dash-prog-fill amber" style="width: {% widthratio item.rfq_count analytics.categories.rfq_ranking.0.rfq_count 100 %}%;"></div>
                                 </div>
                             </td>
                             <td class="text-end font-monospace text-secondary">
                                 {{ item.total_rfq_qty|intcomma }} units
                             </td>
-                            <td class="text-end pe-3">
-                                <a href="/admin/reports/rfqs/?category={{ item.category__name|urlencode }}" class="btn btn-sm btn-outline-secondary px-2.5 py-0.5" style="font-size: 0.74rem;">View RFQs</a>
+                            <td class="text-end pe-4">
+                                <a href="/admin/reports/rfqs/?category={{ item.category__name|urlencode }}" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-1" style="font-size: 0.74rem;">View RFQs</a>
                             </td>
                         </tr>
                         {% empty %}
@@ -1569,48 +1130,51 @@
         </div>
 
         <!-- 5. Submission Velocity Board -->
-        <div class="cat-breakdown-card ranking-board-panel" id="board-sub" style="display: none;">
-            <div class="d-flex align-items-center justify-content-between mb-3">
-                <h4 class="fs-6 fw-bold text-dark mb-0"><i class="bi bi-upload text-info me-2"></i>Ranking: Submission Velocity (Category &amp; Sub-Category)</h4>
-                <span class="badge bg-light text-muted border font-monospace">Top {{ analytics.categories.submission_ranking|length }} Active Segments</span>
+        <div class="dash-card ranking-board-panel" id="board-sub" style="display: none;">
+            <div class="dash-card-header">
+                <h4 class="dash-card-title">
+                    <i class="bi bi-upload text-info"></i>
+                    <span>Ranking: Submission Velocity (Category &amp; Sub-Category)</span>
+                </h4>
+                <span class="badge bg-light text-muted border font-monospace">Top {{ analytics.categories.submission_ranking|length }} Segments</span>
             </div>
-            <div class="table-responsive border rounded-3 overflow-hidden">
-                <table class="cat-breakdown-table align-middle">
+            <div class="table-responsive">
+                <table class="dash-table align-middle">
                     <thead>
                         <tr>
-                            <th style="width: 70px;" class="ps-3">Rank</th>
-                            <th style="min-width: 280px;">Category &amp; Sub-Category</th>
-                            <th class="text-end" style="width: 180px;">Recent (Last 90d)</th>
-                            <th style="width: 180px;">Velocity Bar</th>
+                            <th style="width: 70px;" class="ps-4">Rank</th>
+                            <th style="min-width: 260px;">Category &amp; Sub-Category</th>
+                            <th class="text-end" style="width: 160px;">Recent (90d)</th>
+                            <th style="width: 200px;">Velocity Share</th>
                             <th class="text-end" style="width: 160px;">Total All-Time</th>
-                            <th class="text-end pe-3" style="width: 110px;">Action</th>
+                            <th class="text-end pe-4" style="width: 110px;">Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for item in analytics.categories.submission_ranking %}
                         <tr>
-                            <td class="ps-3">
-                                <span class="rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-default{% endif %}">
+                            <td class="ps-4">
+                                <span class="dash-rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-def{% endif %}">
                                     {{ forloop.counter }}
                                 </span>
                             </td>
                             <td>
                                 <div class="fw-bold text-dark">{{ item.subcategory__name|default:"General / All" }}</div>
-                                <div class="text-muted small" style="font-size: 0.74rem;">{{ item.category__name }}</div>
+                                <span class="dash-cat-pill mt-0.5"><i class="bi bi-tag-fill me-0.5 opacity-50"></i>{{ item.category__name }}</span>
                             </td>
                             <td class="text-end font-monospace fs-6 fw-bold text-primary">
                                 +{{ item.recent_submissions }}
                             </td>
                             <td>
-                                <div class="metric-progress-track">
-                                    <div class="metric-progress-fill blue" style="width: {% widthratio item.recent_submissions analytics.categories.submission_ranking.0.recent_submissions 100 %}%;"></div>
+                                <div class="dash-prog-track">
+                                    <div class="dash-prog-fill blue" style="width: {% widthratio item.recent_submissions analytics.categories.submission_ranking.0.recent_submissions 100 %}%;"></div>
                                 </div>
                             </td>
                             <td class="text-end font-monospace text-secondary">
-                                {{ item.total_submissions }} submissions
+                                {{ item.total_submissions }} items
                             </td>
-                            <td class="text-end pe-3">
-                                <a href="/admin/reports/products/?category={{ item.category__name|urlencode }}" class="btn btn-sm btn-outline-secondary px-2.5 py-0.5" style="font-size: 0.74rem;">Inspect</a>
+                            <td class="text-end pe-4">
+                                <a href="/admin/reports/products/?category={{ item.category__name|urlencode }}" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-1" style="font-size: 0.74rem;">Inspect</a>
                             </td>
                         </tr>
                         {% empty %}
@@ -1622,48 +1186,51 @@
         </div>
 
         <!-- 6. Sales & Deals Board -->
-        <div class="cat-breakdown-card ranking-board-panel" id="board-sales" style="display: none;">
-            <div class="d-flex align-items-center justify-content-between mb-3">
-                <h4 class="fs-6 fw-bold text-dark mb-0"><i class="bi bi-check-circle-fill text-success me-2"></i>Ranking: Sales &amp; Accepted Deals (Category &amp; Sub-Category)</h4>
+        <div class="dash-card ranking-board-panel" id="board-sales" style="display: none;">
+            <div class="dash-card-header">
+                <h4 class="dash-card-title">
+                    <i class="bi bi-check-circle-fill text-success"></i>
+                    <span>Ranking: Sales &amp; Accepted Deals (Category &amp; Sub-Category)</span>
+                </h4>
                 <span class="badge bg-light text-muted border font-monospace">Top {{ analytics.categories.sales_ranking|length }} Segments</span>
             </div>
-            <div class="table-responsive border rounded-3 overflow-hidden">
-                <table class="cat-breakdown-table align-middle">
+            <div class="table-responsive">
+                <table class="dash-table align-middle">
                     <thead>
                         <tr>
-                            <th style="width: 70px;" class="ps-3">Rank</th>
-                            <th style="min-width: 280px;">Category &amp; Sub-Category</th>
-                            <th class="text-end" style="width: 180px;">Accepted Deals</th>
-                            <th style="width: 180px;">Deal Share</th>
+                            <th style="width: 70px;" class="ps-4">Rank</th>
+                            <th style="min-width: 260px;">Category &amp; Sub-Category</th>
+                            <th class="text-end" style="width: 160px;">Accepted Deals</th>
+                            <th style="width: 200px;">Deal Share</th>
                             <th class="text-end" style="width: 160px;">Proforma Value</th>
-                            <th class="text-end pe-3" style="width: 110px;">Action</th>
+                            <th class="text-end pe-4" style="width: 110px;">Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for item in analytics.categories.sales_ranking %}
                         <tr>
-                            <td class="ps-3">
-                                <span class="rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-default{% endif %}">
+                            <td class="ps-4">
+                                <span class="dash-rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-def{% endif %}">
                                     {{ forloop.counter }}
                                 </span>
                             </td>
                             <td>
                                 <div class="fw-bold text-dark">{{ item.subcategory__name|default:"General / All" }}</div>
-                                <div class="text-muted small" style="font-size: 0.74rem;">{{ item.category__name }}</div>
+                                <span class="dash-cat-pill mt-0.5"><i class="bi bi-tag-fill me-0.5 opacity-50"></i>{{ item.category__name }}</span>
                             </td>
                             <td class="text-end font-monospace fs-6 fw-bold text-success">
                                 {{ item.deal_count }} closed
                             </td>
                             <td>
-                                <div class="metric-progress-track">
-                                    <div class="metric-progress-fill" style="width: {% widthratio item.deal_count analytics.categories.sales_ranking.0.deal_count 100 %}%;"></div>
+                                <div class="dash-prog-track">
+                                    <div class="dash-prog-fill emerald" style="width: {% widthratio item.deal_count analytics.categories.sales_ranking.0.deal_count 100 %}%;"></div>
                                 </div>
                             </td>
                             <td class="text-end font-monospace text-dark fw-bold">
                                 ${{ item.accepted_amount|intcomma }}
                             </td>
-                            <td class="text-end pe-3">
-                                <a href="/admin/reports/rfqs/?status=ACCEPTED" class="btn btn-sm btn-outline-secondary px-2.5 py-0.5" style="font-size: 0.74rem;">View Deals</a>
+                            <td class="text-end pe-4">
+                                <a href="/admin/reports/rfqs/?status=ACCEPTED" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-1" style="font-size: 0.74rem;">View Deals</a>
                             </td>
                         </tr>
                         {% empty %}
@@ -1675,220 +1242,257 @@
         </div>
     </div>
 
+
     <!-- ======================================================================
-         DOMAIN 4: USERS, COMPANIES & PARTNERSHIPS INTELLIGENCE (PILLAR 3)
+         DOMAIN 3: USERS, COMPANIES & PARTNERSHIPS INTELLIGENCE (PILLAR 3)
          ====================================================================== -->
     <div id="domain-users" class="domain-content-panel mb-4" style="{% if active_tab != 'users' %}display: none;{% endif %}">
+        
+        <!-- Pillar Header -->
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
             <div>
-                <div class="cc-eyebrow text-info"><i class="bi bi-people me-1"></i>PILLAR 3: NETWORK &amp; DEMOGRAPHICS</div>
-                <h2 class="cc-title fs-3">Users, Companies &amp; Partnerships</h2>
-                <p class="cc-subtitle">Demographic breakdowns, comparative onboarding velocity, and category preference rankings.</p>
+                <span class="badge bg-info-subtle text-info border border-info-subtle font-monospace px-2.5 py-1 rounded-pill mb-1">
+                    <i class="bi bi-people me-1"></i>PILLAR 3: NETWORK &amp; DEMOGRAPHICS
+                </span>
+                <h2 class="dash-header-title fs-3 mt-1">Users, Companies &amp; Partnerships</h2>
+                <p class="dash-header-sub">Demographic distributions, comparative onboarding velocity, and category preference rankings.</p>
             </div>
             <div class="d-flex align-items-center gap-2">
-                <a href="/admin/reports/export/users/" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-2">
-                    <i class="bi bi-download"></i><span>Export Users (.csv)</span>
+                <a href="/admin/reports/export/users/" class="dash-btn-export">
+                    <i class="bi bi-download text-info"></i><span>Export Users (.csv)</span>
                 </a>
             </div>
         </div>
 
-        <!-- Demographic Overview Cards -->
+        <!-- 4 Demographic Overview Cards -->
         <div class="row g-3 mb-4">
             <div class="col-12 col-md-6 col-xl-3">
-                <div class="comp-kpi-card">
-                    <div class="comp-kpi-header">
-                        <span class="comp-kpi-title">Total Registered Users</span>
-                        <i class="bi bi-people fs-5 text-primary"></i>
+                <div class="dash-stat-widget">
+                    <div class="dash-stat-top">
+                        <div>
+                            <div class="dash-stat-label">Total Users</div>
+                            <div class="dash-stat-value text-primary">{{ analytics.users.user_kpis.total_users|default:0 }}</div>
+                            <div class="small text-muted font-monospace mt-1">Registered network accounts</div>
+                        </div>
+                        <div class="dash-stat-icon indigo">
+                            <i class="bi bi-people"></i>
+                        </div>
                     </div>
-                    <div class="comp-kpi-value">{{ analytics.users.user_kpis.total_users|default:0 }}</div>
-                    <div class="d-flex flex-wrap gap-1 mt-auto">
-                        <span class="badge bg-primary-subtle text-primary font-monospace">{{ analytics.users.user_kpis.total_buyers|default:0 }} Buyers</span>
-                        <span class="badge bg-success-subtle text-success font-monospace">{{ analytics.users.user_kpis.total_sellers|default:0 }} Sellers</span>
-                        <span class="badge bg-light text-dark border font-monospace">{{ analytics.users.user_kpis.total_both|default:0 }} Both</span>
+                    <div class="d-flex flex-wrap gap-1 mt-auto pt-2">
+                        <span class="badge bg-primary-subtle text-primary font-monospace rounded-pill px-2 py-0.5">{{ analytics.users.user_kpis.total_buyers|default:0 }} Buyers</span>
+                        <span class="badge bg-success-subtle text-success font-monospace rounded-pill px-2 py-0.5">{{ analytics.users.user_kpis.total_sellers|default:0 }} Sellers</span>
+                        <span class="badge bg-light text-dark border font-monospace rounded-pill px-2 py-0.5">{{ analytics.users.user_kpis.total_both|default:0 }} Both</span>
                     </div>
                 </div>
             </div>
 
             <div class="col-12 col-md-6 col-xl-3">
-                <div class="comp-kpi-card">
-                    <div class="comp-kpi-header">
-                        <span class="comp-kpi-title">Registered Companies</span>
-                        <i class="bi bi-building fs-5 text-success"></i>
-                    </div>
-                    <div class="comp-kpi-value text-success">{{ analytics.users.user_kpis.total_companies|default:0 }}</div>
-                    <div class="small text-muted font-monospace mt-auto">
-                        vs <strong>{{ analytics.users.user_kpis.total_individuals|default:0 }}</strong> Individual traders
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-12 col-md-6 col-xl-3">
-                <div class="comp-kpi-card">
-                    <div class="comp-kpi-header">
-                        <span class="comp-kpi-title">Signups Velocity</span>
-                        <i class="bi bi-graph-up-arrow fs-5 text-indigo"></i>
-                    </div>
-                    <div class="comp-kpi-value">+{{ analytics.users.user_kpis.reg_month|default:0 }}</div>
-                    <div class="comp-window-strip">
-                        <div class="comp-window-col">
-                            <span class="comp-window-label">Last 7d</span>
-                            <span class="comp-window-num text-success">+{{ analytics.users.user_kpis.reg_week|default:0 }}</span>
+                <div class="dash-stat-widget">
+                    <div class="dash-stat-top">
+                        <div>
+                            <div class="dash-stat-label">Registered Companies</div>
+                            <div class="dash-stat-value text-success">{{ analytics.users.user_kpis.total_companies|default:0 }}</div>
+                            <div class="small text-muted font-monospace mt-1">Verified enterprise entities</div>
                         </div>
-                        <div class="comp-window-col">
-                            <span class="comp-window-label">Last 30d</span>
-                            <span class="comp-window-num text-primary">+{{ analytics.users.user_kpis.reg_month|default:0 }}</span>
+                        <div class="dash-stat-icon emerald">
+                            <i class="bi bi-building"></i>
                         </div>
-                        <div class="comp-window-col">
-                            <span class="comp-window-label">Last 90d</span>
-                            <span class="comp-window-num text-dark">+{{ analytics.users.user_kpis.reg_quarter|default:0 }}</span>
-                        </div>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between p-2 rounded-3 bg-light border mt-auto">
+                        <span class="small text-muted font-monospace" style="font-size: 0.72rem;">vs {{ analytics.users.user_kpis.total_individuals|default:0 }} Individuals</span>
+                        <span class="badge bg-success-subtle text-success rounded-pill font-monospace">B2B Core</span>
                     </div>
                 </div>
             </div>
 
             <div class="col-12 col-md-6 col-xl-3">
-                <div class="comp-kpi-card">
-                    <div class="comp-kpi-header">
-                        <span class="comp-kpi-title">Partnership Requests</span>
-                        <i class="bi bi-handshake fs-5 text-warning"></i>
+                <div class="dash-stat-widget">
+                    <div class="dash-stat-top">
+                        <div>
+                            <div class="dash-stat-label">Signups Velocity</div>
+                            <div class="dash-stat-value text-dark">+{{ analytics.users.user_kpis.reg_month|default:0 }}</div>
+                            <div class="small text-muted font-monospace mt-1">Last 30 days intake</div>
+                        </div>
+                        <div class="dash-stat-icon blue">
+                            <i class="bi bi-graph-up-arrow"></i>
+                        </div>
                     </div>
-                    <div class="comp-kpi-value text-warning-emphasis">{{ analytics.users.partnership_kpis.total_partnerships|default:0 }}</div>
-                    <div class="comp-window-strip">
-                        <div class="comp-window-col">
-                            <span class="comp-window-label">Last 7d</span>
-                            <span class="comp-window-num text-success">+{{ analytics.users.partnership_kpis.part_week|default:0 }}</span>
+                    <div class="dash-stat-strip">
+                        <div class="dash-stat-strip-col">
+                            <span class="dash-stat-strip-lbl">Last 7d</span>
+                            <span class="dash-stat-strip-val text-success">+{{ analytics.users.user_kpis.reg_week|default:0 }}</span>
                         </div>
-                        <div class="comp-window-col">
-                            <span class="comp-window-label">Last 30d</span>
-                            <span class="comp-window-num text-primary">+{{ analytics.users.partnership_kpis.part_month|default:0 }}</span>
+                        <div class="dash-stat-strip-col">
+                            <span class="dash-stat-strip-lbl">Last 30d</span>
+                            <span class="dash-stat-strip-val text-primary">+{{ analytics.users.user_kpis.reg_month|default:0 }}</span>
                         </div>
-                        <div class="comp-window-col">
-                            <span class="comp-window-label">Last 90d</span>
-                            <span class="comp-window-num text-dark">+{{ analytics.users.partnership_kpis.part_quarter|default:0 }}</span>
+                        <div class="dash-stat-strip-col">
+                            <span class="dash-stat-strip-lbl">Last 90d</span>
+                            <span class="dash-stat-strip-val text-dark">+{{ analytics.users.user_kpis.reg_quarter|default:0 }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="dash-stat-widget">
+                    <div class="dash-stat-top">
+                        <div>
+                            <div class="dash-stat-label">Partnership Requests</div>
+                            <div class="dash-stat-value text-warning">{{ analytics.users.partnership_kpis.total_partnerships|default:0 }}</div>
+                            <div class="small text-muted font-monospace mt-1">Strategic B2B proposals</div>
+                        </div>
+                        <div class="dash-stat-icon amber">
+                            <i class="bi bi-handshake"></i>
+                        </div>
+                    </div>
+                    <div class="dash-stat-strip">
+                        <div class="dash-stat-strip-col">
+                            <span class="dash-stat-strip-lbl">Last 7d</span>
+                            <span class="dash-stat-strip-val text-success">+{{ analytics.users.partnership_kpis.part_week|default:0 }}</span>
+                        </div>
+                        <div class="dash-stat-strip-col">
+                            <span class="dash-stat-strip-lbl">Last 30d</span>
+                            <span class="dash-stat-strip-val text-primary">+{{ analytics.users.partnership_kpis.part_month|default:0 }}</span>
+                        </div>
+                        <div class="dash-stat-strip-col">
+                            <span class="dash-stat-strip-lbl">Last 90d</span>
+                            <span class="dash-stat-strip-val text-dark">+{{ analytics.users.partnership_kpis.part_quarter|default:0 }}</span>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Comparative Onboarding Matrix: Last Week, Last Month, Last Quarter -->
-        <div class="cat-breakdown-card mb-4">
-            <h3 class="cc-act-title mb-2" style="font-size: 1.15rem;">
-                <i class="bi bi-calendar3-range text-primary me-2"></i>Comparative Registration Growth (Companies &amp; Individuals)
-            </h3>
-            <p class="text-muted small mb-3">Side-by-side growth comparison across rolling windows for users, buyer companies, seller companies, and partnership leads.</p>
-
-            <div class="row g-3">
-                <!-- Window 1: Last Week -->
-                <div class="col-12 col-md-4">
-                    <div class="p-3 rounded-3 border bg-light">
-                        <div class="d-flex align-items-center justify-content-between mb-2">
-                            <span class="fw-bold text-dark fs-6">Last Week (7 Days)</span>
-                            <span class="badge bg-success-subtle text-success rounded-pill font-monospace">Recent</span>
-                        </div>
-                        <ul class="list-unstyled mb-0 small">
-                            <li class="d-flex justify-content-between py-1.5 border-bottom">
-                                <span class="text-muted">Total New Signups:</span>
-                                <strong class="font-monospace text-dark">{{ analytics.users.user_kpis.reg_week }}</strong>
-                            </li>
-                            <li class="d-flex justify-content-between py-1.5 border-bottom">
-                                <span class="text-muted">Companies Registered (Buyers):</span>
-                                <strong class="font-monospace text-primary">{{ analytics.users.user_kpis.company_buyers_week }}</strong>
-                            </li>
-                            <li class="d-flex justify-content-between py-1.5 border-bottom">
-                                <span class="text-muted">Companies Registered (Sellers):</span>
-                                <strong class="font-monospace text-success">{{ analytics.users.user_kpis.company_sellers_week }}</strong>
-                            </li>
-                            <li class="d-flex justify-content-between py-1.5">
-                                <span class="text-muted">Partnership Leads:</span>
-                                <strong class="font-monospace text-warning-emphasis">{{ analytics.users.partnership_kpis.part_week }}</strong>
-                            </li>
-                        </ul>
-                    </div>
+        <!-- Comparative Onboarding Growth: Last Week vs Last Month vs Last Quarter -->
+        <div class="dash-card mb-4">
+            <div class="dash-card-header">
+                <div>
+                    <h3 class="dash-card-title">
+                        <i class="bi bi-calendar3-range text-primary"></i>
+                        <span>Comparative Registration Growth (Companies &amp; Individuals)</span>
+                    </h3>
+                    <p class="dash-card-subtitle">Side-by-side growth comparison across rolling windows for users, buyer companies, seller companies, and partnership leads.</p>
                 </div>
-
-                <!-- Window 2: Last Month -->
-                <div class="col-12 col-md-4">
-                    <div class="p-3 rounded-3 border bg-light">
-                        <div class="d-flex align-items-center justify-content-between mb-2">
-                            <span class="fw-bold text-dark fs-6">Last Month (30 Days)</span>
-                            <span class="badge bg-primary-subtle text-primary rounded-pill font-monospace">Standard</span>
+            </div>
+            <div class="dash-card-body">
+                <div class="row g-3">
+                    <!-- Window 1: Last Week -->
+                    <div class="col-12 col-md-4">
+                        <div class="p-3 rounded-3 border bg-light">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <span class="fw-bold text-dark fs-6">Last Week (7 Days)</span>
+                                <span class="badge bg-success-subtle text-success rounded-pill font-monospace">Recent</span>
+                            </div>
+                            <ul class="list-unstyled mb-0 small">
+                                <li class="d-flex justify-content-between py-2 border-bottom">
+                                    <span class="text-muted">Total New Signups:</span>
+                                    <strong class="font-monospace text-dark">{{ analytics.users.user_kpis.reg_week }}</strong>
+                                </li>
+                                <li class="d-flex justify-content-between py-2 border-bottom">
+                                    <span class="text-muted">Companies Registered (Buyers):</span>
+                                    <strong class="font-monospace text-primary">{{ analytics.users.user_kpis.company_buyers_week }}</strong>
+                                </li>
+                                <li class="d-flex justify-content-between py-2 border-bottom">
+                                    <span class="text-muted">Companies Registered (Sellers):</span>
+                                    <strong class="font-monospace text-success">{{ analytics.users.user_kpis.company_sellers_week }}</strong>
+                                </li>
+                                <li class="d-flex justify-content-between py-2">
+                                    <span class="text-muted">Partnership Proposals:</span>
+                                    <strong class="font-monospace text-warning-emphasis">{{ analytics.users.partnership_kpis.part_week }}</strong>
+                                </li>
+                            </ul>
                         </div>
-                        <ul class="list-unstyled mb-0 small">
-                            <li class="d-flex justify-content-between py-1.5 border-bottom">
-                                <span class="text-muted">Total New Signups:</span>
-                                <strong class="font-monospace text-dark">{{ analytics.users.user_kpis.reg_month }}</strong>
-                            </li>
-                            <li class="d-flex justify-content-between py-1.5 border-bottom">
-                                <span class="text-muted">Companies Registered (Buyers):</span>
-                                <strong class="font-monospace text-primary">{{ analytics.users.user_kpis.company_buyers_month }}</strong>
-                            </li>
-                            <li class="d-flex justify-content-between py-1.5 border-bottom">
-                                <span class="text-muted">Companies Registered (Sellers):</span>
-                                <strong class="font-monospace text-success">{{ analytics.users.user_kpis.company_sellers_month }}</strong>
-                            </li>
-                            <li class="d-flex justify-content-between py-1.5">
-                                <span class="text-muted">Partnership Leads:</span>
-                                <strong class="font-monospace text-warning-emphasis">{{ analytics.users.partnership_kpis.part_month }}</strong>
-                            </li>
-                        </ul>
                     </div>
-                </div>
 
-                <!-- Window 3: Last Quarter -->
-                <div class="col-12 col-md-4">
-                    <div class="p-3 rounded-3 border bg-light">
-                        <div class="d-flex align-items-center justify-content-between mb-2">
-                            <span class="fw-bold text-dark fs-6">Last Quarter (90 Days)</span>
-                            <span class="badge bg-dark-subtle text-dark rounded-pill font-monospace">Quarterly</span>
+                    <!-- Window 2: Last Month -->
+                    <div class="col-12 col-md-4">
+                        <div class="p-3 rounded-3 border bg-light">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <span class="fw-bold text-dark fs-6">Last Month (30 Days)</span>
+                                <span class="badge bg-primary-subtle text-primary rounded-pill font-monospace">Standard</span>
+                            </div>
+                            <ul class="list-unstyled mb-0 small">
+                                <li class="d-flex justify-content-between py-2 border-bottom">
+                                    <span class="text-muted">Total New Signups:</span>
+                                    <strong class="font-monospace text-dark">{{ analytics.users.user_kpis.reg_month }}</strong>
+                                </li>
+                                <li class="d-flex justify-content-between py-2 border-bottom">
+                                    <span class="text-muted">Companies Registered (Buyers):</span>
+                                    <strong class="font-monospace text-primary">{{ analytics.users.user_kpis.company_buyers_month }}</strong>
+                                </li>
+                                <li class="d-flex justify-content-between py-2 border-bottom">
+                                    <span class="text-muted">Companies Registered (Sellers):</span>
+                                    <strong class="font-monospace text-success">{{ analytics.users.user_kpis.company_sellers_month }}</strong>
+                                </li>
+                                <li class="d-flex justify-content-between py-2">
+                                    <span class="text-muted">Partnership Proposals:</span>
+                                    <strong class="font-monospace text-warning-emphasis">{{ analytics.users.partnership_kpis.part_month }}</strong>
+                                </li>
+                            </ul>
                         </div>
-                        <ul class="list-unstyled mb-0 small">
-                            <li class="d-flex justify-content-between py-1.5 border-bottom">
-                                <span class="text-muted">Total New Signups:</span>
-                                <strong class="font-monospace text-dark">{{ analytics.users.user_kpis.reg_quarter }}</strong>
-                            </li>
-                            <li class="d-flex justify-content-between py-1.5 border-bottom">
-                                <span class="text-muted">Companies Registered (Buyers):</span>
-                                <strong class="font-monospace text-primary">{{ analytics.users.user_kpis.company_buyers_quarter }}</strong>
-                            </li>
-                            <li class="d-flex justify-content-between py-1.5 border-bottom">
-                                <span class="text-muted">Companies Registered (Sellers):</span>
-                                <strong class="font-monospace text-success">{{ analytics.users.user_kpis.company_sellers_quarter }}</strong>
-                            </li>
-                            <li class="d-flex justify-content-between py-1.5">
-                                <span class="text-muted">Partnership Leads:</span>
-                                <strong class="font-monospace text-warning-emphasis">{{ analytics.users.partnership_kpis.part_quarter }}</strong>
-                            </li>
-                        </ul>
+                    </div>
+
+                    <!-- Window 3: Last Quarter -->
+                    <div class="col-12 col-md-4">
+                        <div class="p-3 rounded-3 border bg-light">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <span class="fw-bold text-dark fs-6">Last Quarter (90 Days)</span>
+                                <span class="badge bg-dark-subtle text-dark rounded-pill font-monospace">Quarterly</span>
+                            </div>
+                            <ul class="list-unstyled mb-0 small">
+                                <li class="d-flex justify-content-between py-2 border-bottom">
+                                    <span class="text-muted">Total New Signups:</span>
+                                    <strong class="font-monospace text-dark">{{ analytics.users.user_kpis.reg_quarter }}</strong>
+                                </li>
+                                <li class="d-flex justify-content-between py-2 border-bottom">
+                                    <span class="text-muted">Companies Registered (Buyers):</span>
+                                    <strong class="font-monospace text-primary">{{ analytics.users.user_kpis.company_buyers_quarter }}</strong>
+                                </li>
+                                <li class="d-flex justify-content-between py-2 border-bottom">
+                                    <span class="text-muted">Companies Registered (Sellers):</span>
+                                    <strong class="font-monospace text-success">{{ analytics.users.user_kpis.company_sellers_quarter }}</strong>
+                                </li>
+                                <li class="d-flex justify-content-between py-2">
+                                    <span class="text-muted">Partnership Proposals:</span>
+                                    <strong class="font-monospace text-warning-emphasis">{{ analytics.users.partnership_kpis.part_quarter }}</strong>
+                                </li>
+                            </ul>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- Buyer & Seller Category Interest Rankings Table -->
-        <div class="cat-breakdown-card">
-            <h3 class="cc-act-title mb-2" style="font-size: 1.15rem;">
-                <i class="bi bi-heart-pulse-fill text-danger me-2"></i>Ranking: Number of Buyers &amp; Sellers by Category Preference
-            </h3>
-            <p class="text-muted small mb-3">Which categories attract the highest concentration of trading buyers and liquidation sellers.</p>
+        <div class="dash-card mb-4">
+            <div class="dash-card-header">
+                <div>
+                    <h3 class="dash-card-title">
+                        <i class="bi bi-heart-pulse-fill text-danger"></i>
+                        <span>Ranking: Number of Buyers &amp; Sellers by Category Preference</span>
+                    </h3>
+                    <p class="dash-card-subtitle">Which inventory categories attract the highest concentration of trading buyers and liquidation sellers.</p>
+                </div>
+            </div>
 
-            <div class="table-responsive border rounded-3 overflow-hidden">
-                <table class="cat-breakdown-table align-middle">
+            <div class="table-responsive">
+                <table class="dash-table align-middle">
                     <thead>
                         <tr>
-                            <th style="width: 70px;" class="ps-3">Rank</th>
-                            <th style="min-width: 280px;">Category of Interest</th>
+                            <th style="width: 70px;" class="ps-4">Rank</th>
+                            <th style="min-width: 260px;">Category of Interest</th>
                             <th class="text-center" style="width: 150px;">Interested Buyers</th>
                             <th class="text-center" style="width: 150px;">Interested Sellers</th>
-                            <th style="width: 200px;">Buyer / Seller Ratio</th>
-                            <th class="text-end pe-3" style="width: 140px;">Total Demand</th>
+                            <th style="width: 220px;">Buyer / Seller Ratio</th>
+                            <th class="text-end pe-4" style="width: 140px;">Total Users Demand</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for item in analytics.users.category_interest_rankings %}
                         <tr>
-                            <td class="ps-3">
-                                <span class="rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-default{% endif %}">
+                            <td class="ps-4">
+                                <span class="dash-rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-def{% endif %}">
                                     {{ forloop.counter }}
                                 </span>
                             </td>
@@ -1896,24 +1500,24 @@
                                 <div class="fw-bold text-dark">{{ item.category }}</div>
                             </td>
                             <td class="text-center">
-                                <span class="badge bg-primary-subtle text-primary rounded-pill font-monospace px-2.5 py-0.5">
+                                <span class="badge bg-primary-subtle text-primary rounded-pill font-monospace px-2.5 py-1">
                                     {{ item.buyers }} Buyers
                                 </span>
                             </td>
                             <td class="text-center">
-                                <span class="badge bg-success-subtle text-success rounded-pill font-monospace px-2.5 py-0.5">
+                                <span class="badge bg-success-subtle text-success rounded-pill font-monospace px-2.5 py-1">
                                     {{ item.sellers }} Sellers
                                 </span>
                             </td>
                             <td>
-                                <div class="d-flex align-items-center gap-1">
-                                    <div class="metric-progress-track">
-                                        <div class="metric-progress-fill blue" style="width: {% widthratio item.buyers item.total 100 %}%;"></div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="dash-prog-track">
+                                        <div class="dash-prog-fill indigo" style="width: {% widthratio item.buyers item.total 100 %}%;"></div>
                                     </div>
                                     <span class="small text-muted font-monospace" style="font-size: 0.70rem;">{{ item.buyers }}:{{ item.sellers }}</span>
                                 </div>
                             </td>
-                            <td class="text-end pe-3 font-monospace fw-bold text-dark fs-6">
+                            <td class="text-end pe-4 font-monospace fw-bold text-dark fs-6">
                                 {{ item.total }} users
                             </td>
                         </tr>
@@ -1926,15 +1530,20 @@
         </div>
     </div>
 
+
     <!-- ======================================================================
-         DOMAIN 5: GEOGRAPHY & REGIONAL ANALYTICS (PILLAR 4)
+         DOMAIN 4: GEOGRAPHY & REGIONAL ANALYTICS (PILLAR 4)
          ====================================================================== -->
     <div id="domain-geography" class="domain-content-panel mb-4" style="{% if active_tab != 'geography' %}display: none;{% endif %}">
+        
+        <!-- Pillar Header -->
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
             <div>
-                <div class="cc-eyebrow text-warning-emphasis"><i class="bi bi-globe-americas me-1"></i>PILLAR 4: GLOBAL REACH</div>
-                <h2 class="cc-title fs-3">Geography &amp; Regional Analytics</h2>
-                <p class="cc-subtitle">Geographic inventory distribution, country-level views, regional rankings, and buyer/seller density.</p>
+                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle font-monospace px-2.5 py-1 rounded-pill mb-1">
+                    <i class="bi bi-globe-americas me-1"></i>PILLAR 4: GLOBAL REACH
+                </span>
+                <h2 class="dash-header-title fs-3 mt-1">Geography &amp; Regional Analytics</h2>
+                <p class="dash-header-sub">Geographic inventory distribution, country-level views, regional rankings, and buyer/seller density.</p>
             </div>
         </div>
 
@@ -1942,10 +1551,10 @@
         <div class="row g-3 mb-4">
             {% for reg in analytics.geography.region_analytics %}
             <div class="col-12 col-md-6 col-xl-4">
-                <div class="p-3 rounded-3 border bg-white shadow-sm h-100 d-flex flex-column justify-content-between">
+                <div class="dash-stat-widget">
                     <div>
                         <div class="d-flex align-items-center justify-content-between mb-2">
-                            <span class="fw-bold text-dark fs-6"><i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ reg.region }}</span>
+                            <span class="fw-bold text-dark fs-6"><i class="bi bi-geo-alt-fill text-danger me-1.5"></i>{{ reg.region }}</span>
                             <span class="badge bg-light text-muted border font-monospace">{{ reg.countries_count }} countries</span>
                         </div>
                         <div class="row g-2 text-center py-2 border-top border-bottom my-2">
@@ -1969,38 +1578,40 @@
         </div>
 
         <!-- Country-Wise Inventory, RFQs & Users Matrix Table -->
-        <div class="cat-breakdown-card mb-4">
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+        <div class="dash-card mb-4">
+            <div class="dash-card-header">
                 <div>
-                    <h3 class="cc-act-title mb-0" style="font-size: 1.15rem;">
-                        <i class="bi bi-map-fill text-primary me-2"></i>Country-Wise Inventory, RFQs &amp; User Density
+                    <h3 class="dash-card-title">
+                        <i class="bi bi-map-fill text-primary"></i>
+                        <span>Country-Wise Inventory, RFQs &amp; User Density</span>
                     </h3>
-                    <p class="text-muted small mb-0 mt-0.5">Where listings originate, buyer demand by RFQs, user demographics, and total engagement by country.</p>
+                    <p class="dash-card-subtitle">Where listings originate, buyer demand by RFQs, user demographics, and total engagement by country.</p>
                 </div>
-                <div>
-                    <input type="text" class="table-search-input" id="searchCountryInput" onkeyup="filterTable('searchCountryInput', 'countryMatrixTable')" placeholder="Search country...">
+                <div class="dash-table-search">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="searchCountryInput" onkeyup="filterTable('searchCountryInput', 'countryMatrixTable')" placeholder="Search country or region...">
                 </div>
             </div>
 
-            <div class="table-responsive border rounded-3 overflow-hidden">
-                <table class="cat-breakdown-table align-middle" id="countryMatrixTable">
+            <div class="table-responsive">
+                <table class="dash-table align-middle" id="countryMatrixTable">
                     <thead>
                         <tr>
-                            <th style="min-width: 200px;" class="ps-3">Country Name</th>
+                            <th style="min-width: 200px;" class="ps-4">Country Name</th>
                             <th style="width: 140px;">Region</th>
                             <th class="text-end" style="width: 120px;">Products</th>
                             <th class="text-end" style="width: 110px;">Lots</th>
-                            <th class="text-end" style="width: 130px;">In-Stock Units</th>
+                            <th class="text-end" style="width: 140px;">In-Stock Units</th>
                             <th class="text-end" style="width: 110px;">Views</th>
-                            <th class="text-center" style="width: 120px;">Buyer RFQs</th>
+                            <th class="text-center" style="width: 130px;">Buyer RFQs</th>
                             <th class="text-center" style="width: 160px;">Buyers / Sellers</th>
-                            <th class="text-end pe-3" style="width: 110px;">Total Users</th>
+                            <th class="text-end pe-4" style="width: 110px;">Total Users</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for row in analytics.geography.country_analytics %}
                         <tr>
-                            <td class="ps-3">
+                            <td class="ps-4">
                                 <div class="fw-bold text-dark"><i class="bi bi-geo-alt me-1.5 text-muted"></i>{{ row.country }}</div>
                             </td>
                             <td>
@@ -2022,7 +1633,7 @@
                             </td>
                             <td class="text-center font-monospace">
                                 {% if row.rfq_count > 0 %}
-                                <span class="badge bg-danger-subtle text-danger rounded-pill px-2 py-0.5">{{ row.rfq_count }} RFQs</span>
+                                <span class="badge bg-danger-subtle text-danger rounded-pill px-2.5 py-0.5">{{ row.rfq_count }} RFQs</span>
                                 {% else %}
                                 <span class="text-muted">0</span>
                                 {% endif %}
@@ -2031,7 +1642,7 @@
                                 <span class="badge bg-primary-subtle text-primary font-monospace px-2 py-0.5 me-1">{{ row.buyers_count }} B</span>
                                 <span class="badge bg-success-subtle text-success font-monospace px-2 py-0.5">{{ row.sellers_count }} S</span>
                             </td>
-                            <td class="text-end pe-3 font-monospace fw-bold text-dark">
+                            <td class="text-end pe-4 font-monospace fw-bold text-dark">
                                 {{ row.total_users }}
                             </td>
                         </tr>
@@ -2046,34 +1657,35 @@
         <!-- Top Countries: Most Sellers vs Most Buyers -->
         <div class="row g-3 mb-4">
             <div class="col-12 col-md-6">
-                <div class="cat-breakdown-card h-100 mb-0">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <h4 class="fs-6 fw-bold text-dark mb-0">
-                            <i class="bi bi-box-arrow-up-right text-success me-2"></i>Where Most Sellers Come From (Top Countries)
+                <div class="dash-card h-100 mb-0">
+                    <div class="dash-card-header">
+                        <h4 class="dash-card-title fs-6">
+                            <i class="bi bi-box-arrow-up-right text-success"></i>
+                            <span>Where Most Sellers Come From (Top Countries)</span>
                         </h4>
                         <span class="badge bg-success-subtle text-success font-monospace">Liquidation Hubs</span>
                     </div>
-                    <div class="table-responsive border rounded-3 overflow-hidden">
-                        <table class="cat-breakdown-table align-middle">
+                    <div class="table-responsive">
+                        <table class="dash-table align-middle">
                             <thead>
                                 <tr>
-                                    <th style="width: 60px;" class="ps-3">Rank</th>
+                                    <th style="width: 60px;" class="ps-4">Rank</th>
                                     <th>Country</th>
-                                    <th class="text-end pe-3" style="width: 140px;">Registered Sellers</th>
+                                    <th class="text-end pe-4" style="width: 150px;">Registered Sellers</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {% for item in analytics.geography.top_seller_countries %}
                                 <tr>
-                                    <td class="ps-3">
-                                        <span class="rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-default{% endif %}">
+                                    <td class="ps-4">
+                                        <span class="dash-rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-def{% endif %}">
                                             {{ forloop.counter }}
                                         </span>
                                     </td>
                                     <td>
                                         <span class="fw-bold text-dark"><i class="bi bi-geo-alt me-1 text-muted"></i>{{ item.country }}</span>
                                     </td>
-                                    <td class="text-end pe-3 font-monospace fw-bold text-success">
+                                    <td class="text-end pe-4 font-monospace fw-bold text-success">
                                         {{ item.seller_count }} sellers
                                     </td>
                                 </tr>
@@ -2087,34 +1699,35 @@
             </div>
 
             <div class="col-12 col-md-6">
-                <div class="cat-breakdown-card h-100 mb-0">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <h4 class="fs-6 fw-bold text-dark mb-0">
-                            <i class="bi bi-cart-check text-primary me-2"></i>Where Most Buyers Come From (Top Countries)
+                <div class="dash-card h-100 mb-0">
+                    <div class="dash-card-header">
+                        <h4 class="dash-card-title fs-6">
+                            <i class="bi bi-cart-check text-primary"></i>
+                            <span>Where Most Buyers Come From (Top Countries)</span>
                         </h4>
                         <span class="badge bg-primary-subtle text-primary font-monospace">Buyer Demand Hubs</span>
                     </div>
-                    <div class="table-responsive border rounded-3 overflow-hidden">
-                        <table class="cat-breakdown-table align-middle">
+                    <div class="table-responsive">
+                        <table class="dash-table align-middle">
                             <thead>
                                 <tr>
-                                    <th style="width: 60px;" class="ps-3">Rank</th>
+                                    <th style="width: 60px;" class="ps-4">Rank</th>
                                     <th>Country</th>
-                                    <th class="text-end pe-3" style="width: 140px;">Registered Buyers</th>
+                                    <th class="text-end pe-4" style="width: 150px;">Registered Buyers</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {% for item in analytics.geography.top_buyer_countries %}
                                 <tr>
-                                    <td class="ps-3">
-                                        <span class="rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-default{% endif %}">
+                                    <td class="ps-4">
+                                        <span class="dash-rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-def{% endif %}">
                                             {{ forloop.counter }}
                                         </span>
                                     </td>
                                     <td>
                                         <span class="fw-bold text-dark"><i class="bi bi-geo-alt me-1 text-muted"></i>{{ item.country }}</span>
                                     </td>
-                                    <td class="text-end pe-3 font-monospace fw-bold text-primary">
+                                    <td class="text-end pe-4 font-monospace fw-bold text-primary">
                                         {{ item.buyer_count }} buyers
                                     </td>
                                 </tr>
@@ -2129,38 +1742,40 @@
         </div>
 
         <!-- Available Products of Each Category & Sub-Category from Each Country -->
-        <div class="cat-breakdown-card mb-4">
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+        <div class="dash-card mb-4">
+            <div class="dash-card-header">
                 <div>
-                    <h3 class="cc-act-title mb-0" style="font-size: 1.15rem;">
-                        <i class="bi bi-diagram-2-fill text-indigo me-2"></i>Available Products by Category &amp; Sub-Category from Each Country
+                    <h3 class="dash-card-title">
+                        <i class="bi bi-diagram-2-fill text-indigo"></i>
+                        <span>Available Products by Category &amp; Sub-Category from Each Country</span>
                     </h3>
-                    <p class="text-muted small mb-0 mt-0.5">Granular geographic breakdown of catalog items across countries, main categories, and sub-categories.</p>
+                    <p class="dash-card-subtitle">Granular geographic breakdown of catalog inventory across origin countries, main categories, and sub-categories.</p>
                 </div>
-                <div>
-                    <input type="text" class="table-search-input" id="searchCountryCatInput" onkeyup="filterTable('searchCountryCatInput', 'countryCatTable')" placeholder="Search country or category...">
+                <div class="dash-table-search">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="searchCountryCatInput" onkeyup="filterTable('searchCountryCatInput', 'countryCatTable')" placeholder="Search country or category...">
                 </div>
             </div>
 
-            <div class="table-responsive border rounded-3 overflow-hidden">
-                <table class="cat-breakdown-table align-middle" id="countryCatTable">
+            <div class="table-responsive">
+                <table class="dash-table align-middle" id="countryCatTable">
                     <thead>
                         <tr>
-                            <th style="min-width: 180px;" class="ps-3">Country of Origin</th>
+                            <th style="min-width: 180px;" class="ps-4">Country of Origin</th>
                             <th style="min-width: 220px;">Category</th>
                             <th style="min-width: 220px;">Sub-Category</th>
                             <th class="text-end" style="width: 140px;">Available Items</th>
-                            <th class="text-end pe-3" style="width: 160px;">Total In-Stock Units</th>
+                            <th class="text-end pe-4" style="width: 160px;">Total In-Stock Units</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for row in analytics.geography.products_by_country_category %}
                         <tr>
-                            <td class="ps-3">
-                                <span class="fw-bold text-dark"><i class="bi bi-geo-alt me-1 text-danger"></i>{{ row.inventory_country }}</span>
+                            <td class="ps-4">
+                                <span class="fw-bold text-dark"><i class="bi bi-geo-alt me-1.5 text-danger"></i>{{ row.inventory_country }}</span>
                             </td>
                             <td>
-                                <span class="badge bg-light text-dark border font-monospace">{{ row.category__name }}</span>
+                                <span class="dash-cat-pill"><i class="bi bi-tag-fill me-0.5 opacity-50"></i>{{ row.category__name }}</span>
                             </td>
                             <td>
                                 <span class="fw-semibold text-secondary">{{ row.subcategory__name|default:"General / All" }}</span>
@@ -2168,7 +1783,7 @@
                             <td class="text-end font-monospace fw-bold text-success">
                                 {{ row.products_count }}
                             </td>
-                            <td class="text-end pe-3 font-monospace text-dark fw-semibold">
+                            <td class="text-end pe-4 font-monospace text-dark fw-semibold">
                                 {{ row.total_units|intcomma }}
                             </td>
                         </tr>
@@ -2181,61 +1796,72 @@
         </div>
 
         <!-- Most Viewed Category & Demand per Country -->
-        <div class="cat-breakdown-card mb-4">
-            <h3 class="cc-act-title mb-2" style="font-size: 1.15rem;">
-                <i class="bi bi-compass-fill text-danger me-2"></i>Most Viewed Category &amp; Demand per Country
-            </h3>
-            <p class="text-muted small mb-3">Identifies the leading product category viewed and sought after by buyers from each country.</p>
-
-            <div class="row g-3">
-                {% for item in analytics.geography.country_top_categories %}
-                <div class="col-12 col-md-6 col-xl-3">
-                    <div class="p-3 rounded-3 border bg-light h-100">
-                        <div class="d-flex align-items-center justify-content-between mb-1">
-                            <span class="fw-bold text-dark"><i class="bi bi-geo-fill text-primary me-1"></i>{{ item.country }}</span>
-                            <span class="badge bg-primary-subtle text-primary font-monospace">{{ item.views }} views</span>
-                        </div>
-                        <div class="small text-muted mb-2">Top Viewed Category:</div>
-                        <div class="fw-semibold text-dark fs-6 text-truncate" title="{{ item.category_name }}">{{ item.category_name }}</div>
-                        <div class="small text-muted font-monospace mt-1">{{ item.products }} items listed</div>
-                    </div>
+        <div class="dash-card mb-4">
+            <div class="dash-card-header">
+                <div>
+                    <h3 class="dash-card-title">
+                        <i class="bi bi-compass-fill text-danger"></i>
+                        <span>Most Viewed Category &amp; Demand per Country</span>
+                    </h3>
+                    <p class="dash-card-subtitle">Identifies the leading product category viewed and sought after by buyers from each country.</p>
                 </div>
-                {% empty %}
-                <div class="col-12 text-center text-muted py-3">No view data recorded across countries.</div>
-                {% endfor %}
+            </div>
+            <div class="dash-card-body">
+                <div class="row g-3">
+                    {% for item in analytics.geography.country_top_categories %}
+                    <div class="col-12 col-md-6 col-xl-3">
+                        <div class="p-3 rounded-3 border bg-light h-100 d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <span class="fw-bold text-dark"><i class="bi bi-geo-fill text-primary me-1"></i>{{ item.country }}</span>
+                                    <span class="badge bg-primary-subtle text-primary font-monospace">{{ item.views }} views</span>
+                                </div>
+                                <div class="small text-muted mb-1" style="font-size: 0.72rem;">Top Viewed Category:</div>
+                                <div class="fw-bold text-dark fs-6 text-truncate" title="{{ item.category_name }}">{{ item.category_name }}</div>
+                            </div>
+                            <div class="small text-muted font-monospace mt-2 pt-2 border-top">
+                                <i class="bi bi-box-seam me-1"></i>{{ item.products }} items listed
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="col-12 text-center text-muted py-3">No view data recorded across countries.</div>
+                    {% endfor %}
+                </div>
             </div>
         </div>
 
         <!-- Category with Highest Users Geography-Wise & Regional Strategic Rankings -->
         <div class="row g-3">
             <div class="col-12 col-xl-6">
-                <div class="cat-breakdown-card h-100 mb-0">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <h4 class="fs-6 fw-bold text-dark mb-0">
-                            <i class="bi bi-people-fill text-primary me-2"></i>Category with Highest Users Geography-Wise
+                <div class="dash-card h-100 mb-0">
+                    <div class="dash-card-header">
+                        <h4 class="dash-card-title fs-6">
+                            <i class="bi bi-people-fill text-primary"></i>
+                            <span>Category with Highest Users Geography-Wise</span>
                         </h4>
-                        <span class="badge bg-light text-muted border font-monospace">Top Country Preferences</span>
+                        <span class="badge bg-light text-muted border font-monospace">Top Preferences</span>
                     </div>
-                    <div class="table-responsive border rounded-3 overflow-hidden">
-                        <table class="cat-breakdown-table align-middle">
+                    <div class="table-responsive">
+                        <table class="dash-table align-middle">
                             <thead>
                                 <tr>
-                                    <th style="min-width: 140px;" class="ps-3">Country</th>
+                                    <th style="min-width: 140px;" class="ps-4">Country</th>
                                     <th>Top Preferred Category</th>
-                                    <th class="text-end pe-3" style="width: 120px;">Interested Users</th>
+                                    <th class="text-end pe-4" style="width: 130px;">Interested Users</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {% for item in analytics.geography.category_highest_users_geo %}
                                 <tr>
-                                    <td class="ps-3">
+                                    <td class="ps-4">
                                         <div class="fw-bold text-dark">{{ item.country }}</div>
                                         <span class="badge bg-light text-secondary border font-monospace px-1.5 py-0.5" style="font-size: 0.68rem;">{{ item.region }}</span>
                                     </td>
                                     <td>
                                         <span class="fw-semibold text-dark">{{ item.category }}</span>
                                     </td>
-                                    <td class="text-end pe-3 font-monospace fw-bold text-primary">
+                                    <td class="text-end pe-4 font-monospace fw-bold text-primary">
                                         {{ item.users_count }} users
                                     </td>
                                 </tr>
@@ -2249,27 +1875,28 @@
             </div>
 
             <div class="col-12 col-xl-6">
-                <div class="cat-breakdown-card h-100 mb-0">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <h4 class="fs-6 fw-bold text-dark mb-0">
-                            <i class="bi bi-trophy-fill text-warning-emphasis me-2"></i>Regional Rankings (Submissions, RFQ &amp; Sales)
+                <div class="dash-card h-100 mb-0">
+                    <div class="dash-card-header">
+                        <h4 class="dash-card-title fs-6">
+                            <i class="bi bi-trophy-fill text-warning-emphasis"></i>
+                            <span>Regional Strategic Rankings (Submissions, RFQ &amp; Users)</span>
                         </h4>
                         <span class="badge bg-light text-muted border font-monospace">Macro Regions</span>
                     </div>
-                    <div class="table-responsive border rounded-3 overflow-hidden">
-                        <table class="cat-breakdown-table align-middle">
+                    <div class="table-responsive">
+                        <table class="dash-table align-middle">
                             <thead>
                                 <tr>
-                                    <th class="ps-3">Region</th>
+                                    <th class="ps-4">Region</th>
                                     <th class="text-end" style="width: 110px;">Listings</th>
                                     <th class="text-end" style="width: 110px;">RFQs</th>
-                                    <th class="text-end pe-3" style="width: 120px;">Total Users</th>
+                                    <th class="text-end pe-4" style="width: 120px;">Total Users</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {% for reg in analytics.geography.submission_ranking_region %}
                                 <tr>
-                                    <td class="ps-3">
+                                    <td class="ps-4">
                                         <span class="fw-bold text-dark">{{ reg.region }}</span>
                                         <div class="small text-muted" style="font-size: 0.70rem;">{{ reg.countries_count }} countries</div>
                                     </td>
@@ -2279,7 +1906,7 @@
                                     <td class="text-end font-monospace text-danger">
                                         {{ reg.rfq_count }}
                                     </td>
-                                    <td class="text-end pe-3 font-monospace fw-bold text-dark">
+                                    <td class="text-end pe-4 font-monospace fw-bold text-dark">
                                         {{ reg.total_users }}
                                     </td>
                                 </tr>
@@ -2292,57 +1919,13 @@
                 </div>
             </div>
         </div>
+
     </div>
 
 </div>
 
 <script>
-    function toggleCatDrawer(catId, event) {
-        var drawer = document.getElementById('drawer-' + catId);
-        var btn = document.getElementById('chevron-' + catId);
-        if (!drawer) return;
-
-        var isHidden = (drawer.style.display === 'none' || drawer.style.display === '');
-        drawer.style.display = isHidden ? 'table-row' : 'none';
-        if (btn) {
-            if (isHidden) {
-                btn.classList.add('expanded');
-                btn.setAttribute('aria-expanded', 'true');
-            } else {
-                btn.classList.remove('expanded');
-                btn.setAttribute('aria-expanded', 'false');
-            }
-        }
-    }
-
-    var allTaxonomiesExpanded = false;
-    function toggleAllTaxonomies() {
-        allTaxonomiesExpanded = !allTaxonomiesExpanded;
-        var drawers = document.querySelectorAll('.cat-sub-drawer');
-        var btns = document.querySelectorAll('.cat-chevron-btn');
-        var btnToggle = document.getElementById('btnToggleAllTaxonomies');
-
-        drawers.forEach(function (drawer) {
-            drawer.style.display = allTaxonomiesExpanded ? 'table-row' : 'none';
-        });
-        btns.forEach(function (btn) {
-            if (allTaxonomiesExpanded) {
-                btn.classList.add('expanded');
-                btn.setAttribute('aria-expanded', 'true');
-            } else {
-                btn.classList.remove('expanded');
-                btn.setAttribute('aria-expanded', 'false');
-            }
-        });
-
-        if (btnToggle) {
-            btnToggle.innerHTML = allTaxonomiesExpanded ?
-                '<i class="bi bi-arrows-collapse me-1"></i><span>Collapse All Subcategories</span>' :
-                '<i class="bi bi-arrows-expand me-1"></i><span>Expand All Subcategories</span>';
-        }
-    }
-
-    // Switch between the 5 Domain Panels (Command Center, Products, Categories, Users, Geography)
+    // Switch between the 4 Document Pillar Panels (Products, Categories, Users, Geography)
     function switchDomain(domainId, btn) {
         document.querySelectorAll('.domain-content-panel').forEach(function(el) {
             el.style.display = 'none';
@@ -2351,7 +1934,7 @@
         if (target) {
             target.style.display = 'block';
         }
-        document.querySelectorAll('.dash-domain-tab-btn').forEach(function(b) {
+        document.querySelectorAll('.dash-pillar-btn').forEach(function(b) {
             b.classList.remove('active');
         });
         if (btn) {
@@ -2373,7 +1956,7 @@
         if (target) {
             target.style.display = 'block';
         }
-        document.querySelectorAll('.ranking-nav-btn').forEach(function(b) {
+        document.querySelectorAll('.dash-dim-btn').forEach(function(b) {
             b.classList.remove('active');
         });
         if (btn) {
