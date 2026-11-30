@@ -67,35 +67,51 @@
 </style>
 
 <div class="dash-reports-nav-container">
-    <a href="/admin/reports/"
-       class="dash-reports-tab-link {% if request.path == '/admin/reports/' %}active{% endif %}">
-        <i class="bi bi-compass"></i>
-        <span>Command Center</span>
-    </a>
-    <a href="/admin/reports/products/"
-       class="dash-reports-tab-link {% if report_type == 'products' %}active{% endif %}">
+    <a href="/admin/reports/?tab=products"
+       class="dash-reports-tab-link {% if request.path == '/admin/reports/' and not active_tab or active_tab == 'products' %}active{% endif %}">
         <i class="bi bi-box-seam"></i>
-        <span>Products</span>
+        <span>1. Products</span>
+    </a>
+    <a href="/admin/reports/?tab=categories"
+       class="dash-reports-tab-link {% if request.path == '/admin/reports/' and active_tab == 'categories' %}active{% endif %}">
+        <i class="bi bi-grid-3x3-gap"></i>
+        <span>2. Category</span>
+    </a>
+    <a href="/admin/reports/?tab=users"
+       class="dash-reports-tab-link {% if request.path == '/admin/reports/' and active_tab == 'users' %}active{% endif %}">
+        <i class="bi bi-people"></i>
+        <span>3. Users</span>
+    </a>
+    <a href="/admin/reports/?tab=geography"
+       class="dash-reports-tab-link {% if request.path == '/admin/reports/' and active_tab == 'geography' %}active{% endif %}">
+        <i class="bi bi-globe-americas"></i>
+        <span>4. Geography</span>
+    </a>
+    <div style="width: 1px; height: 22px; background: #cbd5e1; margin: 0 4px;" class="d-none d-md-block"></div>
+    <a href="/admin/reports/products/"
+       class="dash-reports-tab-link {% if report_type == 'products' %}active{% endif %}" title="Full Products Data Table">
+        <i class="bi bi-table"></i>
+        <span>Products Table</span>
     </a>
     <a href="/admin/reports/lots/"
-       class="dash-reports-tab-link {% if report_type == 'lots' %}active{% endif %}">
+       class="dash-reports-tab-link {% if report_type == 'lots' %}active{% endif %}" title="Full Lots Data Table">
         <i class="bi bi-boxes"></i>
-        <span>Lots</span>
+        <span>Lots Table</span>
     </a>
     <a href="/admin/reports/users/"
-       class="dash-reports-tab-link {% if report_type == 'users' %}active{% endif %}">
-        <i class="bi bi-people"></i>
-        <span>Users</span>
+       class="dash-reports-tab-link {% if report_type == 'users' %}active{% endif %}" title="Full Users Directory">
+        <i class="bi bi-person-lines-fill"></i>
+        <span>Users Table</span>
     </a>
     <a href="/admin/reports/rfqs/"
        class="dash-reports-tab-link {% if report_type == 'rfqs' %}active{% endif %}">
         <i class="bi bi-file-earmark-text"></i>
-        <span>RFQs</span>
+        <span>RFQs Demand</span>
     </a>
     <a href="/admin/reports/enquiries/"
        class="dash-reports-tab-link {% if report_type == 'enquiries' %}active{% endif %}">
         <i class="bi bi-inbox"></i>
-        <span>Enquiries</span>
+        <span>Leads Inbox</span>
     </a>
     <a href="/admin/reports/auctions/"
        class="dash-reports-tab-link {% if report_type == 'auctions' %}active{% endif %}">

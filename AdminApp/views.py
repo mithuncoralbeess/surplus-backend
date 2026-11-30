@@ -6192,7 +6192,7 @@ def partnership_enquiries_view(request):
     if enquiries_list is None:
         db_enquiries = (
             PartnershipEnquiry.objects
-            .only("id", "name", "email", "phone", "business_location", "partnership_interest", "subject", "collaboration_details", "created_at", "status")
+            .only("id", "name", "email", "business_location", "partnership_interest", "subject", "collaboration_details", "created_at", "status")
             .order_by("-created_at")
         )
         enquiries_list = []
@@ -6201,7 +6201,6 @@ def partnership_enquiries_view(request):
                 "id": item.id,
                 "name": item.name,
                 "email": item.email,
-                "phone": item.phone or "N/A",
                 "location": item.business_location or "N/A",
                 "interest": item.partnership_interest or "Partnership",
                 "subject": item.subject or "Strategic Proposal",
@@ -10382,10 +10381,21 @@ def reports_dashboard_view(request):
                 'recent_rfqs': [],
             }
 
+    from .report_analytics import get_full_report_and_analysis_bundle
+    analytics_bundle = get_full_report_and_analysis_bundle(force_refresh=(request.GET.get("refresh") == "1" or request.GET.get("fresh") == "1"))
+
+    active_tab = request.GET.get("tab", "products").strip().lower()
+    if active_tab not in ["products", "categories", "category", "users", "geography"]:
+        active_tab = "products"
+    if active_tab == "category":
+        active_tab = "categories"
+
     context = {
         'admin': admin_user,
         'is_super_admin': is_super,
         'period': period,
+        'active_tab': active_tab,
+        'analytics': analytics_bundle,
         **context_data,
     }
     return render(request, "reports.html", context)

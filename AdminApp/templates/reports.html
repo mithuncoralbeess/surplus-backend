@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static humanize %}
 
-{% block title %}Command Center - Reports & Intelligence - Surplus Admin{% endblock %}
+{% block title %}Report & Analysis - Surplus Admin{% endblock %}
 
 {% block content %}
 <style>
@@ -131,6 +131,241 @@
         background: #f8fafc;
         color: #0f172a;
         border-color: #94a3b8;
+    }
+
+    /* ==========================================================================
+       DOCUMENT REQUIREMENTS: 4 BUSINESS PILLARS & COMPARATIVE DESIGN SYSTEM
+       ========================================================================== */
+
+    .dash-domain-tabs-wrap {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        background: #f1f5f9;
+        padding: 6px;
+        border-radius: 16px;
+        border: 1px solid var(--cc-border);
+    }
+
+    [data-bs-theme="dark"] .dash-domain-tabs-wrap {
+        background: #1e293b;
+        border-color: #334155;
+    }
+
+    .dash-domain-tabs {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        width: 100%;
+    }
+
+    .dash-domain-tab-btn {
+        flex: 1;
+        min-width: 180px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 0.65rem 1rem;
+        font-size: 0.84rem;
+        font-weight: 700;
+        color: var(--cc-text-sub);
+        border: none;
+        background: transparent;
+        border-radius: 12px;
+        transition: all 0.2s ease;
+        cursor: pointer;
+        text-align: center;
+    }
+
+    .dash-domain-tab-btn:hover {
+        background: rgba(255, 255, 255, 0.7);
+        color: var(--cc-text-dark);
+    }
+
+    [data-bs-theme="dark"] .dash-domain-tab-btn:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: #f8fafc;
+    }
+
+    .dash-domain-tab-btn.active {
+        background: #0f766e !important;
+        color: #ffffff !important;
+        box-shadow: 0 4px 12px rgba(15, 118, 110, 0.25);
+    }
+
+    /* Comparative KPI Card with Week/Month/Quarter */
+    .comp-kpi-card {
+        background: var(--cc-card);
+        border: 1px solid var(--cc-border);
+        border-radius: var(--cc-radius-lg);
+        padding: 1.25rem 1.35rem;
+        box-shadow: var(--cc-shadow);
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+    }
+
+    .comp-kpi-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 0.5rem;
+    }
+
+    .comp-kpi-title {
+        font-size: 0.74rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--cc-text-sub);
+    }
+
+    .comp-kpi-value {
+        font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+        font-size: 1.75rem;
+        font-weight: 800;
+        color: var(--cc-text-dark);
+        line-height: 1.1;
+        margin-bottom: 0.85rem;
+    }
+
+    .comp-window-strip {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        background: #f8fafc;
+        border: 1px solid #eef2f6;
+        border-radius: 10px;
+        padding: 8px 10px;
+    }
+
+    [data-bs-theme="dark"] .comp-window-strip {
+        background: #0f172a;
+        border-color: #1e293b;
+    }
+
+    .comp-window-col {
+        text-align: center;
+    }
+
+    .comp-window-label {
+        font-size: 0.65rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--cc-text-muted);
+        display: block;
+        letter-spacing: 0.04em;
+    }
+
+    .comp-window-num {
+        font-family: 'Outfit', 'Plus Jakarta Sans', monospace;
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--cc-text-dark);
+        margin-top: 2px;
+        display: block;
+    }
+
+    /* Ranking Board Dimensions Switcher */
+    .ranking-nav-wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        background: #f1f5f9;
+        padding: 4px;
+        border-radius: var(--cc-radius-pill);
+        margin-bottom: 1.25rem;
+    }
+
+    [data-bs-theme="dark"] .ranking-nav-wrap {
+        background: #1e293b;
+    }
+
+    .ranking-nav-btn {
+        border: none;
+        background: transparent;
+        padding: 0.4rem 0.95rem;
+        border-radius: var(--cc-radius-pill);
+        font-size: 0.80rem;
+        font-weight: 700;
+        color: var(--cc-text-sub);
+        transition: all 0.18s ease;
+        cursor: pointer;
+    }
+
+    .ranking-nav-btn:hover {
+        color: var(--cc-text-dark);
+    }
+
+    .ranking-nav-btn.active {
+        background: #ffffff;
+        color: #0f766e;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    [data-bs-theme="dark"] .ranking-nav-btn.active {
+        background: #334155;
+        color: #34d399;
+    }
+
+    /* Rank Badges */
+    .rank-badge {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 0.76rem;
+    }
+
+    .rank-1 { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+    .rank-2 { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+    .rank-3 { background: #ffedd5; color: #c2410c; border: 1px solid #fed7aa; }
+    .rank-default { background: transparent; color: #94a3b8; font-weight: 600; }
+
+    /* Progress visual bar in tables */
+    .metric-progress-track {
+        height: 6px;
+        background: #e2e8f0;
+        border-radius: 9999px;
+        overflow: hidden;
+        margin-top: 4px;
+        width: 100%;
+        max-width: 120px;
+    }
+
+    .metric-progress-fill {
+        height: 100%;
+        border-radius: 9999px;
+        background: #0f766e;
+    }
+
+    .metric-progress-fill.amber { background: #f59e0b; }
+    .metric-progress-fill.blue { background: #2563eb; }
+    .metric-progress-fill.violet { background: #7c3aed; }
+
+    /* Search input inside section cards */
+    .table-search-input {
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: var(--cc-radius-pill);
+        padding: 0.45rem 1rem 0.45rem 2.2rem;
+        font-size: 0.82rem;
+        color: var(--cc-text-dark);
+        transition: all 0.2s ease;
+    }
+
+    .table-search-input:focus {
+        background-color: #ffffff;
+        border-color: #0f766e;
+        box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+        outline: none;
     }
 
     [data-bs-theme="dark"] .cc-btn-export {
@@ -771,31 +1006,30 @@
     <!-- Header & Filter Row -->
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
         <div>
-            <div class="cc-eyebrow">REPORTS &amp; INTELLIGENCE</div>
-            <h1 class="cc-title">Command Center</h1>
-            <p class="cc-subtitle">What needs a decision today, then the numbers behind it.</p>
+            <div class="cc-eyebrow">INTELLIGENCE &amp; ANALYTICS</div>
+            <h1 class="cc-title">Report &amp; Analysis</h1>
+            <p class="cc-subtitle">Operational intelligence across Products, Category Rankings, Users, and Geography.</p>
         </div>
 
         <div class="d-flex align-items-center gap-2">
             <!-- Period Pills: 7d, 30d, 90d, All -->
             <div class="cc-period-pills">
-                <a href="?period=7d" class="cc-period-btn {% if period == '7d' %}active{% endif %}">7d</a>
-                <a href="?period=30d"
-                    class="cc-period-btn {% if period == '30d' or not period %}active{% endif %}">30d</a>
-                <a href="?period=90d" class="cc-period-btn {% if period == '90d' %}active{% endif %}">90d</a>
-                <a href="?period=all" class="cc-period-btn {% if period == 'all' %}active{% endif %}">All</a>
+                <a href="?period=7d{% if active_tab %}&tab={{ active_tab }}{% endif %}" class="cc-period-btn {% if period == '7d' %}active{% endif %}">Last Week (7d)</a>
+                <a href="?period=30d{% if active_tab %}&tab={{ active_tab }}{% endif %}" class="cc-period-btn {% if period == '30d' or not period %}active{% endif %}">Last Month (30d)</a>
+                <a href="?period=90d{% if active_tab %}&tab={{ active_tab }}{% endif %}" class="cc-period-btn {% if period == '90d' %}active{% endif %}">Last Quarter (90d)</a>
+                <a href="?period=all{% if active_tab %}&tab={{ active_tab }}{% endif %}" class="cc-period-btn {% if period == 'all' %}active{% endif %}">All Time</a>
             </div>
 
             <!-- Export Button -->
             <div class="dropdown">
                 <button class="cc-btn-export dropdown-toggle" type="button" data-bs-toggle="dropdown"
                     aria-expanded="false">
+                    <i class="bi bi-download me-1"></i>
                     <span>Export</span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3" style="font-size: 0.82rem;">
                     <li>
-                        <h6 class="dropdown-header text-uppercase text-muted" style="font-size: 0.68rem;">Download
-                            Datasets</h6>
+                        <h6 class="dropdown-header text-uppercase text-muted" style="font-size: 0.68rem;">Download Datasets</h6>
                     </li>
                     <li><a class="dropdown-item py-2" href="/admin/reports/export/products/"><i
                                 class="bi bi-box-seam me-2 text-success"></i>Products Report (.csv)</a></li>
@@ -810,528 +1044,1254 @@
         </div>
     </div>
 
-    <!-- Alert Banner (Amber) -->
-    <div class="cc-alert-banner">
-        <div>
-            <div class="cc-alert-title">
-                <span>⚠️</span>
-                <span>Demand is not keeping up with supply</span>
-            </div>
-            <p class="cc-alert-body">
-                <strong>{{ kpi.live_listings|default:203|intcomma }} live listings</strong> and <strong>{{ kpi.total_units|default:738000|intcomma }} units</strong> in stock, but only <strong>{{ kpi.pending_rfqs|default:2 }} buyer RFQs</strong> in 30 days and $0 quoted. The marketplace has
-                inventory; it needs buyers. Biggest gap: <strong>{{ command_center.biggest_gap_cat|default:"Construction & Plumbing" }}</strong> ({{ command_center.gap_supply|default:82 }} listings, {{ command_center.gap_demand|default:0 }} demand).
-            </p>
-        </div>
-        <div>
-            <a href="/admin/reports/rfqs/?segment=open" class="cc-alert-btn">
-                Open buyer growth plan
-            </a>
-        </div>
-    </div>
-
-    <!-- Needs Your Attention Section -->
-    <div class="mb-4">
-        <div class="cc-section-label">
-            <span>Needs your attention</span>
-            <span class="cc-badge-count">5 open</span>
-        </div>
-
-        <div class="row g-3">
-            <!-- 1. Approvals -->
-            <div class="col-12 col-md-6 col-xl">
-                <div class="cc-attention-card">
-                    <div>
-                        <div class="cc-card-top-header">
-                            <span class="cc-card-tag tag-approvals">📋 APPROVALS</span>
-                        </div>
-                        <div class="cc-card-big-num">{{ command_center.actions.approvals.count|default:25 }}</div>
-                        <div class="cc-card-title">Listings pending review</div>
-                        <div class="cc-card-sub">
-                            Oldest waiting {{ command_center.actions.approvals.oldest_days|default:3 }} days · {{ command_center.actions.approvals.products|default:18 }} products, {{ command_center.actions.approvals.lots|default:7 }} lots
-                        </div>
-                    </div>
-                    <div>
-                        <a href="/admin/reports/products/?segment=needs_approval" class="cc-card-btn btn-approvals">
-                            Review queue &rarr;
-                        </a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 2. Demand -->
-            <div class="col-12 col-md-6 col-xl">
-                <div class="cc-attention-card">
-                    <div>
-                        <div class="cc-card-top-header">
-                            <span class="cc-card-tag tag-demand">📉 DEMAND</span>
-                        </div>
-                        <div class="cc-card-big-num">{{ kpi.pending_rfqs|default:command_center.actions.rfqs_unquoted|default:2 }}</div>
-                        <div class="cc-card-title">RFQs in 30 days</div>
-                        <div class="cc-card-sub">
-                            Across {{ kpi.live_listings|default:203 }} listings · conversion &lt;0.1%
-                        </div>
-                    </div>
-                    <div>
-                        <a href="/admin/reports/rfqs/?segment=open" class="cc-card-btn btn-demand">
-                            Drive buyers &rarr;
-                        </a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 3. Data Quality -->
-            <div class="col-12 col-md-6 col-xl">
-                <div class="cc-attention-card">
-                    <div>
-                        <div class="cc-card-top-header">
-                            <span class="cc-card-tag tag-outliers">💰 DATA QUALITY</span>
-                        </div>
-                        <div class="cc-card-big-num">{{ command_center.actions.outliers|default:6 }}</div>
-                        <div class="cc-card-title">Outlier valuations</div>
-                        <div class="cc-card-sub">
-                            $4.77M catalog is 96% from {{ command_center.actions.outliers|default:6 }} rows · verify
-                        </div>
-                    </div>
-                    <div>
-                        <a href="/admin/reports/products/?sort=-msrp" class="cc-card-btn btn-outliers">
-                            Review outliers &rarr;
-                        </a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 4. Supply Gap -->
-            <div class="col-12 col-md-6 col-xl">
-                <div class="cc-attention-card">
-                    <div>
-                        <div class="cc-card-top-header">
-                            <span class="cc-card-tag tag-supplygap">🔁 SUPPLY GAP</span>
-                        </div>
-                        <div class="cc-card-big-num">{{ command_center.under_supplied_count|default:3 }}</div>
-                        <div class="cc-card-title">Under-supplied categories</div>
-                        <div class="cc-card-sub">
-                            Demand with little/no stock · recruit sellers
-                        </div>
-                    </div>
-                    <div>
-                        <a href="#supplyDemandSection" class="cc-card-btn btn-supplygap">
-                            See categories &rarr;
-                        </a>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 5. Cleanup -->
-            <div class="col-12 col-md-6 col-xl">
-                <div class="cc-attention-card">
-                    <div>
-                        <div class="cc-card-top-header">
-                            <span class="cc-card-tag tag-cleanup">🧹 CLEANUP</span>
-                        </div>
-                        <div class="cc-card-big-num">{{ command_center.actions.stale_lots|default:22 }}</div>
-                        <div class="cc-card-title">Declined / stale lots</div>
-                        <div class="cc-card-sub">
-                            Clogging the Lots view · archive or fix
-                        </div>
-                    </div>
-                    <div>
-                        <a href="/admin/reports/lots/?segment=declined" class="cc-card-btn btn-cleanup">
-                            Clean up &rarr;
-                        </a>
-                    </div>
-                </div>
-            </div>
+    <!-- 4 Document Pillars Switcher Navigation -->
+    <div class="dash-domain-tabs-wrap mb-4">
+        <div class="dash-domain-tabs">
+            <button type="button" class="dash-domain-tab-btn {% if not active_tab or active_tab == 'products' %}active{% endif %}" onclick="switchDomain('products', this)">
+                <i class="bi bi-box-seam"></i>
+                <span>1. Products &amp; Lots</span>
+            </button>
+            <button type="button" class="dash-domain-tab-btn {% if active_tab == 'categories' %}active{% endif %}" onclick="switchDomain('categories', this)">
+                <i class="bi bi-grid-3x3-gap"></i>
+                <span>2. Category Rankings</span>
+            </button>
+            <button type="button" class="dash-domain-tab-btn {% if active_tab == 'users' %}active{% endif %}" onclick="switchDomain('users', this)">
+                <i class="bi bi-people"></i>
+                <span>3. Users &amp; Companies</span>
+            </button>
+            <button type="button" class="dash-domain-tab-btn {% if active_tab == 'geography' %}active{% endif %}" onclick="switchDomain('geography', this)">
+                <i class="bi bi-globe-americas"></i>
+                <span>4. Geography &amp; Regions</span>
+            </button>
         </div>
     </div>
 
-    <!-- Pulse Row -->
-    <div class="mb-4">
-        <div class="cc-section-label">Pulse</div>
-        <div class="cc-pulse-card">
-            <div class="row g-0">
-                <div class="col-6 col-md-4 col-xl-2 cc-pulse-item">
-                    <div class="cc-pulse-label">Live Listings</div>
-                    <div class="cc-pulse-val-wrap">
-                        <span class="cc-pulse-val">{{ command_center.kpi_map.live_listings.value|default:kpi.live_listings|default:203 }}</span>
-                        <span class="cc-pulse-delta delta-up">▲ {{ command_center.kpi_map.live_listings.delta|default:"12" }}</span>
-                    </div>
-                </div>
-                <div class="col-6 col-md-4 col-xl-2 cc-pulse-item">
-                    <div class="cc-pulse-label">Buyers</div>
-                    <div class="cc-pulse-val-wrap">
-                        <span class="cc-pulse-val">{{ command_center.kpi_map.active_buyers.value|default:kpi.total_buyers|default:36 }}</span>
-                        <span class="cc-pulse-delta delta-up">▲ {{ command_center.kpi_map.active_buyers.delta|default:"4" }}</span>
-                    </div>
-                </div>
-                <div class="col-6 col-md-4 col-xl-2 cc-pulse-item">
-                    <div class="cc-pulse-label">Sellers</div>
-                    <div class="cc-pulse-val-wrap">
-                        <span class="cc-pulse-val">{{ command_center.kpi_map.verified_sellers.value|default:kpi.total_sellers|default:92 }}</span>
-                        <span class="cc-pulse-delta delta-up">▲ {{ command_center.kpi_map.verified_sellers.delta|default:"9" }}</span>
-                    </div>
-                </div>
-                <div class="col-6 col-md-4 col-xl-2 cc-pulse-item">
-                    <div class="cc-pulse-label">RFQs (30D)</div>
-                    <div class="cc-pulse-val-wrap">
-                        <span class="cc-pulse-val">{{ command_center.kpi_map.rfq_demand.value|default:kpi.total_rfqs|default:2 }}</span>
-                        <span class="cc-pulse-delta delta-down">▼ {{ command_center.kpi_map.rfq_demand.delta|default:"1" }}</span>
-                    </div>
-                </div>
-                <div class="col-6 col-md-4 col-xl-2 cc-pulse-item">
-                    <div class="cc-pulse-label">Avg Buyer Price</div>
-                    <div class="cc-pulse-val-wrap">
-                        <span class="cc-pulse-val">{{ command_center.kpi_map.avg_product_price.value|default:"$194" }}</span>
-                        <span class="cc-pulse-delta delta-neutral">—</span>
-                    </div>
-                </div>
-                <div class="col-6 col-md-4 col-xl-2 cc-pulse-item">
-                    <div class="cc-pulse-label">Approval SLA</div>
-                    <div class="cc-pulse-val-wrap">
-                        <span class="cc-pulse-val">{{ command_center.kpi_map.approval_sla.value|default:"1.4d" }}</span>
-                        <span class="cc-pulse-delta delta-up">▼ 0.3</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
 
-    <!-- Where to Act: Supply vs Demand & Recent Activity -->
-    <div id="supplyDemandSection" class="row g-4">
-        <!-- Left: Supply vs Demand -->
-        <div class="col-12 col-xl-6">
-            <div class="cc-act-card">
-                <div class="cc-act-header">
-                    <h3 class="cc-act-title">Supply vs demand</h3>
-                    <span class="cc-act-badge">sorted by gap</span>
-                </div>
-                <div class="table-responsive">
-                    <table class="cc-table">
-                        <thead>
-                            <tr>
-                                <th>Category</th>
-                                <th class="text-end">Sup</th>
-                                <th class="text-end">Dem</th>
-                                <th>Signal</th>
-                                <th class="text-end">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for item in command_center.supply_demand %}
-                            <tr>
-                                <td class="fw-semibold text-dark">{{ item.category }}</td>
-                                <td class="text-end fw-bold">{{ item.supply }}</td>
-                                <td class="text-end fw-bold">{{ item.demand }}</td>
-                                <td>
-                                    {% if item.signal == 'under_supplied' %}
-                                    <span class="pill-signal pill-under">under-supplied</span>
-                                    {% elif item.signal == 'over_supplied' %}
-                                    <span class="pill-signal pill-over">over-supplied</span>
-                                    {% else %}
-                                    <span class="pill-signal pill-balanced">balanced</span>
-                                    {% endif %}
-                                </td>
-                                <td class="text-end">
-                                    {% if item.signal == 'under_supplied' %}
-                                    <a href="/admin/sellers/" class="cc-link-action">Recruit</a>
-                                    {% elif item.signal == 'over_supplied' %}
-                                    <a href="/admin/reports/products/?category={{ item.category|urlencode }}"
-                                        class="cc-link-action">Push</a>
-                                    {% else %}
-                                    <a href="/admin/reports/products/?category={{ item.category|urlencode }}"
-                                        class="cc-link-action text-secondary">View</a>
-                                    {% endif %}
-                                </td>
-                            </tr>
-                            {% empty %}
-                            <tr>
-                                <td class="fw-semibold text-dark">Electronics &amp; ICT</td>
-                                <td class="text-end fw-bold">13</td>
-                                <td class="text-end fw-bold">1</td>
-                                <td><span class="pill-signal pill-under">under-supplied</span></td>
-                                <td class="text-end"><a href="/admin/sellers/" class="cc-link-action">Recruit</a></td>
-                            </tr>
-                            <tr>
-                                <td class="fw-semibold text-dark">Medical &amp; Lab</td>
-                                <td class="text-end fw-bold">3</td>
-                                <td class="text-end fw-bold">1</td>
-                                <td><span class="pill-signal pill-under">under-supplied</span></td>
-                                <td class="text-end"><a href="/admin/sellers/" class="cc-link-action">Recruit</a></td>
-                            </tr>
-                            <tr>
-                                <td class="fw-semibold text-dark">Construction &amp; MRO</td>
-                                <td class="text-end fw-bold">121</td>
-                                <td class="text-end fw-bold">0</td>
-                                <td><span class="pill-signal pill-over">over-supplied</span></td>
-                                <td class="text-end"><a href="/admin/reports/products/" class="cc-link-action">Push</a>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="fw-semibold text-dark">Automotive</td>
-                                <td class="text-end fw-bold">27</td>
-                                <td class="text-end fw-bold">0</td>
-                                <td><span class="pill-signal pill-over">over-supplied</span></td>
-                                <td class="text-end"><a href="/admin/reports/products/" class="cc-link-action">Push</a>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="fw-semibold text-dark">Packaging</td>
-                                <td class="text-end fw-bold">23</td>
-                                <td class="text-end fw-bold">0</td>
-                                <td><span class="pill-signal pill-over">over-supplied</span></td>
-                                <td class="text-end"><a href="/admin/reports/products/" class="cc-link-action">Push</a>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <!-- Right: Recent Activity -->
-        <div class="col-12 col-xl-6">
-            <div class="cc-act-card">
-                <div class="cc-act-header">
-                    <h3 class="cc-act-title">Recent activity</h3>
-                    <span class="cc-act-badge">48h</span>
-                </div>
-                <div class="cc-activity-list">
-                    {% for act in command_center.activity %}
-                    <div class="cc-activity-item">
-                        <div class="cc-activity-left">
-                            <span
-                                class="cc-dot {% if act.tone == 'red' %}dot-red{% elif act.tone == 'amber' %}dot-amber{% else %}dot-green{% endif %}"></span>
-                            <div>
-                                <div class="cc-activity-title">{{ act.title }}</div>
-                                <div class="cc-activity-sub">{{ act.sub }}</div>
-                            </div>
-                        </div>
-                        <div class="cc-activity-time">{{ act.ts|slice:":10" }}</div>
-                    </div>
-                    {% empty %}
-                    <div class="cc-activity-item">
-                        <div class="cc-activity-left">
-                            <span class="cc-dot dot-red"></span>
-                            <div>
-                                <div class="cc-activity-title">New RFQ · Jayda Home (UAE)</div>
-                                <div class="cc-activity-sub">1 item · $2,750 · unquoted</div>
-                            </div>
-                        </div>
-                        <div class="cc-activity-time">2h</div>
-                    </div>
-                    <div class="cc-activity-item">
-                        <div class="cc-activity-left">
-                            <span class="cc-dot dot-amber"></span>
-                            <div>
-                                <div class="cc-activity-title">Lot pending · LOT-00091</div>
-                                <div class="cc-activity-sub">LED lighting, 2,604 units · $148k</div>
-                            </div>
-                        </div>
-                        <div class="cc-activity-time">5h</div>
-                    </div>
-                    <div class="cc-activity-item">
-                        <div class="cc-activity-left">
-                            <span class="cc-dot dot-green"></span>
-                            <div>
-                                <div class="cc-activity-title">New seller · DMR Equipment (KSA)</div>
-                                <div class="cc-activity-sub">Company · 2 lots listed</div>
-                            </div>
-                        </div>
-                        <div class="cc-activity-time">8h</div>
-                    </div>
-                    <div class="cc-activity-item">
-                        <div class="cc-activity-left">
-                            <span class="cc-dot dot-amber"></span>
-                            <div>
-                                <div class="cc-activity-title">High-value lot · Caps Lot</div>
-                                <div class="cc-activity-sub">$1.35M MSRP · verify valuation</div>
-                            </div>
-                        </div>
-                        <div class="cc-activity-time">1d</div>
-                    </div>
-                    {% endfor %}
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Catalog Breakdown by Category & Subcategories (10 Taxonomies) -->
-    <div class="cat-breakdown-card" id="catalogTaxonomiesSection">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+    <!-- ======================================================================
+         DOMAIN 2: PRODUCTS & LOTS INVENTORY INTELLIGENCE (PILLAR 1)
+         ====================================================================== -->
+    <div id="domain-products" class="domain-content-panel mb-4" style="{% if active_tab != 'products' %}display: none;{% endif %}">
+        <!-- Pillar Header -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
             <div>
-                <div class="d-flex align-items-center gap-2">
-                    <div
-                        class="p-2 rounded-3 bg-primary-subtle text-primary d-inline-flex align-items-center justify-content-center">
-                        <i class="bi bi-grid-3x3-gap-fill" style="font-size: 1.15rem;"></i>
-                    </div>
-                    <div>
-                        <h3 class="cc-act-title mb-0" style="font-size: 1.15rem;">Catalog Breakdown by Category ({{ cat_data|length }} Taxonomies)</h3>
-                        <p class="text-muted small mb-0 mt-0.5">Hierarchical taxonomy view with listed product counts
-                            and inventory unit volumes across all subcategories.</p>
-                    </div>
-                </div>
+                <div class="cc-eyebrow text-success"><i class="bi bi-box-seam me-1"></i>PILLAR 1: INVENTORY &amp; APPROVALS</div>
+                <h2 class="cc-title fs-3">Products &amp; Lots Inventory Intelligence</h2>
+                <p class="cc-subtitle">Sub-category availability, pending review status, and comparative submission velocity.</p>
             </div>
             <div class="d-flex align-items-center gap-2">
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="btnToggleAllTaxonomies"
-                    onclick="toggleAllTaxonomies()">
-                    <i class="bi bi-arrows-expand me-1"></i><span>Expand All Subcategories</span>
-                </button>
-                <span class="badge bg-light text-dark border px-3 py-1.5 rounded-pill font-monospace fw-semibold"
-                    style="font-size: 0.78rem;">
-                    <i class="bi bi-box-seam text-primary me-1"></i>{{ kpi.total_products|default:"0" }} Products &bull;
-                    {{ kpi.total_units|default:"0"|intcomma }} Units
-                </span>
+                <a href="/admin/reports/export/products/" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-2">
+                    <i class="bi bi-download"></i><span>Export Products</span>
+                </a>
+                <a href="/admin/reports/export/lots/" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-2">
+                    <i class="bi bi-download"></i><span>Export Lots</span>
+                </a>
             </div>
         </div>
 
-        <div class="table-responsive border rounded-3 overflow-hidden">
-            <table class="cat-breakdown-table" id="taxonomiesTable">
-                <thead>
-                    <tr>
-                        <th style="min-width: 280px;">Category Name (Taxonomy)</th>
-                        <th class="text-center" style="width: 170px;">Subcategories</th>
-                        <th class="text-end" style="width: 140px;">Listed Products</th>
-                        <th class="text-end" style="width: 150px;">Total Units</th>
-                        <th style="width: 170px;">Catalog Share</th>
-                        <th class="text-end pe-3" style="width: 140px;">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for c in cat_data %}
-                    <!-- Main Category Row -->
-                    <tr class="cat-main-row" onclick="toggleCatDrawer('{{ c.id }}', event)">
-                        <td>
-                            <div class="d-flex align-items-center">
-                                <button type="button" class="cat-chevron-btn me-3 flex-shrink-0" id="chevron-{{ c.id }}"
-                                    aria-expanded="false"
-                                    onclick="event.stopPropagation(); toggleCatDrawer('{{ c.id }}')">
-                                    <i class="bi bi-chevron-right"></i>
-                                </button>
-                                <div class="ps-1">
-                                    <div class="fw-bold text-dark" style="font-size: 0.92rem; line-height: 1.3;">
-                                        {{ c.name }}
-                                    </div>
-                                    <div class="text-muted small" style="font-size: 0.74rem;">
-                                        ID #{{ c.id }} &bull; {{ c.subcategories_count }} subcategories defined
-                                    </div>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="text-center">
-                            {% if c.active_subcategories_count > 0 %}
-                            <span
-                                class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 font-monospace"
-                                style="font-size: 0.74rem;">
-                                <i class="bi bi-check-circle-fill me-1"></i>{{ c.active_subcategories_count }} of {{ c.subcategories_count }} active
-                            </span>
-                            {% else %}
-                            <span class="badge bg-light text-muted border rounded-pill px-2.5 py-1 font-monospace"
-                                style="font-size: 0.74rem;">
-                                0 of {{ c.subcategories_count }} active
-                            </span>
-                            {% endif %}
-                        </td>
-                        <td class="text-end">
-                            <span class="fw-bold text-dark font-monospace fs-6">{{ c.product_count }}</span>
-                            <span class="text-muted small ms-0.5">items</span>
-                        </td>
-                        <td class="text-end">
-                            <span class="fw-semibold text-secondary font-monospace" style="font-size: 0.86rem;">
-                                {{ c.total_units|intcomma }}
-                            </span>
-                            <span class="text-muted small ms-0.5">units</span>
-                        </td>
-                        <td>
-                            <div class="d-flex align-items-center gap-2">
-                                <div class="cat-share-bar-wrap">
-                                    <div class="cat-share-bar-fill" style="width: {{ c.share_pct }}%;"></div>
-                                </div>
-                                <span class="text-secondary small font-monospace fw-semibold">{{ c.share_pct }}%</span>
-                            </div>
-                        </td>
-                        <td class="text-end pe-3" onclick="event.stopPropagation();">
-                            <a href="/admin/reports/products/?category={{ c.name|urlencode }}"
-                                class="btn btn-sm btn-outline-secondary px-2.5 py-1" style="font-size: 0.76rem;"
-                                title="View in Products Report">
-                                <span>Filter</span> <i class="bi bi-arrow-right ms-0.5"></i>
-                            </a>
-                        </td>
-                    </tr>
+        <!-- KPI Strip: 4 Comparative Cards -->
+        <div class="row g-3 mb-4">
+            <!-- 1. Available Products -->
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="comp-kpi-card">
+                    <div class="comp-kpi-header">
+                        <span class="comp-kpi-title">Active Products</span>
+                        <span class="badge bg-success-subtle text-success rounded-pill px-2 py-0.5" style="font-size: 0.70rem;">Available</span>
+                    </div>
+                    <div class="comp-kpi-value">{{ analytics.products.prod_kpis.total_available|default:0|intcomma }}</div>
+                    <div class="comp-window-strip">
+                        <div class="comp-window-col">
+                            <span class="comp-window-label">Last 7d</span>
+                            <span class="comp-window-num text-success">+{{ analytics.products.prod_kpis.sub_week|default:0 }}</span>
+                        </div>
+                        <div class="comp-window-col">
+                            <span class="comp-window-label">Last 30d</span>
+                            <span class="comp-window-num text-primary">+{{ analytics.products.prod_kpis.sub_month|default:0 }}</span>
+                        </div>
+                        <div class="comp-window-col">
+                            <span class="comp-window-label">Last 90d</span>
+                            <span class="comp-window-num text-dark">+{{ analytics.products.prod_kpis.sub_quarter|default:0 }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
-                    <!-- Subcategories Drawer (Collapsible) -->
-                    <tr id="drawer-{{ c.id }}" class="cat-sub-drawer" style="display: none;">
-                        <td colspan="6" class="p-0">
-                            <div class="subcat-box">
-                                <div
-                                    class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom">
-                                    <div class="small fw-semibold text-dark">
-                                        <i class="bi bi-diagram-2 text-primary me-1.5"></i>Subcategories in <strong>{{ c.name }}</strong> ({{ c.subcategories|length }} total):
-                                    </div>
-                                    <div class="small text-muted font-monospace">
-                                        <span class="text-success fw-bold">{{ c.active_subcategories_count }}</span>
-                                        active with products &bull; <span class="text-muted">{{ c.subcategories_count|add:"-"|add:c.active_subcategories_count }}</span>
-                                        empty
-                                    </div>
-                                </div>
+            <!-- 2. Products Pending Review -->
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="comp-kpi-card">
+                    <div class="comp-kpi-header">
+                        <span class="comp-kpi-title">Products Pending</span>
+                        <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-2 py-0.5" style="font-size: 0.70rem;">Needs Review</span>
+                    </div>
+                    <div class="comp-kpi-value text-warning-emphasis">{{ analytics.products.prod_kpis.pending_approval|default:0 }}</div>
+                    <div class="d-flex align-items-center justify-content-between p-2 rounded-3 bg-light border mt-auto">
+                        <span class="small text-muted font-monospace" style="font-size: 0.72rem;">Awaiting moderation</span>
+                        <a href="/admin/reports/products/?segment=needs_approval" class="btn btn-sm btn-primary rounded-pill px-2.5 py-0.5" style="font-size: 0.74rem;">Review &rarr;</a>
+                    </div>
+                </div>
+            </div>
 
-                                <div class="subcat-grid">
-                                    {% for sc in c.subcategories %}
-                                    <a href="/admin/reports/products/?category={{ c.name|urlencode }}&q={{ sc.name|urlencode }}"
-                                        class="subcat-item-card {% if sc.product_count > 0 %}has-products{% else %}empty-cat{% endif %}"
-                                        title="Filter products in {{ sc.name }}">
-                                        <div class="min-w-0">
-                                            <div class="fw-semibold text-dark text-truncate"
-                                                style="font-size: 0.84rem;">
-                                                <i class="bi bi-arrow-return-right text-muted me-1.5 opacity-50"
-                                                    style="font-size: 0.72rem;"></i>{{ sc.name }}
-                                            </div>
-                                            <div class="text-muted small mt-0.5 font-monospace"
-                                                style="font-size: 0.72rem;">
-                                                {% if sc.total_units > 0 %}{{ sc.total_units|intcomma }} units in
-                                                stock{% else %}No stock recorded{% endif %}
-                                            </div>
-                                        </div>
-                                        <div class="text-end flex-shrink-0">
-                                            {% if sc.product_count > 0 %}
-                                            <span
-                                                class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace fw-bold px-2 py-1"
-                                                style="font-size: 0.76rem;">
-                                                {{ sc.product_count }} {% if sc.product_count == 1 %}product{% else %}products{% endif %}
-                                            </span>
-                                            {% else %}
-                                            <span class="badge bg-light text-muted border font-monospace px-2 py-0.5"
-                                                style="font-size: 0.70rem;">
-                                                0 products
-                                            </span>
-                                            {% endif %}
-                                        </div>
-                                    </a>
-                                    {% empty %}
-                                    <div class="text-muted small py-2">No subcategories defined for this category.</div>
-                                    {% endfor %}
+            <!-- 3. Available Wholesale Lots -->
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="comp-kpi-card">
+                    <div class="comp-kpi-header">
+                        <span class="comp-kpi-title">Available Lots</span>
+                        <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-0.5" style="font-size: 0.70rem;">Pallet Batches</span>
+                    </div>
+                    <div class="comp-kpi-value">{{ analytics.products.lot_kpis.total_available|default:0 }}</div>
+                    <div class="comp-window-strip">
+                        <div class="comp-window-col">
+                            <span class="comp-window-label">Last 7d</span>
+                            <span class="comp-window-num text-success">+{{ analytics.products.lot_kpis.sub_week|default:0 }}</span>
+                        </div>
+                        <div class="comp-window-col">
+                            <span class="comp-window-label">Last 30d</span>
+                            <span class="comp-window-num text-primary">+{{ analytics.products.lot_kpis.sub_month|default:0 }}</span>
+                        </div>
+                        <div class="comp-window-col">
+                            <span class="comp-window-label">Last 90d</span>
+                            <span class="comp-window-num text-dark">+{{ analytics.products.lot_kpis.sub_quarter|default:0 }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Lots Pending Review -->
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="comp-kpi-card">
+                    <div class="comp-kpi-header">
+                        <span class="comp-kpi-title">Lots Pending</span>
+                        <span class="badge bg-amber-subtle text-amber rounded-pill px-2 py-0.5" style="font-size: 0.70rem; background: #fef3c7; color: #b45309;">Queue</span>
+                    </div>
+                    <div class="comp-kpi-value text-danger">{{ analytics.products.lot_kpis.pending_approval|default:0 }}</div>
+                    <div class="d-flex align-items-center justify-content-between p-2 rounded-3 bg-light border mt-auto">
+                        <span class="small text-muted font-monospace" style="font-size: 0.72rem;">Pending Lot batches</span>
+                        <a href="/admin/reports/lots/?status=pending" class="btn btn-sm btn-outline-danger rounded-pill px-2.5 py-0.5" style="font-size: 0.74rem;">Inspect &rarr;</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 1A: Single Products by Category & Sub-Category -->
+        <div class="cat-breakdown-card mb-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                <div>
+                    <h3 class="cc-act-title mb-0" style="font-size: 1.15rem;">
+                        <i class="bi bi-diagram-3-fill text-success me-2"></i>Products Available &amp; Comparative Submissions (Sub-Category Wise)
+                    </h3>
+                    <p class="text-muted small mb-0 mt-0.5">Sub-category availability and comparative review submissions across Last Week, Month, and Quarter.</p>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <input type="text" class="table-search-input" id="searchProdSubcatInput" onkeyup="filterTable('searchProdSubcatInput', 'prodSubcatTable')" placeholder="Search subcategory or category...">
+                </div>
+            </div>
+
+            <div class="table-responsive border rounded-3 overflow-hidden">
+                <table class="cat-breakdown-table align-middle" id="prodSubcatTable">
+                    <thead>
+                        <tr>
+                            <th style="min-width: 240px;">Category &amp; Sub-Category</th>
+                            <th class="text-end" style="width: 130px;">Available Items</th>
+                            <th class="text-end" style="width: 140px;">Total In-Stock Units</th>
+                            <th class="text-center" style="width: 130px;">Pending Review</th>
+                            <th class="text-end" style="width: 120px;">Last Week (7d)</th>
+                            <th class="text-end" style="width: 120px;">Last Month (30d)</th>
+                            <th class="text-end" style="width: 120px;">Last Quarter (90d)</th>
+                            <th class="text-end pe-3" style="width: 110px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in analytics.products.products_breakdown %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold text-dark" style="font-size: 0.88rem;">{{ row.subcategory_name }}</div>
+                                <div class="text-muted small" style="font-size: 0.74rem;">
+                                    <i class="bi bi-tag-fill me-1 opacity-50"></i>{{ row.category_name }}
                                 </div>
-                            </div>
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="6" class="text-center py-4 text-muted small">
-                            No category data recorded in the catalog.
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+                            </td>
+                            <td class="text-end">
+                                <span class="fw-bold font-monospace {% if row.available_count > 0 %}text-success{% else %}text-muted{% endif %}">{{ row.available_count }}</span>
+                            </td>
+                            <td class="text-end font-monospace text-secondary fw-semibold">
+                                {{ row.available_units|intcomma }}
+                            </td>
+                            <td class="text-center">
+                                {% if row.pending_approval > 0 %}
+                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill font-monospace px-2.5 py-0.5">
+                                    {{ row.pending_approval }} pending
+                                </span>
+                                {% else %}
+                                <span class="badge bg-light text-muted border rounded-pill font-monospace px-2 py-0.5">0</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end font-monospace">
+                                {% if row.submitted_week > 0 %}<span class="badge bg-success-subtle text-success px-2 py-0.5">+{{ row.submitted_week }}</span>{% else %}<span class="text-muted">0</span>{% endif %}
+                            </td>
+                            <td class="text-end font-monospace">
+                                {% if row.submitted_month > 0 %}<span class="badge bg-primary-subtle text-primary px-2 py-0.5">+{{ row.submitted_month }}</span>{% else %}<span class="text-muted">0</span>{% endif %}
+                            </td>
+                            <td class="text-end font-monospace text-dark fw-bold">
+                                {{ row.submitted_quarter }}
+                            </td>
+                            <td class="text-end pe-3">
+                                <a href="/admin/reports/products/?category={{ row.category_name|urlencode }}&q={{ row.subcategory_name|urlencode }}" class="btn btn-sm btn-outline-secondary px-2.5 py-0.5" style="font-size: 0.74rem;">
+                                    <span>Filter</span> <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center py-4 text-muted small">No subcategory records found.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Section 1B: Wholesale Lots by Category & Allocation -->
+        <div class="cat-breakdown-card">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                <div>
+                    <h3 class="cc-act-title mb-0" style="font-size: 1.15rem;">
+                        <i class="bi bi-boxes text-warning me-2"></i>Wholesale Lots Available &amp; Comparative Submissions
+                    </h3>
+                    <p class="text-muted small mb-0 mt-0.5">Available wholesale lot batches, pending lots, and comparative submission velocity.</p>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <input type="text" class="table-search-input" id="searchLotSubcatInput" onkeyup="filterTable('searchLotSubcatInput', 'lotSubcatTable')" placeholder="Search lot category...">
+                </div>
+            </div>
+
+            <div class="table-responsive border rounded-3 overflow-hidden">
+                <table class="cat-breakdown-table align-middle" id="lotSubcatTable">
+                    <thead>
+                        <tr>
+                            <th style="min-width: 240px;">Lot Category / Allocation</th>
+                            <th class="text-end" style="width: 130px;">Available Lots</th>
+                            <th class="text-end" style="width: 140px;">Total Pallet / Units</th>
+                            <th class="text-center" style="width: 130px;">Pending Lots</th>
+                            <th class="text-end" style="width: 120px;">Last Week (7d)</th>
+                            <th class="text-end" style="width: 120px;">Last Month (30d)</th>
+                            <th class="text-end" style="width: 120px;">Last Quarter (90d)</th>
+                            <th class="text-end pe-3" style="width: 110px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in analytics.products.lots_breakdown %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold text-dark" style="font-size: 0.88rem;">{{ row.category_name }}</div>
+                                <div class="text-muted small" style="font-size: 0.74rem;">{{ row.subcategory_name }}</div>
+                            </td>
+                            <td class="text-end">
+                                <span class="fw-bold font-monospace {% if row.available_count > 0 %}text-primary{% else %}text-muted{% endif %}">{{ row.available_count }}</span>
+                            </td>
+                            <td class="text-end font-monospace text-secondary fw-semibold">
+                                {{ row.available_quantity|intcomma }}
+                            </td>
+                            <td class="text-center">
+                                {% if row.pending_approval > 0 %}
+                                <span class="badge bg-amber-subtle text-amber border rounded-pill font-monospace px-2.5 py-0.5" style="background: #fef3c7; color: #b45309;">
+                                    {{ row.pending_approval }} pending
+                                </span>
+                                {% else %}
+                                <span class="badge bg-light text-muted border rounded-pill font-monospace px-2 py-0.5">0</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end font-monospace">
+                                {% if row.submitted_week > 0 %}<span class="badge bg-success-subtle text-success px-2 py-0.5">+{{ row.submitted_week }}</span>{% else %}<span class="text-muted">0</span>{% endif %}
+                            </td>
+                            <td class="text-end font-monospace">
+                                {% if row.submitted_month > 0 %}<span class="badge bg-primary-subtle text-primary px-2 py-0.5">+{{ row.submitted_month }}</span>{% else %}<span class="text-muted">0</span>{% endif %}
+                            </td>
+                            <td class="text-end font-monospace text-dark fw-bold">
+                                {{ row.submitted_quarter }}
+                            </td>
+                            <td class="text-end pe-3">
+                                <a href="/admin/reports/lots/?category={{ row.category_name|urlencode }}" class="btn btn-sm btn-outline-secondary px-2.5 py-0.5" style="font-size: 0.74rem;">
+                                    <span>Filter</span> <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center py-4 text-muted small">No lot records found.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 
-    <!-- Bottom Explanatory Banner -->
-    <div class="cc-why-banner">
-        <p>
-            <strong>Why this layout:</strong> every number is paired with a threshold and an action; the page opens on
-            decisions not rows; the one signal your data screams — supply with almost no demand — is first. Deep tables
-            live one click away on each tab.
-        </p>
+    <!-- ======================================================================
+         DOMAIN 3: CATEGORY & SUB-CATEGORY RANKINGS (PILLAR 2)
+         ====================================================================== -->
+    <div id="domain-categories" class="domain-content-panel mb-4" style="{% if active_tab != 'categories' %}display: none;{% endif %}">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+            <div>
+                <div class="cc-eyebrow text-primary"><i class="bi bi-trophy me-1"></i>PILLAR 2: CATEGORY PERFORMANCE</div>
+                <h2 class="cc-title fs-3">Category &amp; Sub-Category Rankings (6 Dimensions)</h2>
+                <p class="cc-subtitle">Multi-dimensional rankings across Quantity, Valuation, Views, RFQ Demand, Submissions, and Sales.</p>
+            </div>
+        </div>
+
+        <!-- 6 Dimension Switcher Pills -->
+        <div class="ranking-nav-wrap">
+            <button type="button" class="ranking-nav-btn active" id="btn-rank-qty" onclick="switchRanking('qty', this)">
+                <i class="bi bi-box-seam me-1"></i>1. Highest Quantity (Units)
+            </button>
+            <button type="button" class="ranking-nav-btn" id="btn-rank-val" onclick="switchRanking('val', this)">
+                <i class="bi bi-cash-stack me-1"></i>2. Highest Valuation ($)
+            </button>
+            <button type="button" class="ranking-nav-btn" id="btn-rank-views" onclick="switchRanking('views', this)">
+                <i class="bi bi-eye me-1"></i>3. Most Viewed (Clicks)
+            </button>
+            <button type="button" class="ranking-nav-btn" id="btn-rank-rfq" onclick="switchRanking('rfq', this)">
+                <i class="bi bi-file-earmark-text me-1"></i>4. RFQ Demand Ranking
+            </button>
+            <button type="button" class="ranking-nav-btn" id="btn-rank-sub" onclick="switchRanking('sub', this)">
+                <i class="bi bi-upload me-1"></i>5. Submission Velocity
+            </button>
+            <button type="button" class="ranking-nav-btn" id="btn-rank-sales" onclick="switchRanking('sales', this)">
+                <i class="bi bi-check-circle-fill me-1 text-success"></i>6. Sales &amp; Accepted Deals
+            </button>
+        </div>
+
+        <!-- 1. Quantity Ranking Board -->
+        <div class="cat-breakdown-card ranking-board-panel" id="board-qty">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h4 class="fs-6 fw-bold text-dark mb-0"><i class="bi bi-box-seam text-success me-2"></i>Ranking: Highest In-Stock Quantity (Category &amp; Sub-Category)</h4>
+                <span class="badge bg-light text-muted border font-monospace">Top {{ analytics.categories.quantity_ranking|length }} Segments</span>
+            </div>
+            <div class="table-responsive border rounded-3 overflow-hidden">
+                <table class="cat-breakdown-table align-middle">
+                    <thead>
+                        <tr>
+                            <th style="width: 70px;" class="ps-3">Rank</th>
+                            <th style="min-width: 280px;">Category &amp; Sub-Category</th>
+                            <th class="text-end" style="width: 180px;">Available Units</th>
+                            <th style="width: 180px;">Visual Volume</th>
+                            <th class="text-end" style="width: 140px;">Listings Count</th>
+                            <th class="text-end pe-3" style="width: 110px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in analytics.categories.quantity_ranking %}
+                        <tr>
+                            <td class="ps-3">
+                                <span class="rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-default{% endif %}">
+                                    {{ forloop.counter }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="fw-bold text-dark">{{ item.subcategory__name|default:"General / All" }}</div>
+                                <div class="text-muted small" style="font-size: 0.74rem;">{{ item.category__name }}</div>
+                            </td>
+                            <td class="text-end font-monospace fs-6 fw-bold text-dark">
+                                {{ item.total_units|intcomma }}
+                            </td>
+                            <td>
+                                <div class="metric-progress-track">
+                                    <div class="metric-progress-fill" style="width: {% widthratio item.total_units analytics.categories.quantity_ranking.0.total_units 100 %}%;"></div>
+                                </div>
+                            </td>
+                            <td class="text-end font-monospace text-secondary">
+                                {{ item.listings_count }} items
+                            </td>
+                            <td class="text-end pe-3">
+                                <a href="/admin/reports/products/?category={{ item.category__name|urlencode }}&q={{ item.subcategory__name|urlencode }}" class="btn btn-sm btn-outline-secondary px-2.5 py-0.5" style="font-size: 0.74rem;">Inspect</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center py-4 text-muted small">No ranking data recorded.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 2. Valuation Ranking Board -->
+        <div class="cat-breakdown-card ranking-board-panel" id="board-val" style="display: none;">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h4 class="fs-6 fw-bold text-dark mb-0"><i class="bi bi-cash-stack text-primary me-2"></i>Ranking: Highest Valuation $ (Category &amp; Sub-Category)</h4>
+                <span class="badge bg-light text-muted border font-monospace">Top {{ analytics.categories.valuation_ranking|length }} Segments</span>
+            </div>
+            <div class="table-responsive border rounded-3 overflow-hidden">
+                <table class="cat-breakdown-table align-middle">
+                    <thead>
+                        <tr>
+                            <th style="width: 70px;" class="ps-3">Rank</th>
+                            <th style="min-width: 280px;">Category &amp; Sub-Category</th>
+                            <th class="text-end" style="width: 180px;">Catalog Value ($)</th>
+                            <th style="width: 180px;">Share of Value</th>
+                            <th class="text-end" style="width: 140px;">Listings Count</th>
+                            <th class="text-end pe-3" style="width: 110px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in analytics.categories.valuation_ranking %}
+                        <tr>
+                            <td class="ps-3">
+                                <span class="rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-default{% endif %}">
+                                    {{ forloop.counter }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="fw-bold text-dark">{{ item.subcategory__name|default:"General / All" }}</div>
+                                <div class="text-muted small" style="font-size: 0.74rem;">{{ item.category__name }}</div>
+                            </td>
+                            <td class="text-end font-monospace fs-6 fw-bold text-success">
+                                ${{ item.total_val|default:0|intcomma }}
+                            </td>
+                            <td>
+                                <div class="metric-progress-track">
+                                    <div class="metric-progress-fill blue" style="width: {% widthratio item.total_val analytics.categories.valuation_ranking.0.total_val 100 %}%;"></div>
+                                </div>
+                            </td>
+                            <td class="text-end font-monospace text-secondary">
+                                {{ item.listings_count }} items
+                            </td>
+                            <td class="text-end pe-3">
+                                <a href="/admin/reports/products/?category={{ item.category__name|urlencode }}" class="btn btn-sm btn-outline-secondary px-2.5 py-0.5" style="font-size: 0.74rem;">Inspect</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center py-4 text-muted small">No ranking data recorded.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 3. Views / Engagement Ranking Board -->
+        <div class="cat-breakdown-card ranking-board-panel" id="board-views" style="display: none;">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h4 class="fs-6 fw-bold text-dark mb-0"><i class="bi bi-eye text-violet me-2"></i>Ranking: Most Viewed / Clicked (Category &amp; Sub-Category)</h4>
+                <span class="badge bg-light text-muted border font-monospace">Top {{ analytics.categories.views_ranking|length }} Segments</span>
+            </div>
+            <div class="table-responsive border rounded-3 overflow-hidden">
+                <table class="cat-breakdown-table align-middle">
+                    <thead>
+                        <tr>
+                            <th style="width: 70px;" class="ps-3">Rank</th>
+                            <th style="min-width: 280px;">Category &amp; Sub-Category</th>
+                            <th class="text-end" style="width: 180px;">Total Views / Clicks</th>
+                            <th style="width: 180px;">Relative Interest</th>
+                            <th class="text-end" style="width: 140px;">Listings Count</th>
+                            <th class="text-end pe-3" style="width: 110px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in analytics.categories.views_ranking %}
+                        <tr>
+                            <td class="ps-3">
+                                <span class="rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-default{% endif %}">
+                                    {{ forloop.counter }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="fw-bold text-dark">{{ item.subcategory__name|default:"General / All" }}</div>
+                                <div class="text-muted small" style="font-size: 0.74rem;">{{ item.category__name }}</div>
+                            </td>
+                            <td class="text-end font-monospace fs-6 fw-bold text-dark">
+                                <i class="bi bi-eye me-1 text-muted"></i>{{ item.total_views|default:0|intcomma }}
+                            </td>
+                            <td>
+                                <div class="metric-progress-track">
+                                    <div class="metric-progress-fill violet" style="width: {% widthratio item.total_views analytics.categories.views_ranking.0.total_views|default:1 100 %}%;"></div>
+                                </div>
+                            </td>
+                            <td class="text-end font-monospace text-secondary">{{ item.listings_count }} items</td>
+                            <td class="text-end pe-3">
+                                <a href="/admin/reports/products/?category={{ item.category__name|urlencode }}" class="btn btn-sm btn-outline-secondary px-2.5 py-0.5" style="font-size: 0.74rem;">Inspect</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center py-4 text-muted small">No views data recorded.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 4. RFQ Demand Ranking Board -->
+        <div class="cat-breakdown-card ranking-board-panel" id="board-rfq" style="display: none;">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h4 class="fs-6 fw-bold text-dark mb-0"><i class="bi bi-file-earmark-text text-danger me-2"></i>Ranking: Top-to-Bottom RFQ Demand (Category &amp; Sub-Category)</h4>
+                <span class="badge bg-light text-muted border font-monospace">Top {{ analytics.categories.rfq_ranking|length }} Demanded Segments</span>
+            </div>
+            <div class="table-responsive border rounded-3 overflow-hidden">
+                <table class="cat-breakdown-table align-middle">
+                    <thead>
+                        <tr>
+                            <th style="width: 70px;" class="ps-3">Rank</th>
+                            <th style="min-width: 280px;">Category &amp; Sub-Category</th>
+                            <th class="text-end" style="width: 180px;">Buyer RFQs</th>
+                            <th style="width: 180px;">Demand Intensity</th>
+                            <th class="text-end" style="width: 160px;">Requested Volume</th>
+                            <th class="text-end pe-3" style="width: 110px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in analytics.categories.rfq_ranking %}
+                        <tr>
+                            <td class="ps-3">
+                                <span class="rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-default{% endif %}">
+                                    {{ forloop.counter }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="fw-bold text-dark">{{ item.subcategory__name|default:"General / All" }}</div>
+                                <div class="text-muted small" style="font-size: 0.74rem;">{{ item.category__name }}</div>
+                            </td>
+                            <td class="text-end font-monospace fs-6 fw-bold text-danger">
+                                {{ item.rfq_count }} RFQs
+                            </td>
+                            <td>
+                                <div class="metric-progress-track">
+                                    <div class="metric-progress-fill amber" style="width: {% widthratio item.rfq_count analytics.categories.rfq_ranking.0.rfq_count 100 %}%;"></div>
+                                </div>
+                            </td>
+                            <td class="text-end font-monospace text-secondary">
+                                {{ item.total_rfq_qty|intcomma }} units
+                            </td>
+                            <td class="text-end pe-3">
+                                <a href="/admin/reports/rfqs/?category={{ item.category__name|urlencode }}" class="btn btn-sm btn-outline-secondary px-2.5 py-0.5" style="font-size: 0.74rem;">View RFQs</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center py-4 text-muted small">No RFQ demand recorded yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 5. Submission Velocity Board -->
+        <div class="cat-breakdown-card ranking-board-panel" id="board-sub" style="display: none;">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h4 class="fs-6 fw-bold text-dark mb-0"><i class="bi bi-upload text-info me-2"></i>Ranking: Submission Velocity (Category &amp; Sub-Category)</h4>
+                <span class="badge bg-light text-muted border font-monospace">Top {{ analytics.categories.submission_ranking|length }} Active Segments</span>
+            </div>
+            <div class="table-responsive border rounded-3 overflow-hidden">
+                <table class="cat-breakdown-table align-middle">
+                    <thead>
+                        <tr>
+                            <th style="width: 70px;" class="ps-3">Rank</th>
+                            <th style="min-width: 280px;">Category &amp; Sub-Category</th>
+                            <th class="text-end" style="width: 180px;">Recent (Last 90d)</th>
+                            <th style="width: 180px;">Velocity Bar</th>
+                            <th class="text-end" style="width: 160px;">Total All-Time</th>
+                            <th class="text-end pe-3" style="width: 110px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in analytics.categories.submission_ranking %}
+                        <tr>
+                            <td class="ps-3">
+                                <span class="rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-default{% endif %}">
+                                    {{ forloop.counter }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="fw-bold text-dark">{{ item.subcategory__name|default:"General / All" }}</div>
+                                <div class="text-muted small" style="font-size: 0.74rem;">{{ item.category__name }}</div>
+                            </td>
+                            <td class="text-end font-monospace fs-6 fw-bold text-primary">
+                                +{{ item.recent_submissions }}
+                            </td>
+                            <td>
+                                <div class="metric-progress-track">
+                                    <div class="metric-progress-fill blue" style="width: {% widthratio item.recent_submissions analytics.categories.submission_ranking.0.recent_submissions 100 %}%;"></div>
+                                </div>
+                            </td>
+                            <td class="text-end font-monospace text-secondary">
+                                {{ item.total_submissions }} submissions
+                            </td>
+                            <td class="text-end pe-3">
+                                <a href="/admin/reports/products/?category={{ item.category__name|urlencode }}" class="btn btn-sm btn-outline-secondary px-2.5 py-0.5" style="font-size: 0.74rem;">Inspect</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center py-4 text-muted small">No submission ranking data recorded.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 6. Sales & Deals Board -->
+        <div class="cat-breakdown-card ranking-board-panel" id="board-sales" style="display: none;">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h4 class="fs-6 fw-bold text-dark mb-0"><i class="bi bi-check-circle-fill text-success me-2"></i>Ranking: Sales &amp; Accepted Deals (Category &amp; Sub-Category)</h4>
+                <span class="badge bg-light text-muted border font-monospace">Top {{ analytics.categories.sales_ranking|length }} Segments</span>
+            </div>
+            <div class="table-responsive border rounded-3 overflow-hidden">
+                <table class="cat-breakdown-table align-middle">
+                    <thead>
+                        <tr>
+                            <th style="width: 70px;" class="ps-3">Rank</th>
+                            <th style="min-width: 280px;">Category &amp; Sub-Category</th>
+                            <th class="text-end" style="width: 180px;">Accepted Deals</th>
+                            <th style="width: 180px;">Deal Share</th>
+                            <th class="text-end" style="width: 160px;">Proforma Value</th>
+                            <th class="text-end pe-3" style="width: 110px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in analytics.categories.sales_ranking %}
+                        <tr>
+                            <td class="ps-3">
+                                <span class="rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-default{% endif %}">
+                                    {{ forloop.counter }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="fw-bold text-dark">{{ item.subcategory__name|default:"General / All" }}</div>
+                                <div class="text-muted small" style="font-size: 0.74rem;">{{ item.category__name }}</div>
+                            </td>
+                            <td class="text-end font-monospace fs-6 fw-bold text-success">
+                                {{ item.deal_count }} closed
+                            </td>
+                            <td>
+                                <div class="metric-progress-track">
+                                    <div class="metric-progress-fill" style="width: {% widthratio item.deal_count analytics.categories.sales_ranking.0.deal_count 100 %}%;"></div>
+                                </div>
+                            </td>
+                            <td class="text-end font-monospace text-dark fw-bold">
+                                ${{ item.accepted_amount|intcomma }}
+                            </td>
+                            <td class="text-end pe-3">
+                                <a href="/admin/reports/rfqs/?status=ACCEPTED" class="btn btn-sm btn-outline-secondary px-2.5 py-0.5" style="font-size: 0.74rem;">View Deals</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center py-4 text-muted small">No closed sales recorded yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         DOMAIN 4: USERS, COMPANIES & PARTNERSHIPS INTELLIGENCE (PILLAR 3)
+         ====================================================================== -->
+    <div id="domain-users" class="domain-content-panel mb-4" style="{% if active_tab != 'users' %}display: none;{% endif %}">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+            <div>
+                <div class="cc-eyebrow text-info"><i class="bi bi-people me-1"></i>PILLAR 3: NETWORK &amp; DEMOGRAPHICS</div>
+                <h2 class="cc-title fs-3">Users, Companies &amp; Partnerships</h2>
+                <p class="cc-subtitle">Demographic breakdowns, comparative onboarding velocity, and category preference rankings.</p>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <a href="/admin/reports/export/users/" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-2">
+                    <i class="bi bi-download"></i><span>Export Users (.csv)</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Demographic Overview Cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="comp-kpi-card">
+                    <div class="comp-kpi-header">
+                        <span class="comp-kpi-title">Total Registered Users</span>
+                        <i class="bi bi-people fs-5 text-primary"></i>
+                    </div>
+                    <div class="comp-kpi-value">{{ analytics.users.user_kpis.total_users|default:0 }}</div>
+                    <div class="d-flex flex-wrap gap-1 mt-auto">
+                        <span class="badge bg-primary-subtle text-primary font-monospace">{{ analytics.users.user_kpis.total_buyers|default:0 }} Buyers</span>
+                        <span class="badge bg-success-subtle text-success font-monospace">{{ analytics.users.user_kpis.total_sellers|default:0 }} Sellers</span>
+                        <span class="badge bg-light text-dark border font-monospace">{{ analytics.users.user_kpis.total_both|default:0 }} Both</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="comp-kpi-card">
+                    <div class="comp-kpi-header">
+                        <span class="comp-kpi-title">Registered Companies</span>
+                        <i class="bi bi-building fs-5 text-success"></i>
+                    </div>
+                    <div class="comp-kpi-value text-success">{{ analytics.users.user_kpis.total_companies|default:0 }}</div>
+                    <div class="small text-muted font-monospace mt-auto">
+                        vs <strong>{{ analytics.users.user_kpis.total_individuals|default:0 }}</strong> Individual traders
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="comp-kpi-card">
+                    <div class="comp-kpi-header">
+                        <span class="comp-kpi-title">Signups Velocity</span>
+                        <i class="bi bi-graph-up-arrow fs-5 text-indigo"></i>
+                    </div>
+                    <div class="comp-kpi-value">+{{ analytics.users.user_kpis.reg_month|default:0 }}</div>
+                    <div class="comp-window-strip">
+                        <div class="comp-window-col">
+                            <span class="comp-window-label">Last 7d</span>
+                            <span class="comp-window-num text-success">+{{ analytics.users.user_kpis.reg_week|default:0 }}</span>
+                        </div>
+                        <div class="comp-window-col">
+                            <span class="comp-window-label">Last 30d</span>
+                            <span class="comp-window-num text-primary">+{{ analytics.users.user_kpis.reg_month|default:0 }}</span>
+                        </div>
+                        <div class="comp-window-col">
+                            <span class="comp-window-label">Last 90d</span>
+                            <span class="comp-window-num text-dark">+{{ analytics.users.user_kpis.reg_quarter|default:0 }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="comp-kpi-card">
+                    <div class="comp-kpi-header">
+                        <span class="comp-kpi-title">Partnership Requests</span>
+                        <i class="bi bi-handshake fs-5 text-warning"></i>
+                    </div>
+                    <div class="comp-kpi-value text-warning-emphasis">{{ analytics.users.partnership_kpis.total_partnerships|default:0 }}</div>
+                    <div class="comp-window-strip">
+                        <div class="comp-window-col">
+                            <span class="comp-window-label">Last 7d</span>
+                            <span class="comp-window-num text-success">+{{ analytics.users.partnership_kpis.part_week|default:0 }}</span>
+                        </div>
+                        <div class="comp-window-col">
+                            <span class="comp-window-label">Last 30d</span>
+                            <span class="comp-window-num text-primary">+{{ analytics.users.partnership_kpis.part_month|default:0 }}</span>
+                        </div>
+                        <div class="comp-window-col">
+                            <span class="comp-window-label">Last 90d</span>
+                            <span class="comp-window-num text-dark">+{{ analytics.users.partnership_kpis.part_quarter|default:0 }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Comparative Onboarding Matrix: Last Week, Last Month, Last Quarter -->
+        <div class="cat-breakdown-card mb-4">
+            <h3 class="cc-act-title mb-2" style="font-size: 1.15rem;">
+                <i class="bi bi-calendar3-range text-primary me-2"></i>Comparative Registration Growth (Companies &amp; Individuals)
+            </h3>
+            <p class="text-muted small mb-3">Side-by-side growth comparison across rolling windows for users, buyer companies, seller companies, and partnership leads.</p>
+
+            <div class="row g-3">
+                <!-- Window 1: Last Week -->
+                <div class="col-12 col-md-4">
+                    <div class="p-3 rounded-3 border bg-light">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="fw-bold text-dark fs-6">Last Week (7 Days)</span>
+                            <span class="badge bg-success-subtle text-success rounded-pill font-monospace">Recent</span>
+                        </div>
+                        <ul class="list-unstyled mb-0 small">
+                            <li class="d-flex justify-content-between py-1.5 border-bottom">
+                                <span class="text-muted">Total New Signups:</span>
+                                <strong class="font-monospace text-dark">{{ analytics.users.user_kpis.reg_week }}</strong>
+                            </li>
+                            <li class="d-flex justify-content-between py-1.5 border-bottom">
+                                <span class="text-muted">Companies Registered (Buyers):</span>
+                                <strong class="font-monospace text-primary">{{ analytics.users.user_kpis.company_buyers_week }}</strong>
+                            </li>
+                            <li class="d-flex justify-content-between py-1.5 border-bottom">
+                                <span class="text-muted">Companies Registered (Sellers):</span>
+                                <strong class="font-monospace text-success">{{ analytics.users.user_kpis.company_sellers_week }}</strong>
+                            </li>
+                            <li class="d-flex justify-content-between py-1.5">
+                                <span class="text-muted">Partnership Leads:</span>
+                                <strong class="font-monospace text-warning-emphasis">{{ analytics.users.partnership_kpis.part_week }}</strong>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Window 2: Last Month -->
+                <div class="col-12 col-md-4">
+                    <div class="p-3 rounded-3 border bg-light">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="fw-bold text-dark fs-6">Last Month (30 Days)</span>
+                            <span class="badge bg-primary-subtle text-primary rounded-pill font-monospace">Standard</span>
+                        </div>
+                        <ul class="list-unstyled mb-0 small">
+                            <li class="d-flex justify-content-between py-1.5 border-bottom">
+                                <span class="text-muted">Total New Signups:</span>
+                                <strong class="font-monospace text-dark">{{ analytics.users.user_kpis.reg_month }}</strong>
+                            </li>
+                            <li class="d-flex justify-content-between py-1.5 border-bottom">
+                                <span class="text-muted">Companies Registered (Buyers):</span>
+                                <strong class="font-monospace text-primary">{{ analytics.users.user_kpis.company_buyers_month }}</strong>
+                            </li>
+                            <li class="d-flex justify-content-between py-1.5 border-bottom">
+                                <span class="text-muted">Companies Registered (Sellers):</span>
+                                <strong class="font-monospace text-success">{{ analytics.users.user_kpis.company_sellers_month }}</strong>
+                            </li>
+                            <li class="d-flex justify-content-between py-1.5">
+                                <span class="text-muted">Partnership Leads:</span>
+                                <strong class="font-monospace text-warning-emphasis">{{ analytics.users.partnership_kpis.part_month }}</strong>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Window 3: Last Quarter -->
+                <div class="col-12 col-md-4">
+                    <div class="p-3 rounded-3 border bg-light">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="fw-bold text-dark fs-6">Last Quarter (90 Days)</span>
+                            <span class="badge bg-dark-subtle text-dark rounded-pill font-monospace">Quarterly</span>
+                        </div>
+                        <ul class="list-unstyled mb-0 small">
+                            <li class="d-flex justify-content-between py-1.5 border-bottom">
+                                <span class="text-muted">Total New Signups:</span>
+                                <strong class="font-monospace text-dark">{{ analytics.users.user_kpis.reg_quarter }}</strong>
+                            </li>
+                            <li class="d-flex justify-content-between py-1.5 border-bottom">
+                                <span class="text-muted">Companies Registered (Buyers):</span>
+                                <strong class="font-monospace text-primary">{{ analytics.users.user_kpis.company_buyers_quarter }}</strong>
+                            </li>
+                            <li class="d-flex justify-content-between py-1.5 border-bottom">
+                                <span class="text-muted">Companies Registered (Sellers):</span>
+                                <strong class="font-monospace text-success">{{ analytics.users.user_kpis.company_sellers_quarter }}</strong>
+                            </li>
+                            <li class="d-flex justify-content-between py-1.5">
+                                <span class="text-muted">Partnership Leads:</span>
+                                <strong class="font-monospace text-warning-emphasis">{{ analytics.users.partnership_kpis.part_quarter }}</strong>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Buyer & Seller Category Interest Rankings Table -->
+        <div class="cat-breakdown-card">
+            <h3 class="cc-act-title mb-2" style="font-size: 1.15rem;">
+                <i class="bi bi-heart-pulse-fill text-danger me-2"></i>Ranking: Number of Buyers &amp; Sellers by Category Preference
+            </h3>
+            <p class="text-muted small mb-3">Which categories attract the highest concentration of trading buyers and liquidation sellers.</p>
+
+            <div class="table-responsive border rounded-3 overflow-hidden">
+                <table class="cat-breakdown-table align-middle">
+                    <thead>
+                        <tr>
+                            <th style="width: 70px;" class="ps-3">Rank</th>
+                            <th style="min-width: 280px;">Category of Interest</th>
+                            <th class="text-center" style="width: 150px;">Interested Buyers</th>
+                            <th class="text-center" style="width: 150px;">Interested Sellers</th>
+                            <th style="width: 200px;">Buyer / Seller Ratio</th>
+                            <th class="text-end pe-3" style="width: 140px;">Total Demand</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in analytics.users.category_interest_rankings %}
+                        <tr>
+                            <td class="ps-3">
+                                <span class="rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-default{% endif %}">
+                                    {{ forloop.counter }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="fw-bold text-dark">{{ item.category }}</div>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-primary-subtle text-primary rounded-pill font-monospace px-2.5 py-0.5">
+                                    {{ item.buyers }} Buyers
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-success-subtle text-success rounded-pill font-monospace px-2.5 py-0.5">
+                                    {{ item.sellers }} Sellers
+                                </span>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center gap-1">
+                                    <div class="metric-progress-track">
+                                        <div class="metric-progress-fill blue" style="width: {% widthratio item.buyers item.total 100 %}%;"></div>
+                                    </div>
+                                    <span class="small text-muted font-monospace" style="font-size: 0.70rem;">{{ item.buyers }}:{{ item.sellers }}</span>
+                                </div>
+                            </td>
+                            <td class="text-end pe-3 font-monospace fw-bold text-dark fs-6">
+                                {{ item.total }} users
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center py-4 text-muted small">No category preference records found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         DOMAIN 5: GEOGRAPHY & REGIONAL ANALYTICS (PILLAR 4)
+         ====================================================================== -->
+    <div id="domain-geography" class="domain-content-panel mb-4" style="{% if active_tab != 'geography' %}display: none;{% endif %}">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+            <div>
+                <div class="cc-eyebrow text-warning-emphasis"><i class="bi bi-globe-americas me-1"></i>PILLAR 4: GLOBAL REACH</div>
+                <h2 class="cc-title fs-3">Geography &amp; Regional Analytics</h2>
+                <p class="cc-subtitle">Geographic inventory distribution, country-level views, regional rankings, and buyer/seller density.</p>
+            </div>
+        </div>
+
+        <!-- Regional Rollup Cards -->
+        <div class="row g-3 mb-4">
+            {% for reg in analytics.geography.region_analytics %}
+            <div class="col-12 col-md-6 col-xl-4">
+                <div class="p-3 rounded-3 border bg-white shadow-sm h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="fw-bold text-dark fs-6"><i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ reg.region }}</span>
+                            <span class="badge bg-light text-muted border font-monospace">{{ reg.countries_count }} countries</span>
+                        </div>
+                        <div class="row g-2 text-center py-2 border-top border-bottom my-2">
+                            <div class="col-6 border-end">
+                                <span class="d-block small text-muted text-uppercase" style="font-size: 0.68rem;">Products &amp; Lots</span>
+                                <strong class="fs-6 font-monospace text-dark">{{ reg.products_count|add:reg.lots_count }}</strong>
+                            </div>
+                            <div class="col-6">
+                                <span class="d-block small text-muted text-uppercase" style="font-size: 0.68rem;">Inventory Units</span>
+                                <strong class="fs-6 font-monospace text-success">{{ reg.product_units|add:reg.lot_units|intcomma }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between small pt-2">
+                        <span class="text-muted"><i class="bi bi-people me-1"></i>Users: <strong>{{ reg.total_users }}</strong></span>
+                        <span class="badge bg-primary-subtle text-primary font-monospace">{{ reg.buyers_count }} Buyers &bull; {{ reg.sellers_count }} Sellers</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Country-Wise Inventory, RFQs & Users Matrix Table -->
+        <div class="cat-breakdown-card mb-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                <div>
+                    <h3 class="cc-act-title mb-0" style="font-size: 1.15rem;">
+                        <i class="bi bi-map-fill text-primary me-2"></i>Country-Wise Inventory, RFQs &amp; User Density
+                    </h3>
+                    <p class="text-muted small mb-0 mt-0.5">Where listings originate, buyer demand by RFQs, user demographics, and total engagement by country.</p>
+                </div>
+                <div>
+                    <input type="text" class="table-search-input" id="searchCountryInput" onkeyup="filterTable('searchCountryInput', 'countryMatrixTable')" placeholder="Search country...">
+                </div>
+            </div>
+
+            <div class="table-responsive border rounded-3 overflow-hidden">
+                <table class="cat-breakdown-table align-middle" id="countryMatrixTable">
+                    <thead>
+                        <tr>
+                            <th style="min-width: 200px;" class="ps-3">Country Name</th>
+                            <th style="width: 140px;">Region</th>
+                            <th class="text-end" style="width: 120px;">Products</th>
+                            <th class="text-end" style="width: 110px;">Lots</th>
+                            <th class="text-end" style="width: 130px;">In-Stock Units</th>
+                            <th class="text-end" style="width: 110px;">Views</th>
+                            <th class="text-center" style="width: 120px;">Buyer RFQs</th>
+                            <th class="text-center" style="width: 160px;">Buyers / Sellers</th>
+                            <th class="text-end pe-3" style="width: 110px;">Total Users</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in analytics.geography.country_analytics %}
+                        <tr>
+                            <td class="ps-3">
+                                <div class="fw-bold text-dark"><i class="bi bi-geo-alt me-1.5 text-muted"></i>{{ row.country }}</div>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-secondary border rounded-pill font-monospace px-2 py-0.5" style="font-size: 0.72rem;">
+                                    {{ row.region }}
+                                </span>
+                            </td>
+                            <td class="text-end font-monospace {% if row.products_count > 0 %}text-success fw-bold{% else %}text-muted{% endif %}">
+                                {{ row.products_count }}
+                            </td>
+                            <td class="text-end font-monospace {% if row.lots_count > 0 %}text-primary fw-bold{% else %}text-muted{% endif %}">
+                                {{ row.lots_count }}
+                            </td>
+                            <td class="text-end font-monospace text-secondary fw-semibold">
+                                {{ row.product_units|add:row.lot_units|intcomma }}
+                            </td>
+                            <td class="text-end font-monospace text-dark">
+                                {{ row.views_count|intcomma }}
+                            </td>
+                            <td class="text-center font-monospace">
+                                {% if row.rfq_count > 0 %}
+                                <span class="badge bg-danger-subtle text-danger rounded-pill px-2 py-0.5">{{ row.rfq_count }} RFQs</span>
+                                {% else %}
+                                <span class="text-muted">0</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-primary-subtle text-primary font-monospace px-2 py-0.5 me-1">{{ row.buyers_count }} B</span>
+                                <span class="badge bg-success-subtle text-success font-monospace px-2 py-0.5">{{ row.sellers_count }} S</span>
+                            </td>
+                            <td class="text-end pe-3 font-monospace fw-bold text-dark">
+                                {{ row.total_users }}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="9" class="text-center py-4 text-muted small">No geographic data recorded.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Top Countries: Most Sellers vs Most Buyers -->
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-md-6">
+                <div class="cat-breakdown-card h-100 mb-0">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h4 class="fs-6 fw-bold text-dark mb-0">
+                            <i class="bi bi-box-arrow-up-right text-success me-2"></i>Where Most Sellers Come From (Top Countries)
+                        </h4>
+                        <span class="badge bg-success-subtle text-success font-monospace">Liquidation Hubs</span>
+                    </div>
+                    <div class="table-responsive border rounded-3 overflow-hidden">
+                        <table class="cat-breakdown-table align-middle">
+                            <thead>
+                                <tr>
+                                    <th style="width: 60px;" class="ps-3">Rank</th>
+                                    <th>Country</th>
+                                    <th class="text-end pe-3" style="width: 140px;">Registered Sellers</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in analytics.geography.top_seller_countries %}
+                                <tr>
+                                    <td class="ps-3">
+                                        <span class="rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-default{% endif %}">
+                                            {{ forloop.counter }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="fw-bold text-dark"><i class="bi bi-geo-alt me-1 text-muted"></i>{{ item.country }}</span>
+                                    </td>
+                                    <td class="text-end pe-3 font-monospace fw-bold text-success">
+                                        {{ item.seller_count }} sellers
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="3" class="text-center py-3 text-muted small">No seller country data.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <div class="cat-breakdown-card h-100 mb-0">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h4 class="fs-6 fw-bold text-dark mb-0">
+                            <i class="bi bi-cart-check text-primary me-2"></i>Where Most Buyers Come From (Top Countries)
+                        </h4>
+                        <span class="badge bg-primary-subtle text-primary font-monospace">Buyer Demand Hubs</span>
+                    </div>
+                    <div class="table-responsive border rounded-3 overflow-hidden">
+                        <table class="cat-breakdown-table align-middle">
+                            <thead>
+                                <tr>
+                                    <th style="width: 60px;" class="ps-3">Rank</th>
+                                    <th>Country</th>
+                                    <th class="text-end pe-3" style="width: 140px;">Registered Buyers</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in analytics.geography.top_buyer_countries %}
+                                <tr>
+                                    <td class="ps-3">
+                                        <span class="rank-badge {% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% else %}rank-default{% endif %}">
+                                            {{ forloop.counter }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="fw-bold text-dark"><i class="bi bi-geo-alt me-1 text-muted"></i>{{ item.country }}</span>
+                                    </td>
+                                    <td class="text-end pe-3 font-monospace fw-bold text-primary">
+                                        {{ item.buyer_count }} buyers
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="3" class="text-center py-3 text-muted small">No buyer country data.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Available Products of Each Category & Sub-Category from Each Country -->
+        <div class="cat-breakdown-card mb-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                <div>
+                    <h3 class="cc-act-title mb-0" style="font-size: 1.15rem;">
+                        <i class="bi bi-diagram-2-fill text-indigo me-2"></i>Available Products by Category &amp; Sub-Category from Each Country
+                    </h3>
+                    <p class="text-muted small mb-0 mt-0.5">Granular geographic breakdown of catalog items across countries, main categories, and sub-categories.</p>
+                </div>
+                <div>
+                    <input type="text" class="table-search-input" id="searchCountryCatInput" onkeyup="filterTable('searchCountryCatInput', 'countryCatTable')" placeholder="Search country or category...">
+                </div>
+            </div>
+
+            <div class="table-responsive border rounded-3 overflow-hidden">
+                <table class="cat-breakdown-table align-middle" id="countryCatTable">
+                    <thead>
+                        <tr>
+                            <th style="min-width: 180px;" class="ps-3">Country of Origin</th>
+                            <th style="min-width: 220px;">Category</th>
+                            <th style="min-width: 220px;">Sub-Category</th>
+                            <th class="text-end" style="width: 140px;">Available Items</th>
+                            <th class="text-end pe-3" style="width: 160px;">Total In-Stock Units</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in analytics.geography.products_by_country_category %}
+                        <tr>
+                            <td class="ps-3">
+                                <span class="fw-bold text-dark"><i class="bi bi-geo-alt me-1 text-danger"></i>{{ row.inventory_country }}</span>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark border font-monospace">{{ row.category__name }}</span>
+                            </td>
+                            <td>
+                                <span class="fw-semibold text-secondary">{{ row.subcategory__name|default:"General / All" }}</span>
+                            </td>
+                            <td class="text-end font-monospace fw-bold text-success">
+                                {{ row.products_count }}
+                            </td>
+                            <td class="text-end pe-3 font-monospace text-dark fw-semibold">
+                                {{ row.total_units|intcomma }}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center py-4 text-muted small">No category by country records found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Most Viewed Category & Demand per Country -->
+        <div class="cat-breakdown-card mb-4">
+            <h3 class="cc-act-title mb-2" style="font-size: 1.15rem;">
+                <i class="bi bi-compass-fill text-danger me-2"></i>Most Viewed Category &amp; Demand per Country
+            </h3>
+            <p class="text-muted small mb-3">Identifies the leading product category viewed and sought after by buyers from each country.</p>
+
+            <div class="row g-3">
+                {% for item in analytics.geography.country_top_categories %}
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="p-3 rounded-3 border bg-light h-100">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <span class="fw-bold text-dark"><i class="bi bi-geo-fill text-primary me-1"></i>{{ item.country }}</span>
+                            <span class="badge bg-primary-subtle text-primary font-monospace">{{ item.views }} views</span>
+                        </div>
+                        <div class="small text-muted mb-2">Top Viewed Category:</div>
+                        <div class="fw-semibold text-dark fs-6 text-truncate" title="{{ item.category_name }}">{{ item.category_name }}</div>
+                        <div class="small text-muted font-monospace mt-1">{{ item.products }} items listed</div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12 text-center text-muted py-3">No view data recorded across countries.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Category with Highest Users Geography-Wise & Regional Strategic Rankings -->
+        <div class="row g-3">
+            <div class="col-12 col-xl-6">
+                <div class="cat-breakdown-card h-100 mb-0">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h4 class="fs-6 fw-bold text-dark mb-0">
+                            <i class="bi bi-people-fill text-primary me-2"></i>Category with Highest Users Geography-Wise
+                        </h4>
+                        <span class="badge bg-light text-muted border font-monospace">Top Country Preferences</span>
+                    </div>
+                    <div class="table-responsive border rounded-3 overflow-hidden">
+                        <table class="cat-breakdown-table align-middle">
+                            <thead>
+                                <tr>
+                                    <th style="min-width: 140px;" class="ps-3">Country</th>
+                                    <th>Top Preferred Category</th>
+                                    <th class="text-end pe-3" style="width: 120px;">Interested Users</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in analytics.geography.category_highest_users_geo %}
+                                <tr>
+                                    <td class="ps-3">
+                                        <div class="fw-bold text-dark">{{ item.country }}</div>
+                                        <span class="badge bg-light text-secondary border font-monospace px-1.5 py-0.5" style="font-size: 0.68rem;">{{ item.region }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="fw-semibold text-dark">{{ item.category }}</span>
+                                    </td>
+                                    <td class="text-end pe-3 font-monospace fw-bold text-primary">
+                                        {{ item.users_count }} users
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="3" class="text-center py-3 text-muted small">No geographic user category data.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-xl-6">
+                <div class="cat-breakdown-card h-100 mb-0">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h4 class="fs-6 fw-bold text-dark mb-0">
+                            <i class="bi bi-trophy-fill text-warning-emphasis me-2"></i>Regional Rankings (Submissions, RFQ &amp; Sales)
+                        </h4>
+                        <span class="badge bg-light text-muted border font-monospace">Macro Regions</span>
+                    </div>
+                    <div class="table-responsive border rounded-3 overflow-hidden">
+                        <table class="cat-breakdown-table align-middle">
+                            <thead>
+                                <tr>
+                                    <th class="ps-3">Region</th>
+                                    <th class="text-end" style="width: 110px;">Listings</th>
+                                    <th class="text-end" style="width: 110px;">RFQs</th>
+                                    <th class="text-end pe-3" style="width: 120px;">Total Users</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for reg in analytics.geography.submission_ranking_region %}
+                                <tr>
+                                    <td class="ps-3">
+                                        <span class="fw-bold text-dark">{{ reg.region }}</span>
+                                        <div class="small text-muted" style="font-size: 0.70rem;">{{ reg.countries_count }} countries</div>
+                                    </td>
+                                    <td class="text-end font-monospace fw-bold text-success">
+                                        {{ reg.products_count|add:reg.lots_count }}
+                                    </td>
+                                    <td class="text-end font-monospace text-danger">
+                                        {{ reg.rfq_count }}
+                                    </td>
+                                    <td class="text-end pe-3 font-monospace fw-bold text-dark">
+                                        {{ reg.total_users }}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="4" class="text-center py-3 text-muted small">No regional ranking data.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
 </div>
@@ -1379,6 +2339,62 @@
             btnToggle.innerHTML = allTaxonomiesExpanded ?
                 '<i class="bi bi-arrows-collapse me-1"></i><span>Collapse All Subcategories</span>' :
                 '<i class="bi bi-arrows-expand me-1"></i><span>Expand All Subcategories</span>';
+        }
+    }
+
+    // Switch between the 5 Domain Panels (Command Center, Products, Categories, Users, Geography)
+    function switchDomain(domainId, btn) {
+        document.querySelectorAll('.domain-content-panel').forEach(function(el) {
+            el.style.display = 'none';
+        });
+        var target = document.getElementById('domain-' + domainId);
+        if (target) {
+            target.style.display = 'block';
+        }
+        document.querySelectorAll('.dash-domain-tab-btn').forEach(function(b) {
+            b.classList.remove('active');
+        });
+        if (btn) {
+            btn.classList.add('active');
+        }
+        // Update URL query parameter without page reload
+        if (history.pushState) {
+            var newurl = window.location.protocol + "//" + window.location.host + window.location.pathname + '?tab=' + domainId;
+            window.history.pushState({path:newurl}, '', newurl);
+        }
+    }
+
+    // Switch between the 6 Category Ranking Boards
+    function switchRanking(dim, btn) {
+        document.querySelectorAll('.ranking-board-panel').forEach(function(el) {
+            el.style.display = 'none';
+        });
+        var target = document.getElementById('board-' + dim);
+        if (target) {
+            target.style.display = 'block';
+        }
+        document.querySelectorAll('.ranking-nav-btn').forEach(function(b) {
+            b.classList.remove('active');
+        });
+        if (btn) {
+            btn.classList.add('active');
+        }
+    }
+
+    // Client-side quick filter on tables
+    function filterTable(inputId, tableId) {
+        var input = document.getElementById(inputId);
+        var filter = input.value.toLowerCase();
+        var table = document.getElementById(tableId);
+        var tr = table.getElementsByTagName('tr');
+
+        for (var i = 1; i < tr.length; i++) {
+            var rowText = tr[i].textContent || tr[i].innerText;
+            if (rowText.toLowerCase().indexOf(filter) > -1) {
+                tr[i].style.display = "";
+            } else {
+                tr[i].style.display = "none";
+            }
         }
     }
 </script>

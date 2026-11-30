@@ -1340,6 +1340,11 @@ def report_table_view(request, report_type: str):
     if not admin_user:
         return redirect("admin_login_page")
 
+    if report_type in ["categories", "category"]:
+        return redirect("/admin/reports/?tab=categories")
+    elif report_type in ["geography", "geo", "regions"]:
+        return redirect("/admin/reports/?tab=geography")
+
     is_priv = _is_privileged_admin(admin_user)
     if report_type == "auctions":
         ctx_data = _build_auctions_report(request, is_privileged=is_priv, for_export=False)
