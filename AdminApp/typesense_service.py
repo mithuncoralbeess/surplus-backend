@@ -342,11 +342,11 @@ def lot_to_document(lot) -> Optional[Dict[str, Any]]:
     if isinstance(lot.category_allocations, list) and lot.category_allocations:
         first_cat = lot.category_allocations[0]
         if isinstance(first_cat, dict):
-            cat_name = first_cat.get("category") or first_cat.get("name") or ""
+            cat_name = first_cat.get("category_name") or first_cat.get("category") or first_cat.get("name") or ""
         elif isinstance(first_cat, str):
             cat_name = first_cat
     elif isinstance(lot.category_allocations, dict):
-        cat_name = lot.category_allocations.get("category") or ""
+        cat_name = lot.category_allocations.get("category_name") or lot.category_allocations.get("category") or lot.category_allocations.get("name") or ""
 
     # Price & MSRP calculation
     raw_price = lot.ask_price_surplus_payout or 0.0
@@ -388,7 +388,7 @@ def lot_to_document(lot) -> Optional[Dict[str, Any]]:
         "subcategory_slug": "",
         "brand": lot.key_brands_included or "",
         "model_no": "",
-        "condition": lot.condition or "Liquidation Lot",
+        "condition": lot.condition or "New",
         "location": inv_location,
         "inventory_location": inv_location,
         "inventory_country": inv_country,

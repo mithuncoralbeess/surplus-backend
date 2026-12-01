@@ -1944,7 +1944,7 @@ def submit_rfq_enquiry(request):
     if request.method == "GET":
         ref = request.GET.get("reference", "").strip()
         if ref:
-            rfq = RfqEnquiry.objects.prefetch_related("items").filter(reference__iexact=ref).first()
+            rfq = RfqEnquiry.objects.prefetch_related("items", "items__lot", "items__product").filter(reference__iexact=ref).first()
             if not rfq:
                 return Response({"success": False, "message": f"RFQ '{ref}' not found."}, status=status.HTTP_404_NOT_FOUND)
             return Response({"success": True, "data": RfqEnquirySerializer(rfq).data}, status=status.HTTP_200_OK)
@@ -1953,7 +1953,7 @@ def submit_rfq_enquiry(request):
         vendor_param = request.GET.get("vendor_id") or request.GET.get("vendor") or request.GET.get("user_id")
         if email or vendor_param:
             from django.db.models import Q
-            qs = RfqEnquiry.objects.prefetch_related("items").all().order_by("-created_at")
+            qs = RfqEnquiry.objects.prefetch_related("items", "items__lot", "items__product").all().order_by("-created_at")
             q_filter = Q()
             if email:
                 q_filter |= Q(email__iexact=email)
@@ -2105,6 +2105,7 @@ def submit_rfq_enquiry(request):
         item_count = 0
         calc_units = 0
         calc_val = Decimal("0.00")
+        has_lot_items = False
 
         for it in raw_items:
             if not isinstance(it, dict):
@@ -2153,9 +2154,17 @@ def submit_rfq_enquiry(request):
                 u_price = Decimal("0.00")
 
             t_price = None
-            if it.get("target_price") or it.get("targetPrice"):
+            raw_target = (
+                it.get("target_price")
+                or it.get("targetPrice")
+                or it.get("offer_amount")
+                or it.get("offerAmount")
+                or it.get("lot_offer")
+                or it.get("bid_amount")
+            )
+            if raw_target:
                 try:
-                    t_price = Decimal(str(it.get("target_price") or it.get("targetPrice")))
+                    t_price = Decimal(str(raw_target))
                 except (InvalidOperation, ValueError, TypeError):
                     t_price = None
 
@@ -2165,6 +2174,7 @@ def submit_rfq_enquiry(request):
             linked_lot = None
 
             if item_type == "lot":
+                has_lot_items = True
                 lot_ref = lot_id_raw or prod_id_raw
                 if sku_upper.startswith("LOT-") or sku_upper.startswith("BAT-"):
                     linked_lot = Lot.objects.filter(lot_number__iexact=item_sku).first()
@@ -2174,10 +2184,15 @@ def submit_rfq_enquiry(request):
                         linked_lot = Lot.objects.filter(id=int(lot_str)).first()
                     else:
                         linked_lot = Lot.objects.filter(lot_number__iexact=lot_str).first()
-                if linked_lot and (not item_title or item_title == "Quotation Item"):
-                    item_title = linked_lot.title or f"Lot {linked_lot.lot_number}"
-                if linked_lot and not item_sku:
-                    item_sku = linked_lot.lot_number or ""
+                if linked_lot:
+                    if not item_title or item_title == "Quotation Item":
+                        item_title = linked_lot.title or f"Lot {linked_lot.lot_number}"
+                    if not item_sku:
+                        item_sku = linked_lot.lot_number or ""
+                    if not item_cat and linked_lot.primary_category:
+                        item_cat = linked_lot.primary_category
+                    if u_price == Decimal("0.00") and linked_lot.ask_price_surplus_payout and linked_lot.ask_price_surplus_payout > Decimal("0.00"):
+                        u_price = Decimal(str(linked_lot.ask_price_surplus_payout)).quantize(Decimal("0.01"))
             else:
                 prod_code_raw = it.get("product_code") or it.get("productCode") or prod_id_raw
                 if sku_upper.startswith("PRO-"):
@@ -2220,10 +2235,13 @@ def submit_rfq_enquiry(request):
             )
 
             item_count += 1
-            calc_units += qty
+            if item_type == "lot" and linked_lot and linked_lot.total_units_quantity:
+                calc_units += (int(linked_lot.total_units_quantity) * qty)
+            else:
+                calc_units += qty
             calc_val += (u_price * qty)
 
-        if total_units == 0 and calc_units > 0:
+        if (total_units == 0 or (has_lot_items and total_units <= item_count and calc_units > total_units)) and calc_units > 0:
             rfq.total_units = calc_units
         if estimated_value == Decimal("0.00") and calc_val > Decimal("0.00"):
             rfq.estimated_value = calc_val
@@ -4016,10 +4034,14 @@ def _format_typesense_hit(hit):
         "location": location,
         "inventory_location": location,
         "inventory_country": inventory_country,
+        "country": doc.get("country") or inventory_country,
         "manufacturing_country": doc.get("manufacturing_country", ""),
         "price": price,
         "liquidation_price": doc.get("liquidation_price") or doc.get("liquidating_price") or price,
         "msrp": msrp,
+        "offer": doc.get("offer", ""),
+        "open_for_offers": bool(doc.get("open_for_offers", False)),
+        "sale_method": doc.get("sale_method", ""),
         "currency": currency,
         "quantity": quantity,
         "estQty": quantity,
@@ -4198,6 +4220,7 @@ def _fallback_postgresql_search(query_text, entity_type, page, limit, category, 
                 "location": p.inventory_location or "",
                 "inventory_location": p.inventory_location or "",
                 "inventory_country": getattr(p, "inventory_country", "") or "",
+                "country": getattr(p, "inventory_country", "") or "",
                 "manufacturing_country": p.manufacturing_country or "",
                 "price": float(p.current_price or p.liquidating_price or 0.0),
                 "liquidation_price": float(p.liquidating_price or 0.0),
@@ -4281,6 +4304,17 @@ def _fallback_postgresql_search(query_text, entity_type, page, limit, category, 
         for lot in ranked_lots[:100]:
             imgs = [str(x) for x in lot.warehouse_images] if isinstance(lot.warehouse_images, list) else []
             main_img = imgs[0] if imgs else ""
+            cat_name = "Wholesale Lots"
+            if isinstance(lot.category_allocations, list) and lot.category_allocations:
+                first_cat = lot.category_allocations[0]
+                if isinstance(first_cat, dict):
+                    cat_name = first_cat.get("category_name") or first_cat.get("category") or first_cat.get("name") or cat_name
+                elif isinstance(first_cat, str) and first_cat.strip():
+                    cat_name = first_cat.strip()
+            elif isinstance(lot.category_allocations, dict):
+                cat_name = lot.category_allocations.get("category_name") or lot.category_allocations.get("category") or lot.category_allocations.get("name") or cat_name
+            inv_country = getattr(lot, "inventory_country", "") or ""
+            is_open_for_offers = bool(lot.open_for_offers)
             results.append({
                 "id": lot.id,
                 "typesense_id": f"lot_{lot.id}",
@@ -4291,16 +4325,19 @@ def _fallback_postgresql_search(query_text, entity_type, page, limit, category, 
                 "description": lot.description or "",
                 "brand": lot.key_brands_included or "",
                 "model_no": "",
-                "category": "Wholesale Lots",
+                "category": cat_name,
                 "subcategory": "",
-                "condition": lot.condition or "Liquidation Lot",
+                "condition": lot.condition or "New",
                 "location": lot.inventory_location or "",
                 "inventory_location": lot.inventory_location or "",
-                "inventory_country": getattr(lot, "inventory_country", "") or "",
-                "price": round(float(lot.total_est_retail_value_msrp or 0.0), 3) if lot.open_for_offers else round(float(lot.ask_price_surplus_payout or 0.0), 3),
-                "liquidation_price": 0.0 if lot.open_for_offers else float(lot.ask_price_surplus_payout or 0.0),
+                "inventory_country": inv_country,
+                "country": inv_country,
+                "price": round(float(lot.total_est_retail_value_msrp or 0.0), 3) if is_open_for_offers else round(float(lot.ask_price_surplus_payout or 0.0), 3),
+                "liquidation_price": 0.0 if is_open_for_offers else float(lot.ask_price_surplus_payout or 0.0),
                 "msrp": float(lot.total_est_retail_value_msrp or 0.0),
                 "offer": str(lot.offer or ""),
+                "open_for_offers": is_open_for_offers,
+                "sale_method": getattr(lot, "sale_method", "") or ("offer" if is_open_for_offers else ""),
                 "currency": lot.currency or "USD",
                 "quantity": int(lot.total_units_quantity or 0),
                 "estQty": int(lot.total_units_quantity or 0),
@@ -4693,13 +4730,30 @@ def typesense_suggestions_view(request):
         for lot in l_qs:
             imgs = [str(x) for x in lot.warehouse_images] if isinstance(lot.warehouse_images, list) else []
             main_img = imgs[0] if imgs else ""
+            cat_name = "Wholesale Lots"
+            if isinstance(lot.category_allocations, list) and lot.category_allocations:
+                first_cat = lot.category_allocations[0]
+                if isinstance(first_cat, dict):
+                    cat_name = first_cat.get("category_name") or first_cat.get("category") or first_cat.get("name") or cat_name
+                elif isinstance(first_cat, str) and first_cat.strip():
+                    cat_name = first_cat.strip()
+            elif isinstance(lot.category_allocations, dict):
+                cat_name = lot.category_allocations.get("category_name") or lot.category_allocations.get("category") or lot.category_allocations.get("name") or cat_name
+            inv_country = getattr(lot, "inventory_country", "") or ""
             suggestions.append({
                 "id": lot.id,
                 "title": lot.title or f"Lot #{lot.lot_number}",
                 "item_type": "lot",
                 "is_lot": True,
-                "category": "Wholesale Lots",
+                "category": cat_name,
                 "brand": lot.key_brands_included or "",
+                "location": lot.inventory_location or "",
+                "inventory_location": lot.inventory_location or "",
+                "inventory_country": inv_country,
+                "country": inv_country,
+                "pallet_count": int(lot.pallet_count or 0),
+                "pallets": int(lot.pallet_count or 0),
+                "open_for_offers": bool(lot.open_for_offers),
                 "price": round(float(lot.total_est_retail_value_msrp or 0.0), 3) if lot.open_for_offers else round(float(lot.ask_price_surplus_payout or 0.0), 3),
                 "liquidation_price": 0.0 if lot.open_for_offers else float(lot.ask_price_surplus_payout or 0.0),
                 "currency": lot.currency or "USD",
