@@ -24,7 +24,7 @@ class ProductReportSerializer(serializers.ModelSerializer):
     subcategory = serializers.SerializerMethodField()
     brand = serializers.CharField(source="brand_name", read_only=True)
     qty = serializers.IntegerField(source="quantity", read_only=True)
-    buyer_price = serializers.DecimalField(source="current_price", max_digits=12, decimal_places=2, read_only=True)
+    buyer_price = serializers.DecimalField(source="current_price", max_digits=13, decimal_places=3, read_only=True)
     status = serializers.CharField(source="enquiry_status", read_only=True)
     vendor = serializers.SerializerMethodField()
     age_days = serializers.SerializerMethodField()

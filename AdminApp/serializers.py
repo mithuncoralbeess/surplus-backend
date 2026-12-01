@@ -656,7 +656,7 @@ class LotSerializer(serializers.ModelSerializer):
             data_copy['sale_method'] = ""
             data_copy['sales_method'] = ""
             data_copy['offer'] = data_copy.get('offer') or 'Open for Offers'
-            data_copy['ask_price_surplus_payout'] = "0.00"
+            data_copy['ask_price_surplus_payout'] = "0.000"
         elif is_open_for_offers is False:
             data_copy['open_for_offers'] = False
             data_copy['sale_method'] = normalized_sm
@@ -677,7 +677,7 @@ class LotSerializer(serializers.ModelSerializer):
                 if alias in data_copy and data_copy[alias] not in (None, ""):
                     parsed_payout = _parse_num(data_copy[alias])
                     break
-        data_copy['ask_price_surplus_payout'] = parsed_payout if parsed_payout is not None else "0.00"
+        data_copy['ask_price_surplus_payout'] = parsed_payout if parsed_payout is not None else "0.000"
 
         msrp_aliases = ['total_est_retail_value_msrp', 'total_retail_value', 'retail_value', 'msrp']
         parsed_msrp = None
@@ -685,7 +685,7 @@ class LotSerializer(serializers.ModelSerializer):
             if alias in data_copy and data_copy[alias] not in (None, ""):
                 parsed_msrp = _parse_num(data_copy[alias])
                 break
-        data_copy['total_est_retail_value_msrp'] = parsed_msrp if parsed_msrp is not None else "0.00"
+        data_copy['total_est_retail_value_msrp'] = parsed_msrp if parsed_msrp is not None else "0.000"
 
 
 
@@ -824,13 +824,13 @@ class LotSerializer(serializers.ModelSerializer):
                 ret["sale_method"] = ""
                 ret["sales_method"] = ""
                 ret["liquidation_price"] = 0.0
-                ret["price"] = round(msrp, 2) if msrp > 0 else 0.0
+                ret["price"] = round(msrp, 3) if msrp > 0 else 0.0
                 ret["offer"] = instance.offer or "Open for Offers"
             else:
                 ret["sale_method"] = instance.sale_method or ""
                 ret["sales_method"] = ret["sale_method"]
                 ret["liquidation_price"] = ask
-                ret["price"] = round(ask, 2)
+                ret["price"] = round(ask, 3)
             ret["msrp"] = msrp
             if is_open:
                 ret["offer"] = instance.offer or "Open for Offers"

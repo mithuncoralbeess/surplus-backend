@@ -485,8 +485,8 @@ class SellerProductEnquiry(models.Model):
     sku = models.CharField(max_length=100, blank=True, default="")
     description = models.TextField(blank=True, default="")
     reason_to_sell = models.TextField(blank=True, default="")
-    price = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
-    discount_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    price = models.DecimalField(max_digits=13, decimal_places=3, default=0.000)
+    discount_price = models.DecimalField(max_digits=13, decimal_places=3, null=True, blank=True)
     stock_quantity = models.PositiveIntegerField(default=0)
     brand = models.CharField(max_length=255, blank=True, default="")
     inventory_location = models.CharField(max_length=255, blank=True, default="")
@@ -701,7 +701,7 @@ class LotBatchEnquiry(models.Model):
     title = models.CharField(max_length=255, blank=True, default="")
     description = models.TextField(blank=True, default="")
     inventory_location = models.CharField(max_length=255, blank=True, default="")
-    total_price = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
+    total_price = models.DecimalField(max_digits=13, decimal_places=3, default=0.000)
     currency = models.CharField(max_length=50, default="USD")
 
     # Extended structured fields matching frontend lot payload
@@ -723,8 +723,8 @@ class LotBatchEnquiry(models.Model):
     lot_size = models.CharField(max_length=100, blank=True, default="")
     pallet_count = models.PositiveIntegerField(default=0, null=True, blank=True)
     shipping_terms = models.CharField(max_length=255, blank=True, default="")
-    total_est_retail_value_msrp = models.DecimalField(max_digits=12, decimal_places=2, default=0.00, null=True, blank=True)
-    ask_price_surplus_payout = models.DecimalField(max_digits=12, decimal_places=2, default=0.00, null=True, blank=True)
+    total_est_retail_value_msrp = models.DecimalField(max_digits=13, decimal_places=3, default=0.000, null=True, blank=True)
+    ask_price_surplus_payout = models.DecimalField(max_digits=13, decimal_places=3, default=0.000, null=True, blank=True)
     offer = models.CharField(max_length=100, blank=True, default="")
     allow_counter_offers = models.BooleanField(default=True)
     excluded_export_countries = models.JSONField(default=list, blank=True)
@@ -886,8 +886,8 @@ class Lot(models.Model):
     lot_size = models.CharField(max_length=100, blank=True, default="")
     pallet_count = models.PositiveIntegerField(default=0, null=True, blank=True)
     shipping_terms = models.CharField(max_length=255, blank=True, default="")
-    total_est_retail_value_msrp = models.DecimalField(max_digits=12, decimal_places=2, default=0.00, null=True, blank=True)
-    ask_price_surplus_payout = models.DecimalField(max_digits=12, decimal_places=2, default=0.00, null=True, blank=True)
+    total_est_retail_value_msrp = models.DecimalField(max_digits=13, decimal_places=3, default=0.000, null=True, blank=True)
+    ask_price_surplus_payout = models.DecimalField(max_digits=13, decimal_places=3, default=0.000, null=True, blank=True)
     offer = models.CharField(max_length=100, blank=True, default="")
     excluded_export_countries = models.JSONField(default=list, blank=True)
     sale_method = models.CharField(max_length=50, blank=True, default="offer")
@@ -1568,9 +1568,9 @@ class Product(models.Model):
     quantity = models.PositiveIntegerField(default=0, db_index=True)
     moq = models.PositiveIntegerField(null=True, blank=True, help_text="Minimum Order Quantity (MOQ)")
     currency = models.CharField(max_length=10, default="USD")
-    liquidating_price = models.DecimalField(max_digits=12, decimal_places=2, default=0.00, db_index=True, help_text="Liquidating Price per unit")
-    msrp = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, help_text="MSRP / Original Retail Price")
-    current_price = models.DecimalField(max_digits=12, decimal_places=2, default=0.00, db_index=True, help_text="Auto-calculated buyer price")
+    liquidating_price = models.DecimalField(max_digits=13, decimal_places=3, default=0.000, db_index=True, help_text="Liquidating Price per unit")
+    msrp = models.DecimalField(max_digits=13, decimal_places=3, null=True, blank=True, help_text="MSRP / Original Retail Price")
+    current_price = models.DecimalField(max_digits=13, decimal_places=3, default=0.000, db_index=True, help_text="Auto-calculated buyer price")
     offer = models.DecimalField(max_digits=5, decimal_places=2, default=0.00, help_text="Offer / discount percentage")
     
     description = models.TextField(blank=True, default="")
@@ -1662,9 +1662,9 @@ class Product(models.Model):
         # Calculate current_price = Liquidating Price * 1.10 (our platform markup)
         if self.liquidating_price:
             val = Decimal(str(self.liquidating_price)) * Decimal("1.10")
-            self.current_price = val.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            self.current_price = val.quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)
         else:
-            self.current_price = Decimal("0.00")
+            self.current_price = Decimal("0.000")
 
         # Offer is strictly calculated by MSRP and Liquidation Price (never adding 10% platform markup into offer)
         if self.msrp and Decimal(str(self.msrp)) > Decimal("0.00") and self.liquidating_price and Decimal(str(self.msrp)) > Decimal(str(self.liquidating_price)):

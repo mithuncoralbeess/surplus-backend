@@ -2266,9 +2266,9 @@ def seller_enquiry_edit_api(request, enquiry_id):
         # Auto-calculate buyer price = Liquidating Price * 1.10 (strict 10% platform markup)
         if product.liquidating_price:
             val = Decimal(str(product.liquidating_price)) * Decimal("1.10")
-            product.current_price = val.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            product.current_price = val.quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)
         else:
-            product.current_price = Decimal("0.00")
+            product.current_price = Decimal("0.000")
 
         # Offer calculation from MSRP and Liquidation price
         if product.msrp and product.liquidating_price and product.msrp > product.liquidating_price and product.msrp > Decimal("0.00"):
@@ -2292,7 +2292,7 @@ def seller_enquiry_edit_api(request, enquiry_id):
             else:
                 discount_pct = round(((msrp - liq) / msrp) * Decimal("100"), 1)
                 if discount_pct < Decimal("60.0"):
-                    max_allowed = (msrp * Decimal("0.40")).quantize(Decimal("0.01"))
+                    max_allowed = (msrp * Decimal("0.40")).quantize(Decimal("0.001"))
                     warning_msg = f"Surplus Policy Note: Liquidation discount ({discount_pct}%) is below the recommended 60% target (maximum recommended payout is {product.currency} {max_allowed})."
 
         if "is_available_for_offers" in data:
@@ -2842,9 +2842,9 @@ def lot_enquiry_edit_api(request, enquiry_id):
     ask_payout = float(lot.ask_price_surplus_payout or 0.0)
     msrp_val = float(lot.total_est_retail_value_msrp or 0.0)
     if ask_payout > 0:
-        calculated_price = round(ask_payout, 2)
+        calculated_price = round(ask_payout, 3)
     elif msrp_val > 0:
-        calculated_price = round(msrp_val, 2)
+        calculated_price = round(msrp_val, 3)
     else:
         calculated_price = 0.0
 
@@ -2858,7 +2858,7 @@ def lot_enquiry_edit_api(request, enquiry_id):
         else:
             discount_pct = round(((msrp - liq) / msrp) * 100, 1)
             if discount_pct < 60.0:
-                max_allowed = round(msrp * 0.40, 2)
+                max_allowed = round(msrp * 0.40, 3)
                 warning_msg = f"Surplus Policy Note: Liquidation discount ({discount_pct}%) is below the recommended 60% target (maximum recommended payout is {lot.currency or 'USD'} {max_allowed})."
 
     if "currency" in data and str(data["currency"]).strip():
@@ -3878,7 +3878,7 @@ def lot_enquiry_detail_view(request, enquiry_id):
         liq_num = 0.0
         offer_val = raw_offer_str or "Open for Offers"
         # Price is MSRP directly (no 10% platform markup on lots)
-        price_num = round(msrp_num, 2) if msrp_num > 0 else 0.0
+        price_num = round(msrp_num, 3) if msrp_num > 0 else 0.0
     else:
         # Extract Liquidation Price (payout to seller)
         liq_num = 0.0
@@ -3899,7 +3899,7 @@ def lot_enquiry_detail_view(request, enquiry_id):
                 try:
                     discount_pct_val = float(pct_match.group(1))
                     if 0 < discount_pct_val < 100:
-                        liq_num = round(msrp_num * (1.0 - (discount_pct_val / 100.0)), 2)
+                        liq_num = round(msrp_num * (1.0 - (discount_pct_val / 100.0)), 3)
                 except Exception:
                     pass
 
@@ -3920,9 +3920,9 @@ def lot_enquiry_detail_view(request, enquiry_id):
 
         # Price = Liquidation Price (no 10% platform markup on lots)
         if liq_num > 0:
-            price_num = round(liq_num, 2)
+            price_num = round(liq_num, 3)
         elif msrp_num > 0:
-            price_num = round(msrp_num, 2)
+            price_num = round(msrp_num, 3)
         else:
             price_num = 0.0
 
@@ -3930,9 +3930,9 @@ def lot_enquiry_detail_view(request, enquiry_id):
     liq_val = liq_num if liq_num > 0 else None
     price_val = price_num if price_num > 0 else None
 
-    formatted_msrp = f"{msrp_num:,.2f}" if msrp_num > 0 else None
-    formatted_liq = f"{liq_num:,.2f}" if liq_num > 0 else None
-    formatted_price = f"{price_num:,.2f}" if price_num > 0 else None
+    formatted_msrp = f"{msrp_num:,.3f}" if msrp_num > 0 else None
+    formatted_liq = f"{liq_num:,.3f}" if liq_num > 0 else None
+    formatted_price = f"{price_num:,.3f}" if price_num > 0 else None
     implied_ask_str = formatted_liq
 
     # Media URL
@@ -7116,7 +7116,7 @@ def add_product_view(request):
         if liquidating_price <= Decimal("0.00"):
             errors.append("Liquidating / Surplus Price (Per Unit) must be greater than 0.")
         elif msrp > Decimal("0.00"):
-            max_allowed_lp = (msrp * Decimal("0.40")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            max_allowed_lp = (msrp * Decimal("0.40")).quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)
             if liquidating_price > max_allowed_lp:
                 errors.append(f"Minimum 60% discount required. Liquidation price cannot exceed 40% of MSRP ({currency} {max_allowed_lp}).")
         if not description:
@@ -8147,7 +8147,7 @@ def price_control_apply(request):
                     new_val = curr_val - adj_value
 
             new_val = max(0.0, new_val)
-            product.current_price = Decimal(str(new_val)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            product.current_price = Decimal(str(new_val)).quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)
             product.save()
             affected_count += 1
 
