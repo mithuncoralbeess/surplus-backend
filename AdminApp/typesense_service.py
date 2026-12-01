@@ -388,7 +388,7 @@ def lot_to_document(lot) -> Optional[Dict[str, Any]]:
         "subcategory_slug": "",
         "brand": lot.key_brands_included or "",
         "model_no": "",
-        "condition": lot.condition or "New",
+        "condition": lot.condition or "",
         "location": inv_location,
         "inventory_location": inv_location,
         "inventory_country": inv_country,

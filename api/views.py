@@ -4304,7 +4304,7 @@ def _fallback_postgresql_search(query_text, entity_type, page, limit, category, 
         for lot in ranked_lots[:100]:
             imgs = [str(x) for x in lot.warehouse_images] if isinstance(lot.warehouse_images, list) else []
             main_img = imgs[0] if imgs else ""
-            cat_name = "Wholesale Lots"
+            cat_name = ""
             if isinstance(lot.category_allocations, list) and lot.category_allocations:
                 first_cat = lot.category_allocations[0]
                 if isinstance(first_cat, dict):
@@ -4327,7 +4327,7 @@ def _fallback_postgresql_search(query_text, entity_type, page, limit, category, 
                 "model_no": "",
                 "category": cat_name,
                 "subcategory": "",
-                "condition": lot.condition or "New",
+                "condition": lot.condition or "",
                 "location": lot.inventory_location or "",
                 "inventory_location": lot.inventory_location or "",
                 "inventory_country": inv_country,
@@ -4730,7 +4730,7 @@ def typesense_suggestions_view(request):
         for lot in l_qs:
             imgs = [str(x) for x in lot.warehouse_images] if isinstance(lot.warehouse_images, list) else []
             main_img = imgs[0] if imgs else ""
-            cat_name = "Wholesale Lots"
+            cat_name = ""
             if isinstance(lot.category_allocations, list) and lot.category_allocations:
                 first_cat = lot.category_allocations[0]
                 if isinstance(first_cat, dict):
