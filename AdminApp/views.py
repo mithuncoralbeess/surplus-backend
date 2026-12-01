@@ -9815,7 +9815,9 @@ def rfq_request_detail_view(request, rfq_id):
     seen_seller_ids = set()
     for item in items:
         seller_obj = None
-        if item.product and getattr(item.product, "vendor", None):
+        if (item.item_type == "lot" or item.lot_id) and item.lot and getattr(item.lot, "vendor", None):
+            seller_obj = item.lot.vendor
+        elif item.product and getattr(item.product, "vendor", None):
             seller_obj = item.product.vendor
         elif item.lot and getattr(item.lot, "vendor", None):
             seller_obj = item.lot.vendor

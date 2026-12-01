@@ -851,10 +851,10 @@
                         <div class="d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-3">
                             <!-- Left: Product Image & Details -->
                             <div class="d-flex align-items-start gap-3 flex-grow-1">
-                                {% if item.product and item.product.images.first %}
-                                <img src="{{ item.product.images.first.url }}" alt="{{ item.title }}" class="rounded-3 border flex-shrink-0" style="width: 60px; height: 60px; object-fit: cover;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=120&q=80';">
-                                {% elif item.lot and item.lot.warehouse_images %}
+                                {% if item.lot and item.lot.warehouse_images %}
                                 <img src="{{ item.lot.warehouse_images.0 }}" alt="{{ item.title }}" class="rounded-3 border flex-shrink-0" style="width: 60px; height: 60px; object-fit: cover;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=120&q=80';">
+                                {% elif item.product and item.product.images.first %}
+                                <img src="{{ item.product.images.first.url }}" alt="{{ item.title }}" class="rounded-3 border flex-shrink-0" style="width: 60px; height: 60px; object-fit: cover;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=120&q=80';">
                                 {% else %}
                                 <div class="rounded-3 bg-light border d-flex align-items-center justify-content-center text-muted flex-shrink-0" style="width: 60px; height: 60px; font-size: 1.4rem;">
                                     <i class="bi bi-box-seam"></i>
@@ -862,12 +862,12 @@
                                 {% endif %}
                                 <div class="min-w-0 flex-grow-1">
                                     <h6 class="fw-bold text-dark mb-1" style="font-size: 0.95rem;">
-                                        {% if item.product %}
-                                        <a href="/admin/products/{{ item.product.id }}/" class="text-dark text-decoration-none">
+                                        {% if item.lot %}
+                                        <a href="/admin/enquiries/lots/{{ item.lot.id }}/detail/" class="text-dark text-decoration-none">
                                             {{ item.title }}
                                         </a>
-                                        {% elif item.lot %}
-                                        <a href="/admin/enquiries/lots/{{ item.lot.id }}/detail/" class="text-dark text-decoration-none">
+                                        {% elif item.product %}
+                                        <a href="/admin/products/{{ item.product.id }}/" class="text-dark text-decoration-none">
                                             {{ item.title }}
                                         </a>
                                         {% else %}
@@ -881,13 +881,13 @@
                                         {% if item.category %}
                                         <span class="dash-meta-tag" style="font-size: 0.70rem;">{{ item.category }}</span>
                                         {% endif %}
-                                        {% if item.product and item.product.vendor %}
-                                        <span class="dash-meta-tag text-success" style="font-size: 0.70rem;">
-                                            <i class="bi bi-shop me-1"></i>{{ item.product.vendor.company_name|default:item.product.vendor.full_name|default:item.product.vendor.username }}
-                                        </span>
-                                        {% elif item.lot and item.lot.vendor %}
+                                        {% if item.lot and item.lot.vendor %}
                                         <span class="dash-meta-tag text-success" style="font-size: 0.70rem;">
                                             <i class="bi bi-shop me-1"></i>{{ item.lot.vendor.company_name|default:item.lot.vendor.full_name|default:item.lot.vendor.username }}
+                                        </span>
+                                        {% elif item.product and item.product.vendor %}
+                                        <span class="dash-meta-tag text-success" style="font-size: 0.70rem;">
+                                            <i class="bi bi-shop me-1"></i>{{ item.product.vendor.company_name|default:item.product.vendor.full_name|default:item.product.vendor.username }}
                                         </span>
                                         {% endif %}
                                     </div>

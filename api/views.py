@@ -2112,7 +2112,35 @@ def submit_rfq_enquiry(request):
             item_title = str(it.get("title") or it.get("product_name") or it.get("name") or "Quotation Item").strip()
             item_sku = str(it.get("sku") or it.get("model_no") or "").strip()
             item_cat = str(it.get("category") or "").strip()
-            item_type = str(it.get("type") or "product").strip().lower()
+            raw_type = str(it.get("type") or it.get("item_type") or it.get("itemType") or "").strip().lower()
+
+            lot_id_raw = (
+                it.get("lotId")
+                or it.get("lot_id")
+                or it.get("lotNumber")
+                or it.get("lot_number")
+                or it.get("batch_id")
+                or it.get("batchId")
+            )
+            explicit_prod_id = it.get("productId") or it.get("product_id")
+            generic_id_raw = it.get("id")
+            prod_id_raw = explicit_prod_id or generic_id_raw
+
+            sku_upper = item_sku.upper()
+            prod_raw_upper = str(prod_id_raw or "").strip().upper()
+            lot_raw_upper = str(lot_id_raw or "").strip().upper()
+
+            is_lot_item = (
+                raw_type in ("lot", "lots", "batch")
+                or (lot_id_raw is not None and str(lot_id_raw).strip() != "" and not explicit_prod_id)
+                or sku_upper.startswith("LOT-")
+                or sku_upper.startswith("BAT-")
+                or prod_raw_upper.startswith("LOT-")
+                or prod_raw_upper.startswith("BAT-")
+                or lot_raw_upper.startswith("LOT-")
+                or lot_raw_upper.startswith("BAT-")
+            )
+            item_type = "lot" if is_lot_item else "product"
 
             try:
                 qty = int(it.get("quantity") or 1)
@@ -2133,24 +2161,31 @@ def submit_rfq_enquiry(request):
 
             notes = str(it.get("notes") or "").strip()
 
-            prod_id_raw = it.get("productId") or it.get("product_id") or it.get("id")
             linked_product = None
             linked_lot = None
 
             if item_type == "lot":
-                if prod_id_raw:
-                    lot_str = str(prod_id_raw).strip()
+                lot_ref = lot_id_raw or prod_id_raw
+                if sku_upper.startswith("LOT-") or sku_upper.startswith("BAT-"):
+                    linked_lot = Lot.objects.filter(lot_number__iexact=item_sku).first()
+                if not linked_lot and lot_ref:
+                    lot_str = str(lot_ref).strip()
                     if lot_str.isdigit():
                         linked_lot = Lot.objects.filter(id=int(lot_str)).first()
-                    elif lot_str.upper().startswith("LOT-") or lot_str.upper().startswith("BAT-"):
-                        linked_lot = Lot.objects.filter(batch_id__iexact=lot_str).first()
+                    else:
+                        linked_lot = Lot.objects.filter(lot_number__iexact=lot_str).first()
                 if linked_lot and (not item_title or item_title == "Quotation Item"):
-                    item_title = linked_lot.title or getattr(linked_lot, "product_name", "") or f"Lot {linked_lot.batch_id}"
+                    item_title = linked_lot.title or f"Lot {linked_lot.lot_number}"
                 if linked_lot and not item_sku:
-                    item_sku = getattr(linked_lot, "batch_id", "") or ""
+                    item_sku = linked_lot.lot_number or ""
             else:
                 prod_code_raw = it.get("product_code") or it.get("productCode") or prod_id_raw
-                if prod_id_raw:
+                if sku_upper.startswith("PRO-"):
+                    linked_product = (
+                        Product.objects.filter(product_id__iexact=item_sku).first()
+                        or Product.objects.filter(product_code__iexact=item_sku).first()
+                    )
+                if not linked_product and prod_id_raw:
                     p_str = str(prod_id_raw).strip()
                     if p_str.isdigit():
                         linked_product = Product.objects.filter(id=int(p_str)).first()
@@ -2159,12 +2194,16 @@ def submit_rfq_enquiry(request):
                             Product.objects.filter(product_code__iexact=p_str).first()
                             or Product.objects.filter(product_id__iexact=p_str).first()
                         )
-                elif prod_code_raw:
-                    linked_product = Product.objects.filter(product_code__iexact=str(prod_code_raw).strip()).first()
+                elif not linked_product and prod_code_raw:
+                    p_code_str = str(prod_code_raw).strip()
+                    linked_product = (
+                        Product.objects.filter(product_code__iexact=p_code_str).first()
+                        or Product.objects.filter(product_id__iexact=p_code_str).first()
+                    )
                 if linked_product and (not item_title or item_title == "Quotation Item"):
-                    item_title = linked_product.title or getattr(linked_product, "name", "") or f"Product {linked_product.product_id}"
+                    item_title = linked_product.product_name or getattr(linked_product, "name", "") or f"Product {linked_product.product_id}"
                 if linked_product and not item_sku:
-                    item_sku = linked_product.product_code or getattr(linked_product, "sku", "") or getattr(linked_product, "product_id", "") or ""
+                    item_sku = linked_product.product_code or linked_product.product_id or ""
 
             RfqEnquiryItem.objects.create(
                 rfq=rfq,
