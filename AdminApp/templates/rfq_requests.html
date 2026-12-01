@@ -870,14 +870,16 @@
 
                         <!-- Destination -->
                         <td>
-                            <div class="small fw-semibold text-dark text-truncate" style="max-width: 140px; font-size: 0.78rem;" title="{{ item.destination_port }}">
-                                <i class="bi bi-geo-alt text-danger me-1"></i>{{ item.destination_port|default:"Not specified" }}
+                            {% with dest_primary=item.destination_port|default:item.business_location|default:item.country %}
+                            <div class="small fw-semibold text-dark text-truncate" style="max-width: 160px; font-size: 0.78rem;" title="{{ dest_primary }}">
+                                <i class="bi bi-geo-alt text-danger me-1"></i>{{ dest_primary|default:"Not specified" }}
                             </div>
-                            {% if item.business_location or item.country %}
-                            <div class="text-muted small text-truncate" style="font-size: 0.72rem; max-width: 140px;">
-                                {{ item.business_location|default:item.country }}
+                            {% if item.country and item.country != dest_primary %}
+                            <div class="text-muted small text-truncate" style="font-size: 0.72rem; max-width: 160px;">
+                                {{ item.country }}
                             </div>
                             {% endif %}
+                            {% endwith %}
                         </td>
 
                         <!-- Status Badge (Soft Color Full-Version Badge) -->

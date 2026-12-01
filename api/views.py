@@ -1989,15 +1989,31 @@ def submit_rfq_enquiry(request):
                 break
 
     phone = str(payload.get("phone") or payload.get("contactNo") or payload.get("mobile") or user_info.get("phone") or user_info.get("mobile") or "").strip()
-    country = str(
-        payload.get("country")
+    explicit_country = str(
+        payload.get("destination_country")
+        or payload.get("destinationCountry")
+        or payload.get("country")
         or payload.get("country_name")
         or payload.get("countryName")
         or payload.get("buyer_country")
+        or user_info.get("destination_country")
         or user_info.get("country")
         or user_info.get("country_name")
         or ""
     ).strip()
+    country = explicit_country
+
+    dest_location_explicit = str(
+        payload.get("destination_location")
+        or payload.get("destinationLocation")
+        or payload.get("delivery_city")
+        or payload.get("deliveryCity")
+        or payload.get("destination")
+        or payload.get("location")
+        or payload.get("city")
+        or ""
+    ).strip()
+
     business_location = str(
         payload.get("business_location")
         or payload.get("businessLocation")
@@ -2010,7 +2026,25 @@ def submit_rfq_enquiry(request):
         or user_info.get("city")
         or ""
     ).strip()
-    destination_port = str(payload.get("destination_port") or payload.get("destinationPort") or "").strip()
+
+    destination_port = str(
+        payload.get("destination_port")
+        or payload.get("destinationPort")
+        or payload.get("delivery_city")
+        or payload.get("deliveryCity")
+        or payload.get("destination")
+        or payload.get("destination_location")
+        or payload.get("destinationLocation")
+        or payload.get("port")
+        or ""
+    ).strip()
+    if not destination_port:
+        if dest_location_explicit and explicit_country and explicit_country.lower() not in dest_location_explicit.lower():
+            destination_port = f"{dest_location_explicit}, {explicit_country}"
+        elif dest_location_explicit:
+            destination_port = dest_location_explicit
+        elif explicit_country:
+            destination_port = explicit_country
     incoterm = str(payload.get("incoterm") or "EXW").strip().upper()
     payment_method = str(payload.get("payment_method") or payload.get("paymentMethod") or "").strip()
     additional_notes = str(payload.get("additional_notes") or payload.get("additionalNotes") or payload.get("notes") or "").strip()
@@ -2074,6 +2108,15 @@ def submit_rfq_enquiry(request):
         country = buyer_vendor.country
     if not business_location and buyer_vendor and getattr(buyer_vendor, "business_location", None):
         business_location = buyer_vendor.business_location
+    if not destination_port:
+        if business_location and country and country.lower() not in business_location.lower() and not explicit_country:
+            destination_port = f"{business_location}, {country}"
+        elif business_location and (not country or country.lower() in business_location.lower()):
+            destination_port = business_location
+        elif country:
+            destination_port = country
+        elif business_location:
+            destination_port = business_location
 
     raw_items = payload.get("items") or []
     if isinstance(raw_items, str):
@@ -2191,7 +2234,13 @@ def submit_rfq_enquiry(request):
                         item_sku = linked_lot.lot_number or ""
                     if not item_cat and linked_lot.primary_category:
                         item_cat = linked_lot.primary_category
-                    if u_price == Decimal("0.00") and linked_lot.ask_price_surplus_payout and linked_lot.ask_price_surplus_payout > Decimal("0.00"):
+                    if (
+                        u_price == Decimal("0.00")
+                        and not linked_lot.open_for_offers
+                        and linked_lot.ask_price_surplus_payout
+                        and linked_lot.ask_price_surplus_payout > Decimal("0.00")
+                        and (linked_lot.currency or "USD").strip().upper() == currency
+                    ):
                         u_price = Decimal(str(linked_lot.ask_price_surplus_payout)).quantize(Decimal("0.01"))
             else:
                 prod_code_raw = it.get("product_code") or it.get("productCode") or prod_id_raw

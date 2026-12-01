@@ -815,8 +815,13 @@
                     <span class="dash-field-label">Destination Port / Delivery City</span>
                     <strong class="dash-field-val d-flex align-items-start gap-1.5">
                         <i class="bi bi-geo-alt-fill text-danger flex-shrink-0 mt-0.5"></i>
-                        <span>{{ rfq.destination_port|default:"Not specified by buyer" }}</span>
+                        <span>{{ rfq.destination_port|default:rfq.business_location|default:rfq.country|default:"Not specified by buyer" }}</span>
                     </strong>
+                    {% if rfq.country and rfq.country not in rfq.destination_port %}
+                    <div class="text-muted small mt-1">
+                        Destination Country: <strong class="text-dark">{{ rfq.country }}</strong>
+                    </div>
+                    {% endif %}
                 </div>
 
                 <div class="dash-field-group mt-3 pt-3 border-top">
