@@ -840,7 +840,7 @@
                         <span>Consolidated Items Basket ({{ items_count }})</span>
                     </div>
                     <span class="dash-meta-tag font-monospace">
-                        <i class="bi bi-layers me-1"></i>{{ rfq.total_units }} Total Units
+                        <i class="bi bi-layers me-1"></i>{% if lot_items_count > 0 and product_items_count == 0 %}{{ lot_items_count }} Lot{{ lot_items_count|pluralize }} &middot; {% endif %}{{ effective_total_units|default:rfq.total_units }} Total Units
                     </span>
                 </div>
 
@@ -875,11 +875,25 @@
                                         {% endif %}
                                     </h6>
                                     <div class="d-flex flex-wrap align-items-center gap-1.5 mt-1">
+                                        {% if item.is_lot_item %}
+                                        <span class="dash-meta-tag" style="background: rgba(59, 130, 246, 0.10); color: #1d4ed8; border-color: rgba(59, 130, 246, 0.25); font-size: 0.70rem;">
+                                            <i class="bi bi-boxes me-1"></i>Bulk Lot
+                                        </span>
+                                        {% endif %}
                                         {% if item.sku %}
-                                        <span class="dash-meta-tag font-monospace" style="font-size: 0.70rem;">SKU: {{ item.sku }}</span>
+                                        <span class="dash-meta-tag font-monospace" style="font-size: 0.70rem;">{% if item.is_lot_item %}LOT #{% else %}SKU:{% endif %} {{ item.sku }}</span>
                                         {% endif %}
                                         {% if item.category %}
                                         <span class="dash-meta-tag" style="font-size: 0.70rem;">{{ item.category }}</span>
+                                        {% endif %}
+                                        {% if item.is_lot_item and item.lot_skus %}
+                                        <span class="dash-meta-tag" style="font-size: 0.70rem;">{{ item.lot_skus }} SKUs</span>
+                                        {% endif %}
+                                        {% if item.is_lot_item and item.lot_pallets %}
+                                        <span class="dash-meta-tag" style="font-size: 0.70rem;">{{ item.lot_pallets }} Pallets</span>
+                                        {% endif %}
+                                        {% if item.is_lot_item and item.lot_condition %}
+                                        <span class="dash-meta-tag" style="font-size: 0.70rem;">{{ item.lot_condition }}</span>
                                         {% endif %}
                                         {% if item.lot and item.lot.vendor %}
                                         <span class="dash-meta-tag text-success" style="font-size: 0.70rem;">
@@ -901,6 +915,60 @@
 
                             <!-- Right: Commercial Pricing & Quantity Grid -->
                             <div class="d-flex flex-wrap align-items-center justify-content-between justify-content-lg-end gap-3 gap-md-4 w-100 w-lg-auto pt-2 pt-lg-0 border-top border-top-lg-0">
+                                {% if item.is_lot_item %}
+                                <!-- Lot Units / Manifest -->
+                                <div class="text-start text-lg-center">
+                                    <span class="dash-field-label">Lot Units</span>
+                                    <strong class="font-monospace text-dark fs-6">{{ item.lot_units }}</strong>
+                                    <span class="text-muted small d-block" style="font-size: 0.70rem;">
+                                        {% if item.lot_skus %}{{ item.lot_skus }} SKUs{% else %}{{ item.quantity }} lot{{ item.quantity|pluralize }}{% endif %}
+                                    </span>
+                                </div>
+
+                                <!-- Lot Ask Price / Open for Offers -->
+                                <div class="text-start text-lg-center">
+                                    <span class="dash-field-label">Lot Price</span>
+                                    {% if item.lot_ask_price > 0 %}
+                                    <strong class="font-monospace text-dark fs-6">{{ item.lot_currency }} {{ item.lot_ask_price|floatformat:2 }}</strong>
+                                    <span class="text-muted small d-block" style="font-size: 0.70rem;">asking price</span>
+                                    {% else %}
+                                    <span class="dash-status-pill" style="background: rgba(245, 158, 11, 0.12); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.28); font-size: 0.70rem; padding: 2px 8px;">Open for Offers</span>
+                                    <span class="text-muted small d-block mt-0.5" style="font-size: 0.70rem;">
+                                        {% if item.lot_msrp > 0 %}MSRP: {{ item.lot_currency }} {{ item.lot_msrp|floatformat:0 }}{% else %}negotiable lot{% endif %}
+                                    </span>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Buyer Offer -->
+                                <div class="text-start text-lg-center">
+                                    <span class="dash-field-label">Buyer Offer</span>
+                                    {% if item.target_price %}
+                                    <strong class="font-monospace text-primary fs-6">${{ item.target_price|floatformat:2 }}</strong>
+                                    <span class="dash-status-pill status-pending d-block mt-0.5" style="font-size: 0.65rem; padding: 1px 6px;">Lot Offer</span>
+                                    {% else %}
+                                    <span class="text-muted small font-monospace">Quote Req.</span>
+                                    <span class="text-muted small d-block" style="font-size: 0.70rem;">no offer</span>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Lot Value / Subtotal -->
+                                <div class="text-end ps-2" style="min-width: 120px;">
+                                    <span class="dash-field-label">Lot Value</span>
+                                    {% if item.lot_total_ask > 0 %}
+                                    <div class="font-monospace text-dark fw-bold fs-5">${{ item.lot_total_ask|floatformat:2 }}</div>
+                                    <span class="text-muted small" style="font-size: 0.70rem;">Lot Ask Total</span>
+                                    {% elif item.target_price %}
+                                    <div class="font-monospace text-primary fw-bold fs-5">${{ item.target_price|floatformat:2 }}</div>
+                                    <span class="text-muted small" style="font-size: 0.70rem;">Buyer Lot Offer</span>
+                                    {% elif item.lot_msrp > 0 %}
+                                    <div class="font-monospace text-dark fw-bold fs-5">{{ item.lot_currency }} {{ item.lot_msrp|floatformat:0 }}</div>
+                                    <span class="text-muted small" style="font-size: 0.70rem;">Est. Retail (MSRP)</span>
+                                    {% else %}
+                                    <div class="font-monospace text-dark fw-bold fs-5">Open</div>
+                                    <span class="text-muted small" style="font-size: 0.70rem;">Awaiting Quote</span>
+                                    {% endif %}
+                                </div>
+                                {% else %}
                                 <!-- Qty -->
                                 <div class="text-start text-lg-center">
                                     <span class="dash-field-label">Quantity</span>
@@ -933,6 +1001,7 @@
                                     <div class="font-monospace text-dark fw-bold fs-5">${{ item.total_estimated_value|floatformat:2 }}</div>
                                     <span class="text-muted small" style="font-size: 0.70rem;">Estimated Total</span>
                                 </div>
+                                {% endif %}
                             </div>
                         </div>
                     </div>
@@ -946,12 +1015,24 @@
                     </div>
                     <div class="min-w-[280px]" style="min-width: 280px;">
                         <div class="dash-summary-row">
-                            <span class="text-muted text-uppercase small font-monospace fw-semibold">Estimated Baseline:</span>
-                            <span class="fw-bold text-dark font-monospace">${{ rfq.estimated_value|floatformat:2 }}</span>
+                            <span class="text-muted text-uppercase small font-monospace fw-semibold">
+                                {% if all_open_for_offers %}Lot Pricing Basis:{% else %}Estimated Baseline:{% endif %}
+                            </span>
+                            <span class="fw-bold text-dark font-monospace">
+                                {% if all_open_for_offers %}Open for Offers{% else %}${{ rfq.estimated_value|floatformat:2 }}{% endif %}
+                            </span>
                         </div>
+                        {% if lot_msrp_total > 0 %}
+                        <div class="dash-summary-row">
+                            <span class="text-muted text-uppercase small font-monospace fw-semibold">Lot Est. Retail (MSRP):</span>
+                            <span class="fw-bold text-dark font-monospace">{{ lot_summary_currency }} {{ lot_msrp_total|floatformat:2 }}</span>
+                        </div>
+                        {% endif %}
                         {% if total_target_val > 0 %}
                         <div class="dash-summary-row text-warning">
-                            <span class="text-uppercase small font-monospace fw-semibold">Buyer Target Total:</span>
+                            <span class="text-uppercase small font-monospace fw-semibold">
+                                {% if lot_items_count > 0 and product_items_count == 0 %}Buyer Offer Total:{% else %}Buyer Target Total:{% endif %}
+                            </span>
                             <span class="fw-bold font-monospace">${{ total_target_val|floatformat:2 }}</span>
                         </div>
                         {% endif %}

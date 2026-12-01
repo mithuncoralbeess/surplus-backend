@@ -194,6 +194,7 @@ class RfqEnquiryItemSerializer(serializers.ModelSerializer):
     targetPrice = serializers.DecimalField(source='target_price', max_digits=12, decimal_places=2, required=False, allow_null=True)
     productId = serializers.IntegerField(source='product_id', required=False, allow_null=True)
     lotId = serializers.IntegerField(source='lot_id', required=False, allow_null=True)
+    lot_details = serializers.SerializerMethodField()
 
     class Meta:
         model = RfqEnquiryItem
@@ -213,9 +214,30 @@ class RfqEnquiryItemSerializer(serializers.ModelSerializer):
             'target_price',
             'targetPrice',
             'notes',
+            'lot_details',
             'created_at',
         ]
         read_only_fields = ['id', 'created_at']
+
+    def get_lot_details(self, obj):
+        if obj.item_type != 'lot' and not obj.lot_id:
+            return None
+        lot = getattr(obj, 'lot', None)
+        if not lot:
+            return None
+        ask_val = lot.ask_price_surplus_payout or 0
+        return {
+            'lot_number': lot.lot_number,
+            'total_units_quantity': lot.total_units_quantity or 0,
+            'number_of_distinct_skus': lot.number_of_distinct_skus or 0,
+            'pallet_count': lot.pallet_count or 0,
+            'load_type': lot.load_type or '',
+            'condition': lot.condition or '',
+            'currency': lot.currency or 'USD',
+            'total_est_retail_value_msrp': float(lot.total_est_retail_value_msrp or 0),
+            'ask_price_surplus_payout': float(ask_val),
+            'open_for_offers': bool(lot.open_for_offers) or (float(ask_val) <= 0),
+        }
 
 
 class RfqEnquirySerializer(serializers.ModelSerializer):

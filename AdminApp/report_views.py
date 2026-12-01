@@ -1470,24 +1470,31 @@ def report_drilldown_api(request, kind: str, obj_id: int):
         rfq = RfqEnquiry.objects.filter(id=obj_id).first()
         if not rfq:
             return JsonResponse({"success": False, "message": "RFQ not found."}, status=404)
-        items = list(rfq.items.all().order_by("id")[:200])
+        items = list(rfq.items.select_related("lot").order_by("id")[:200])
         curr = rfq.currency or "USD"
+        rows_data = []
+        for it in items:
+            is_lot = (it.item_type == "lot" or it.lot_id is not None)
+            if is_lot and it.lot:
+                qty_lbl = f"{(it.lot.total_units_quantity or it.quantity):,} units ({it.quantity} Lot)"
+                price_lbl = _fmt_money(it.unit_price, curr) if (it.unit_price and it.unit_price > 0) else "Open for Offers"
+            else:
+                qty_lbl = f"{it.quantity:,}"
+                price_lbl = _fmt_money(it.unit_price, curr)
+            rows_data.append([
+                it.title,
+                "Bulk Lot" if is_lot else (it.item_type or "product").title(),
+                it.sku or "—",
+                qty_lbl,
+                price_lbl,
+                _fmt_money(it.target_price, curr) if it.target_price is not None else "—",
+            ])
         return JsonResponse({
             "success": True,
             "title": f"RFQ Line Items: {rfq.reference}",
             "detail_url": f"/admin/rfq-requests/{rfq.id}/",
-            "headers": ["Item", "Type", "SKU / Code", "Qty", "Unit Price", "Target Price"],
-            "rows": [
-                [
-                    it.title,
-                    (it.item_type or "product").title(),
-                    it.sku or "—",
-                    f"{it.quantity:,}",
-                    _fmt_money(it.unit_price, curr),
-                    _fmt_money(it.target_price, curr) if it.target_price is not None else "—",
-                ]
-                for it in items
-            ],
+            "headers": ["Item", "Type", "SKU / Lot #", "Qty / Units", "Price / Basis", "Buyer Offer / Target"],
+            "rows": rows_data,
         })
 
     if kind == "auction":

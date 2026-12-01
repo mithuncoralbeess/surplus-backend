@@ -9804,11 +9804,56 @@ def rfq_request_detail_view(request, rfq_id):
 
         return redirect("rfq_request_detail", rfq_id=rfq.id)
 
-    items = rfq.items.all()
+    items = list(rfq.items.all())
     total_target_val = Decimal("0.00")
+    effective_total_units = 0
+    lot_items_count = 0
+    product_items_count = 0
+    lot_msrp_total = Decimal("0.00")
+    all_open_for_offers = True
+    lot_summary_currency = rfq.currency or "USD"
+
     for item in items:
         if item.target_price:
             total_target_val += (item.target_price * item.quantity)
+
+        is_lot_item = bool(item.item_type == "lot" or item.lot_id)
+        item.is_lot_item = is_lot_item
+
+        if is_lot_item:
+            lot_items_count += 1
+            lot_obj = item.lot
+            lot_units = int(getattr(lot_obj, "total_units_quantity", 0) or 0) if lot_obj else 0
+            lot_skus = int(getattr(lot_obj, "number_of_distinct_skus", 0) or 0) if lot_obj else 0
+            lot_pallets = int(getattr(lot_obj, "pallet_count", 0) or 0) if lot_obj else 0
+            lot_currency = (getattr(lot_obj, "currency", "") or rfq.currency or "USD") if lot_obj else (rfq.currency or "USD")
+            lot_msrp = Decimal(str(getattr(lot_obj, "total_est_retail_value_msrp", None) or 0)) if lot_obj else Decimal("0.00")
+            raw_ask = Decimal(str(getattr(lot_obj, "ask_price_surplus_payout", None) or 0)) if lot_obj else Decimal("0.00")
+            lot_ask_price = item.unit_price if (item.unit_price and item.unit_price > Decimal("0.00")) else raw_ask
+            lot_open = (bool(getattr(lot_obj, "open_for_offers", False)) if lot_obj else False) or (lot_ask_price <= Decimal("0.00"))
+
+            item.lot_units = lot_units if lot_units > 0 else item.quantity
+            item.lot_skus = lot_skus
+            item.lot_pallets = lot_pallets
+            item.lot_load_type = (getattr(lot_obj, "load_type", "") or "") if lot_obj else ""
+            item.lot_condition = (getattr(lot_obj, "condition", "") or "") if lot_obj else ""
+            item.lot_currency = lot_currency
+            item.lot_msrp = lot_msrp
+            item.lot_ask_price = lot_ask_price
+            item.lot_total_ask = lot_ask_price * item.quantity
+            item.lot_open_for_offers = lot_open
+
+            if not lot_open:
+                all_open_for_offers = False
+            lot_summary_currency = lot_currency
+            lot_msrp_total += (lot_msrp * item.quantity)
+            effective_total_units += (lot_units * item.quantity) if lot_units > 0 else item.quantity
+        else:
+            product_items_count += 1
+            all_open_for_offers = False
+            effective_total_units += item.quantity
+
+    all_open_for_offers = bool(all_open_for_offers and lot_items_count > 0 and product_items_count == 0 and (not rfq.estimated_value or rfq.estimated_value <= Decimal("0.00")))
 
     # Resolve distinct sellers associated with items in this RFQ
     sellers = []
@@ -9858,7 +9903,13 @@ def rfq_request_detail_view(request, rfq_id):
         "is_super_admin": getattr(admin_user, "account_type", "") == "SuperAdmin" or getattr(admin_user, "email", "") == "super@gmail.com",
         "rfq": rfq,
         "items": items,
-        "items_count": items.count(),
+        "items_count": len(items),
+        "effective_total_units": effective_total_units or rfq.total_units,
+        "lot_items_count": lot_items_count,
+        "product_items_count": product_items_count,
+        "all_open_for_offers": all_open_for_offers,
+        "lot_msrp_total": lot_msrp_total,
+        "lot_summary_currency": lot_summary_currency,
         "total_target_val": total_target_val,
         "buyer_name": buyer_name,
         "buyer_email": buyer_email,
