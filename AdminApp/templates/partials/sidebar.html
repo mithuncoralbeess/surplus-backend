@@ -431,27 +431,14 @@
                 <div class="collapse submenu-collapse {% if '/admin/reports' in request.path %}show{% endif %}"
                     id="reportsModuleCollapse">
                     <ul class="submenu-list">
-                        <li><a href="/admin/reports/"
-                                class="submenu-link {% if request.path == '/admin/reports/' %}active{% endif %}">Analytics
-                                Overview</a></li>
-                        <li><a href="/admin/reports/products/"
-                                class="submenu-link {% if request.path == '/admin/reports/products/' %}active{% endif %}">Products
-                                Report</a></li>
-                        <li><a href="/admin/reports/lots/"
-                                class="submenu-link {% if request.path == '/admin/reports/lots/' %}active{% endif %}">Lots
-                                Report</a></li>
-                        <li><a href="/admin/reports/users/"
-                                class="submenu-link {% if request.path == '/admin/reports/users/' %}active{% endif %}">Users
-                                / Vendors</a></li>
-                        <li><a href="/admin/reports/rfqs/"
-                                class="submenu-link {% if request.path == '/admin/reports/rfqs/' %}active{% endif %}">RFQs
-                                (Demand)</a></li>
-                        <li><a href="/admin/reports/enquiries/"
-                                class="submenu-link {% if request.path == '/admin/reports/enquiries/' %}active{% endif %}">Enquiries
-                                &amp; Leads</a></li>
-                        <li><a href="/admin/reports/auctions/"
-                                class="submenu-link {% if request.path == '/admin/reports/auctions/' %}active{% endif %}">Auctions
-                                Report</a></li>
+                        <li><a href="/admin/reports/?tab=products"
+                                class="submenu-link {% if request.path == '/admin/reports/' and request.GET.tab == 'products' or request.path == '/admin/reports/' and not request.GET.tab %}active{% endif %}">1. Products &amp; Lots</a></li>
+                        <li><a href="/admin/reports/?tab=categories"
+                                class="submenu-link {% if request.path == '/admin/reports/' and request.GET.tab == 'categories' or request.path == '/admin/reports/' and request.GET.tab == 'category' %}active{% endif %}">2. Categories</a></li>
+                        <li><a href="/admin/reports/?tab=users"
+                                class="submenu-link {% if request.path == '/admin/reports/' and request.GET.tab == 'users' %}active{% endif %}">3. Users &amp; Companies</a></li>
+                        <li><a href="/admin/reports/?tab=geography"
+                                class="submenu-link {% if request.path == '/admin/reports/' and request.GET.tab == 'geography' %}active{% endif %}">4. Geography &amp; Regions</a></li>
                     </ul>
                 </div>
             </li>

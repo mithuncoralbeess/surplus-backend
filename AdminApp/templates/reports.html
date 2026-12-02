@@ -371,6 +371,58 @@
 [data-bs-theme="dark"] .dash-table thead th {
     background: #0f172a;
 }
+.dash-table thead th.dash-th-sortable {
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+.dash-table thead th.dash-th-sortable:hover {
+    color: var(--dash-text-dark);
+    background-color: #f1f5f9;
+}
+[data-bs-theme="dark"] .dash-table thead th.dash-th-sortable:hover {
+    color: #f8fafc;
+    background-color: #1e293b;
+}
+.dash-table thead th.dash-th-sortable[data-sort-dir="asc"],
+.dash-table thead th.dash-th-sortable[data-sort-dir="desc"] {
+    color: var(--dash-primary);
+}
+.dash-th-sort-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    vertical-align: middle;
+}
+.dash-sort-arrows {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    gap: 1px;
+    flex-shrink: 0;
+}
+.dash-sort-arrows i {
+    font-size: 0.62rem;
+    line-height: 0.72;
+    color: #94a3b8;
+    opacity: 0.55;
+    transition: color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
+}
+.dash-th-sortable:hover .dash-sort-arrows i {
+    opacity: 0.85;
+}
+.dash-th-sortable[data-sort-dir="asc"] .dash-sort-up,
+.dash-th-sortable[data-sort-dir="desc"] .dash-sort-down {
+    color: var(--dash-primary);
+    opacity: 1;
+    transform: scale(1.12);
+}
+.dash-th-sortable[data-sort-dir="asc"] .dash-sort-down,
+.dash-th-sortable[data-sort-dir="desc"] .dash-sort-up {
+    opacity: 0.2;
+}
 .dash-table tbody td {
     padding: 0.88rem 1rem;
     font-size: 0.84rem;
@@ -512,9 +564,6 @@
 
 <div class="report-container pt-3">
 
-    <!-- Top Sub-Navigation Tabs -->
-    {% include "partials/reports_nav.html" %}
-
     <!-- Page Breadcrumb -->
     <div class="dash-breadcrumb-pill">
         <a href="/admin/dashboard/"><i class="bi bi-house me-1"></i>Dashboard</a>
@@ -566,7 +615,7 @@
             </button>
             <button type="button" class="dash-pillar-btn {% if active_tab == 'categories' %}active{% endif %}" onclick="switchDomain('categories', this)">
                 <i class="bi bi-trophy"></i>
-                <span>2. Category Rankings</span>
+                <span>2. Categories</span>
             </button>
             <button type="button" class="dash-pillar-btn {% if active_tab == 'users' %}active{% endif %}" onclick="switchDomain('users', this)">
                 <i class="bi bi-people"></i>
@@ -1980,5 +2029,147 @@
             }
         }
     }
+
+    // Universal client-side sorting with Up & Down arrows on every table heading
+    (function initReportTableSorting() {
+        function parseCellSortValue(td) {
+            if (!td) return { num: null, text: "" };
+
+            // Handle progress-bar-only columns (e.g., Visual Share / Valuation Share)
+            var rawText = (td.textContent || td.innerText || "").replace(/\s+/g, " ").trim();
+            var progFill = td.querySelector(".dash-prog-fill");
+            if (progFill && (!rawText || /^\d+\s*:\s*\d+$/.test(rawText))) {
+                var w = parseFloat(progFill.style.width);
+                if (!isNaN(w)) {
+                    return { num: w, text: String(w) };
+                }
+            }
+
+            // Handle "12 B 5 S" buyer/seller combined cell -> sort by total B+S
+            var bsMatch = rawText.match(/^([\d,]+)\s*B\s*([\d,]+)\s*S$/i);
+            if (bsMatch) {
+                var totalBs = parseFloat(bsMatch[1].replace(/,/g, "")) + parseFloat(bsMatch[2].replace(/,/g, ""));
+                return { num: totalBs, text: rawText.toLowerCase() };
+            }
+
+            // Handle pure/unit-suffixed numeric values ($44,000.00, +12, 4 pending, 150 sellers, etc.)
+            var numMatch = rawText.match(/^[+\-$€£₹]?\s*(-?[\d,]+(?:\.\d+)?)\s*(?:%|units|items|rfqs|pending|sellers|buyers|users|closed|lots|skus|views|countries)?$/i);
+            if (numMatch) {
+                var cleanNum = numMatch[1].replace(/,/g, "");
+                var val = parseFloat(cleanNum);
+                if (!isNaN(val)) {
+                    if (rawText.trim().startsWith("-")) val = -Math.abs(val);
+                    return { num: val, text: rawText.toLowerCase() };
+                }
+            }
+
+            return { num: null, text: rawText.toLowerCase() };
+        }
+
+        function isColumnNumeric(rows, colIdx) {
+            for (var i = 0; i < rows.length; i++) {
+                var td = rows[i].children[colIdx];
+                if (!td) continue;
+                var parsed = parseCellSortValue(td);
+                if (parsed.text !== "" && parsed.num === null) {
+                    return false;
+                }
+            }
+            for (var j = 0; j < rows.length; j++) {
+                var td2 = rows[j].children[colIdx];
+                if (td2 && parseCellSortValue(td2).num !== null) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function sortTableByColumn(table, th, colIdx, forcedDir) {
+            var tbody = table.querySelector("tbody");
+            if (!tbody) return;
+
+            var allRows = Array.prototype.slice.call(tbody.querySelectorAll("tr"));
+            var dataRows = allRows.filter(function(r) {
+                return !r.querySelector("td[colspan]");
+            });
+            if (dataRows.length <= 1) return;
+
+            var currentDir = th.getAttribute("data-sort-dir");
+            var numericCol = isColumnNumeric(dataRows, colIdx);
+            var nextDir = forcedDir || (currentDir === "asc" ? "desc" : (currentDir === "desc" ? "asc" : (numericCol ? "desc" : "asc")));
+
+            // Clear active sort state on sibling headings
+            table.querySelectorAll("thead th").forEach(function(sibling) {
+                if (sibling !== th) {
+                    sibling.removeAttribute("data-sort-dir");
+                }
+            });
+            th.setAttribute("data-sort-dir", nextDir);
+
+            dataRows.sort(function(rowA, rowB) {
+                var valA = parseCellSortValue(rowA.children[colIdx]);
+                var valB = parseCellSortValue(rowB.children[colIdx]);
+                var cmp = 0;
+
+                if (numericCol || (valA.num !== null && valB.num !== null)) {
+                    var nA = valA.num !== null ? valA.num : -Infinity;
+                    var nB = valB.num !== null ? valB.num : -Infinity;
+                    cmp = nA - nB;
+                } else {
+                    cmp = valA.text.localeCompare(valB.text, undefined, { numeric: true, sensitivity: "base" });
+                }
+                return nextDir === "asc" ? cmp : -cmp;
+            });
+
+            var frag = document.createDocumentFragment();
+            dataRows.forEach(function(r) { frag.appendChild(r); });
+            tbody.appendChild(frag);
+        }
+
+        function setupTables() {
+            document.querySelectorAll("table.dash-table").forEach(function(table) {
+                var headerCells = table.querySelectorAll("thead tr th");
+                headerCells.forEach(function(th, colIdx) {
+                    var label = (th.textContent || "").replace(/\s+/g, " ").trim();
+                    if (!label || /^(action|actions)$/i.test(label)) return;
+                    if (th.classList.contains("dash-th-sortable")) return;
+
+                    th.classList.add("dash-th-sortable");
+                    var wrap = document.createElement("span");
+                    wrap.className = "dash-th-sort-wrap";
+
+                    var labelSpan = document.createElement("span");
+                    labelSpan.innerHTML = th.innerHTML;
+
+                    var arrowsSpan = document.createElement("span");
+                    arrowsSpan.className = "dash-sort-arrows";
+                    arrowsSpan.innerHTML =
+                        '<i class="bi bi-caret-up-fill dash-sort-up" title="Sort Ascending (A-Z / Low-High)"></i>' +
+                        '<i class="bi bi-caret-down-fill dash-sort-down" title="Sort Descending (Z-A / High-Low)"></i>';
+
+                    wrap.appendChild(labelSpan);
+                    wrap.appendChild(arrowsSpan);
+                    th.innerHTML = "";
+                    th.appendChild(wrap);
+
+                    th.addEventListener("click", function(e) {
+                        var forced = null;
+                        if (e.target && e.target.classList.contains("dash-sort-up")) {
+                            forced = "asc";
+                        } else if (e.target && e.target.classList.contains("dash-sort-down")) {
+                            forced = "desc";
+                        }
+                        sortTableByColumn(table, th, colIdx, forced);
+                    });
+                });
+            });
+        }
+
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", setupTables);
+        } else {
+            setupTables();
+        }
+    })();
 </script>
 {% endblock %}
