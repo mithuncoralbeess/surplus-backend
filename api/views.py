@@ -2067,6 +2067,7 @@ def submit_rfq_enquiry(request):
     from AdminApp.services import create_admin_notification, create_vendor_notification
     from .serializers import RfqEnquirySerializer
     from django.db import transaction
+    from django.db.models import Q
     from decimal import Decimal, InvalidOperation
 
     if request.method == "GET":
@@ -2080,7 +2081,6 @@ def submit_rfq_enquiry(request):
         email = (request.GET.get("email") or "").strip().lower()
         vendor_param = request.GET.get("vendor_id") or request.GET.get("vendor") or request.GET.get("user_id")
         if email or vendor_param:
-            from django.db.models import Q
             qs = RfqEnquiry.objects.prefetch_related("items", "items__lot", "items__product").all().order_by("-created_at")
             q_filter = Q()
             if email:
@@ -2253,6 +2253,292 @@ def submit_rfq_enquiry(request):
         except Exception:
             raw_items = []
 
+    resolved_items = []
+    calc_units = 0
+    calc_val = Decimal("0.00")
+    has_lot_items = False
+
+    for it in raw_items:
+        if not isinstance(it, dict):
+            continue
+        item_title = str(it.get("title") or it.get("product_name") or it.get("name") or "Quotation Item").strip()
+        item_sku = str(it.get("sku") or it.get("model_no") or "").strip()
+        item_cat = str(it.get("category") or "").strip()
+        raw_type = str(it.get("type") or it.get("item_type") or it.get("itemType") or "").strip().lower()
+
+        lot_id_raw = (
+            it.get("lotId")
+            or it.get("lot_id")
+            or it.get("lotNumber")
+            or it.get("lot_number")
+            or it.get("batch_id")
+            or it.get("batchId")
+        )
+        explicit_prod_id = it.get("productId") or it.get("product_id")
+        generic_id_raw = it.get("id")
+        prod_id_raw = explicit_prod_id or generic_id_raw
+
+        sku_upper = item_sku.upper()
+        prod_raw_upper = str(prod_id_raw or "").strip().upper()
+        lot_raw_upper = str(lot_id_raw or "").strip().upper()
+
+        is_lot_item = (
+            raw_type in ("lot", "lots", "batch")
+            or (lot_id_raw is not None and str(lot_id_raw).strip() != "" and not explicit_prod_id)
+            or sku_upper.startswith("LOT-")
+            or sku_upper.startswith("BAT-")
+            or prod_raw_upper.startswith("LOT-")
+            or prod_raw_upper.startswith("BAT-")
+            or lot_raw_upper.startswith("LOT-")
+            or lot_raw_upper.startswith("BAT-")
+        )
+        item_type = "lot" if is_lot_item else "product"
+
+        try:
+            qty = int(it.get("quantity") or 1)
+        except (ValueError, TypeError):
+            qty = 1
+
+        try:
+            u_price = Decimal(str(it.get("unit_price") or it.get("unitPrice") or it.get("price") or 0))
+        except (InvalidOperation, ValueError, TypeError):
+            u_price = Decimal("0.00")
+
+        t_price = None
+        raw_target = (
+            it.get("target_price")
+            or it.get("targetPrice")
+            or it.get("offer_amount")
+            or it.get("offerAmount")
+            or it.get("lot_offer")
+            or it.get("bid_amount")
+        )
+        if raw_target:
+            try:
+                t_price = Decimal(str(raw_target))
+            except (InvalidOperation, ValueError, TypeError):
+                t_price = None
+
+        notes = str(it.get("notes") or "").strip()
+
+        linked_product = None
+        linked_lot = None
+
+        if item_type == "lot":
+            has_lot_items = True
+            lot_ref = lot_id_raw or prod_id_raw
+            if sku_upper.startswith("LOT-") or sku_upper.startswith("BAT-"):
+                linked_lot = Lot.objects.filter(lot_number__iexact=item_sku).first()
+            if not linked_lot and lot_ref:
+                lot_str = str(lot_ref).strip()
+                if lot_str.isdigit():
+                    linked_lot = Lot.objects.filter(id=int(lot_str)).first()
+                else:
+                    linked_lot = Lot.objects.filter(lot_number__iexact=lot_str).first()
+            if linked_lot:
+                if not item_title or item_title == "Quotation Item":
+                    item_title = linked_lot.title or f"Lot {linked_lot.lot_number}"
+                if not item_sku:
+                    item_sku = linked_lot.lot_number or ""
+                if not item_cat and linked_lot.primary_category:
+                    item_cat = linked_lot.primary_category
+                if (
+                    u_price == Decimal("0.00")
+                    and not linked_lot.open_for_offers
+                    and linked_lot.ask_price_surplus_payout
+                    and linked_lot.ask_price_surplus_payout > Decimal("0.00")
+                    and (linked_lot.currency or "USD").strip().upper() == currency
+                ):
+                    u_price = Decimal(str(linked_lot.ask_price_surplus_payout)).quantize(Decimal("0.01"))
+        else:
+            prod_code_raw = it.get("product_code") or it.get("productCode") or prod_id_raw
+            if sku_upper.startswith("PRO-"):
+                linked_product = (
+                    Product.objects.filter(product_id__iexact=item_sku).first()
+                    or Product.objects.filter(product_code__iexact=item_sku).first()
+                )
+            if not linked_product and prod_id_raw:
+                p_str = str(prod_id_raw).strip()
+                if p_str.isdigit():
+                    linked_product = Product.objects.filter(id=int(p_str)).first()
+                else:
+                    linked_product = (
+                        Product.objects.filter(product_code__iexact=p_str).first()
+                        or Product.objects.filter(product_id__iexact=p_str).first()
+                    )
+            elif not linked_product and prod_code_raw:
+                p_code_str = str(prod_code_raw).strip()
+                linked_product = (
+                    Product.objects.filter(product_code__iexact=p_code_str).first()
+                    or Product.objects.filter(product_id__iexact=p_code_str).first()
+                )
+            if linked_product and (not item_title or item_title == "Quotation Item"):
+                item_title = linked_product.product_name or getattr(linked_product, "name", "") or f"Product {linked_product.product_id}"
+            if linked_product and not item_sku:
+                item_sku = linked_product.product_code or linked_product.product_id or ""
+
+        if item_type == "lot" and linked_lot and linked_lot.total_units_quantity:
+            calc_units += (int(linked_lot.total_units_quantity) * qty)
+        else:
+            calc_units += qty
+        calc_val += (u_price * qty)
+
+        resolved_items.append({
+            "item_type": item_type,
+            "title": item_title,
+            "sku": item_sku,
+            "category": item_cat,
+            "quantity": qty,
+            "unit_price": u_price,
+            "target_price": t_price,
+            "notes": notes,
+            "linked_product": linked_product,
+            "linked_lot": linked_lot,
+            "raw_id": str(generic_id_raw or prod_id_raw or lot_id_raw or "").strip(),
+            "raw_product_id": str(explicit_prod_id or "").strip(),
+            "raw_lot_id": str(lot_id_raw or "").strip(),
+        })
+
+    if not resolved_items:
+        return Response(
+            {
+                "success": False,
+                "message": "Please select at least one product or wholesale lot to submit an RFQ.",
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    # Prevent duplicate submission of the same product/lot if an earlier RFQ by this buyer is still PENDING.
+    # If the prior RFQ was approved/quoted/accepted/declined/closed, resubmission is allowed.
+    buyer_q = Q(rfq__email__iexact=email)
+    if buyer_vendor:
+        buyer_q |= Q(rfq__buyer=buyer_vendor)
+        if getattr(buyer_vendor, "email", None):
+            buyer_q |= Q(rfq__email__iexact=buyer_vendor.email.strip().lower())
+
+    pending_existing_items = list(
+        RfqEnquiryItem.objects.select_related("rfq", "product", "lot")
+        .filter(buyer_q, rfq__status__iexact="PENDING")
+        .order_by("-rfq__created_at")
+    )
+
+    duplicates = []
+    seen_dup_keys = set()
+    for r_item in resolved_items:
+        r_type = r_item["item_type"]
+        r_prod = r_item["linked_product"]
+        r_lot = r_item["linked_lot"]
+        r_sku = (r_item["sku"] or "").strip().lower()
+        r_title = (r_item["title"] or "").strip().lower()
+        r_raw_tokens = {
+            t.lower()
+            for t in (r_item["raw_id"], r_item["raw_product_id"], r_item["raw_lot_id"], r_sku)
+            if t
+        }
+
+        matched_existing = None
+        for ex in pending_existing_items:
+            ex_is_lot = bool(ex.item_type == "lot" or ex.lot_id)
+            if r_type == "lot":
+                if not ex_is_lot:
+                    continue
+                if r_lot and ex.lot_id and r_lot.id == ex.lot_id:
+                    matched_existing = ex
+                    break
+                ex_lot_tokens = {
+                    str(v).strip().lower()
+                    for v in (
+                        ex.lot_id,
+                        getattr(ex.lot, "lot_number", None) if ex.lot else None,
+                        ex.sku,
+                    )
+                    if v is not None and str(v).strip()
+                }
+                if r_raw_tokens and ex_lot_tokens and (r_raw_tokens & ex_lot_tokens):
+                    matched_existing = ex
+                    break
+                if r_lot and getattr(r_lot, "lot_number", None) and r_lot.lot_number.strip().lower() in ex_lot_tokens:
+                    matched_existing = ex
+                    break
+                if not r_lot and not r_sku and r_title and ex.title and r_title == ex.title.strip().lower():
+                    matched_existing = ex
+                    break
+            else:
+                if ex_is_lot:
+                    continue
+                if r_prod and ex.product_id and r_prod.id == ex.product_id:
+                    matched_existing = ex
+                    break
+                ex_prod_tokens = {
+                    str(v).strip().lower()
+                    for v in (
+                        ex.product_id,
+                        getattr(ex.product, "product_id", None) if ex.product else None,
+                        getattr(ex.product, "product_code", None) if ex.product else None,
+                        ex.sku,
+                    )
+                    if v is not None and str(v).strip()
+                }
+                if r_raw_tokens and ex_prod_tokens and (r_raw_tokens & ex_prod_tokens):
+                    matched_existing = ex
+                    break
+                if r_prod:
+                    r_prod_tokens = {
+                        str(v).strip().lower()
+                        for v in (
+                            r_prod.id,
+                            getattr(r_prod, "product_id", None),
+                            getattr(r_prod, "product_code", None),
+                        )
+                        if v is not None and str(v).strip()
+                    }
+                    if r_prod_tokens & ex_prod_tokens:
+                        matched_existing = ex
+                        break
+                if not r_prod and not r_sku and r_title and ex.title and r_title == ex.title.strip().lower():
+                    matched_existing = ex
+                    break
+
+        if matched_existing:
+            dup_key = (r_type, r_lot.id if r_lot else (r_prod.id if r_prod else (r_sku or r_title)))
+            if dup_key not in seen_dup_keys:
+                seen_dup_keys.add(dup_key)
+                duplicates.append({
+                    "type": r_type,
+                    "title": r_item["title"],
+                    "sku": r_item["sku"],
+                    "product_id": r_prod.id if r_prod else (r_item["raw_product_id"] or None),
+                    "lot_id": r_lot.id if r_lot else (r_item["raw_lot_id"] or None),
+                    "submitted_id": r_item["raw_id"] or None,
+                    "reference": matched_existing.rfq.reference,
+                    "status": matched_existing.rfq.status,
+                })
+
+    if duplicates:
+        if len(duplicates) == 1:
+            d = duplicates[0]
+            item_label = "wholesale lot" if d["type"] == "lot" else "product"
+            alert_msg = (
+                f'RFQ for {item_label} "{d["title"]}" is already submitted (Ref: {d["reference"]}) '
+                f'and currently Pending Review. You cannot submit it again until the existing RFQ is approved or declined.'
+            )
+        else:
+            dup_names = ", ".join(f'"{d["title"]}" ({d["reference"]})' for d in duplicates)
+            alert_msg = (
+                f"RFQs are already submitted and currently Pending Review for: {dup_names}. "
+                f"You cannot submit them again until the existing RFQs are approved or declined."
+            )
+        return Response(
+            {
+                "success": False,
+                "code": "DUPLICATE_PENDING_RFQ",
+                "message": alert_msg,
+                "duplicates": duplicates,
+            },
+            status=status.HTTP_409_CONFLICT,
+        )
+
+    item_count = len(resolved_items)
     with transaction.atomic():
         rfq = RfqEnquiry.objects.create(
             reference=ref,
@@ -2273,150 +2559,20 @@ def submit_rfq_enquiry(request):
             status="PENDING",
         )
 
-        item_count = 0
-        calc_units = 0
-        calc_val = Decimal("0.00")
-        has_lot_items = False
-
-        for it in raw_items:
-            if not isinstance(it, dict):
-                continue
-            item_title = str(it.get("title") or it.get("product_name") or it.get("name") or "Quotation Item").strip()
-            item_sku = str(it.get("sku") or it.get("model_no") or "").strip()
-            item_cat = str(it.get("category") or "").strip()
-            raw_type = str(it.get("type") or it.get("item_type") or it.get("itemType") or "").strip().lower()
-
-            lot_id_raw = (
-                it.get("lotId")
-                or it.get("lot_id")
-                or it.get("lotNumber")
-                or it.get("lot_number")
-                or it.get("batch_id")
-                or it.get("batchId")
-            )
-            explicit_prod_id = it.get("productId") or it.get("product_id")
-            generic_id_raw = it.get("id")
-            prod_id_raw = explicit_prod_id or generic_id_raw
-
-            sku_upper = item_sku.upper()
-            prod_raw_upper = str(prod_id_raw or "").strip().upper()
-            lot_raw_upper = str(lot_id_raw or "").strip().upper()
-
-            is_lot_item = (
-                raw_type in ("lot", "lots", "batch")
-                or (lot_id_raw is not None and str(lot_id_raw).strip() != "" and not explicit_prod_id)
-                or sku_upper.startswith("LOT-")
-                or sku_upper.startswith("BAT-")
-                or prod_raw_upper.startswith("LOT-")
-                or prod_raw_upper.startswith("BAT-")
-                or lot_raw_upper.startswith("LOT-")
-                or lot_raw_upper.startswith("BAT-")
-            )
-            item_type = "lot" if is_lot_item else "product"
-
-            try:
-                qty = int(it.get("quantity") or 1)
-            except (ValueError, TypeError):
-                qty = 1
-
-            try:
-                u_price = Decimal(str(it.get("unit_price") or it.get("unitPrice") or it.get("price") or 0))
-            except (InvalidOperation, ValueError, TypeError):
-                u_price = Decimal("0.00")
-
-            t_price = None
-            raw_target = (
-                it.get("target_price")
-                or it.get("targetPrice")
-                or it.get("offer_amount")
-                or it.get("offerAmount")
-                or it.get("lot_offer")
-                or it.get("bid_amount")
-            )
-            if raw_target:
-                try:
-                    t_price = Decimal(str(raw_target))
-                except (InvalidOperation, ValueError, TypeError):
-                    t_price = None
-
-            notes = str(it.get("notes") or "").strip()
-
-            linked_product = None
-            linked_lot = None
-
-            if item_type == "lot":
-                has_lot_items = True
-                lot_ref = lot_id_raw or prod_id_raw
-                if sku_upper.startswith("LOT-") or sku_upper.startswith("BAT-"):
-                    linked_lot = Lot.objects.filter(lot_number__iexact=item_sku).first()
-                if not linked_lot and lot_ref:
-                    lot_str = str(lot_ref).strip()
-                    if lot_str.isdigit():
-                        linked_lot = Lot.objects.filter(id=int(lot_str)).first()
-                    else:
-                        linked_lot = Lot.objects.filter(lot_number__iexact=lot_str).first()
-                if linked_lot:
-                    if not item_title or item_title == "Quotation Item":
-                        item_title = linked_lot.title or f"Lot {linked_lot.lot_number}"
-                    if not item_sku:
-                        item_sku = linked_lot.lot_number or ""
-                    if not item_cat and linked_lot.primary_category:
-                        item_cat = linked_lot.primary_category
-                    if (
-                        u_price == Decimal("0.00")
-                        and not linked_lot.open_for_offers
-                        and linked_lot.ask_price_surplus_payout
-                        and linked_lot.ask_price_surplus_payout > Decimal("0.00")
-                        and (linked_lot.currency or "USD").strip().upper() == currency
-                    ):
-                        u_price = Decimal(str(linked_lot.ask_price_surplus_payout)).quantize(Decimal("0.01"))
-            else:
-                prod_code_raw = it.get("product_code") or it.get("productCode") or prod_id_raw
-                if sku_upper.startswith("PRO-"):
-                    linked_product = (
-                        Product.objects.filter(product_id__iexact=item_sku).first()
-                        or Product.objects.filter(product_code__iexact=item_sku).first()
-                    )
-                if not linked_product and prod_id_raw:
-                    p_str = str(prod_id_raw).strip()
-                    if p_str.isdigit():
-                        linked_product = Product.objects.filter(id=int(p_str)).first()
-                    else:
-                        linked_product = (
-                            Product.objects.filter(product_code__iexact=p_str).first()
-                            or Product.objects.filter(product_id__iexact=p_str).first()
-                        )
-                elif not linked_product and prod_code_raw:
-                    p_code_str = str(prod_code_raw).strip()
-                    linked_product = (
-                        Product.objects.filter(product_code__iexact=p_code_str).first()
-                        or Product.objects.filter(product_id__iexact=p_code_str).first()
-                    )
-                if linked_product and (not item_title or item_title == "Quotation Item"):
-                    item_title = linked_product.product_name or getattr(linked_product, "name", "") or f"Product {linked_product.product_id}"
-                if linked_product and not item_sku:
-                    item_sku = linked_product.product_code or linked_product.product_id or ""
-
+        for r_item in resolved_items:
             RfqEnquiryItem.objects.create(
                 rfq=rfq,
-                product=linked_product,
-                lot=linked_lot,
-                item_type=item_type,
-                title=item_title,
-                sku=item_sku,
-                category=item_cat,
-                quantity=qty,
-                unit_price=u_price,
-                target_price=t_price,
-                notes=notes,
+                product=r_item["linked_product"],
+                lot=r_item["linked_lot"],
+                item_type=r_item["item_type"],
+                title=r_item["title"],
+                sku=r_item["sku"],
+                category=r_item["category"],
+                quantity=r_item["quantity"],
+                unit_price=r_item["unit_price"],
+                target_price=r_item["target_price"],
+                notes=r_item["notes"],
             )
-
-            item_count += 1
-            if item_type == "lot" and linked_lot and linked_lot.total_units_quantity:
-                calc_units += (int(linked_lot.total_units_quantity) * qty)
-            else:
-                calc_units += qty
-            calc_val += (u_price * qty)
 
         if (total_units == 0 or (has_lot_items and total_units <= item_count and calc_units > total_units)) and calc_units > 0:
             rfq.total_units = calc_units
