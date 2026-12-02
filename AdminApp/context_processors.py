@@ -59,7 +59,8 @@ def _get_global_pending_counts():
                         (SELECT COUNT(*) FROM contact_us_enquiries WHERE status IN ('pending', 'PENDING') AND (enquiry_type NOT ILIKE '%Newsletter%' AND message NOT ILIKE '%Newsletter%')),
                         (SELECT COUNT(*) FROM sourcing_enquiries WHERE status IN ('pending', 'PENDING')),
                         (SELECT COUNT(*) FROM regional_enquiries WHERE status IN ('pending', 'PENDING')),
-                        (SELECT COUNT(*) FROM contact_us_enquiries WHERE enquiry_type ILIKE '%Newsletter%' OR message ILIKE '%Newsletter%')
+                        (SELECT COUNT(*) FROM contact_us_enquiries WHERE enquiry_type ILIKE '%Newsletter%' OR message ILIKE '%Newsletter%'),
+                        (SELECT COUNT(*) FROM assistance_enquiries WHERE status IN ('pending', 'PENDING'))
                 """)
                 row = cur.fetchone()
                 counts = {
@@ -70,6 +71,7 @@ def _get_global_pending_counts():
                     "pending_sourcing_count": row[4] or 0,
                     "pending_regional_count": row[5] or 0,
                     "pending_newsletter_count": row[6] or 0,
+                    "pending_assistance_count": row[7] or 0,
                 }
         except Exception:
             counts = {
@@ -80,6 +82,7 @@ def _get_global_pending_counts():
                 "pending_sourcing_count": 0,
                 "pending_regional_count": 0,
                 "pending_newsletter_count": 0,
+                "pending_assistance_count": 0,
             }
         cache.set(key, counts, timeout=300)
     return counts

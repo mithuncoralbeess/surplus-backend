@@ -1522,6 +1522,134 @@ def submit_sourcing_enquiry(request):
 
 @api_view(["POST"])
 @permission_classes([AllowAny])
+def submit_assistance_enquiry(request):
+    """
+    Public API endpoint for /assistance page forms:
+    - request-product: product_name, quantity, email, location, description/comment, attachments
+    - report-issue: full_name, email, phone, description, attachments
+    - suggest-feature: full_name, email, phone, description, attachments
+    Endpoint: POST /api/enquiries/assistance/
+    """
+    import os
+    import random
+    import uuid
+    from django.core.cache import cache
+    from django.core.files.storage import default_storage
+    from AdminApp.models import AssistanceEnquiry
+    from AdminApp.services import create_admin_notification, EmailService
+
+    data = request.data or {}
+    req_type = str(
+        data.get("request_type")
+        or data.get("requestType")
+        or data.get("tab")
+        or "request-product"
+    ).strip().lower()
+
+    if req_type not in ("request-product", "report-issue", "suggest-feature"):
+        return Response(
+            {"success": False, "message": "Invalid assistance request type."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    email = str(data.get("email") or "").strip()
+    if not email or "@" not in email:
+        return Response(
+            {"success": False, "message": "Please provide a valid email address."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    full_name = str(data.get("full_name") or data.get("fullName") or data.get("name") or "").strip()
+    phone = str(data.get("phone") or data.get("contactNo") or data.get("mobile") or "").strip()
+    product_name = str(data.get("product_name") or data.get("productName") or "").strip()
+    quantity = str(data.get("quantity") or data.get("product_quantity") or data.get("productQuantity") or "").strip()
+    location = str(data.get("location") or data.get("product_location") or data.get("productLocation") or "").strip()
+    description = str(
+        data.get("description")
+        or data.get("comment")
+        or data.get("message")
+        or ""
+    ).strip()
+
+    if req_type == "request-product":
+        if not product_name or not quantity or not location:
+            return Response(
+                {"success": False, "message": "Product name, quantity, email, and location are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+    else:
+        if not full_name or not phone or not description:
+            return Response(
+                {"success": False, "message": "Full name, email, phone, and description are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    prefix_map = {
+        "request-product": "PRQ",
+        "report-issue": "ISS",
+        "suggest-feature": "FTR",
+    }
+    prefix = prefix_map[req_type]
+    ticket_number = f"{prefix}-{random.randint(10000, 99999)}"
+    while AssistanceEnquiry.objects.filter(ticket_number=ticket_number).exists():
+        ticket_number = f"{prefix}-{random.randint(10000, 99999)}"
+
+    uploaded_files = []
+    for f_key in ("attachments", "files", "file"):
+        uploaded_files.extend(request.FILES.getlist(f_key))
+
+    saved_attachments = []
+    for f_obj in uploaded_files:
+        if getattr(f_obj, "size", 0) > 10 * 1024 * 1024:
+            continue
+        safe_name = os.path.basename(getattr(f_obj, "name", "attachment") or "attachment").replace(" ", "_")
+        storage_path = default_storage.save(f"assistance/attachments/{uuid.uuid4().hex[:8]}_{safe_name}", f_obj)
+        saved_attachments.append({
+            "name": getattr(f_obj, "name", safe_name),
+            "url": default_storage.url(storage_path),
+            "size": getattr(f_obj, "size", 0),
+        })
+
+    enq = AssistanceEnquiry.objects.create(
+        request_type=req_type,
+        ticket_number=ticket_number,
+        full_name=full_name[:255],
+        email=email,
+        phone=phone[:50],
+        product_name=product_name[:255],
+        quantity=quantity[:100],
+        location=location[:255],
+        description=description,
+        attachments=saved_attachments,
+        status="PENDING",
+    )
+
+    cache.delete("ctx_pending_counts_v7")
+
+    try:
+        type_label = enq.get_request_type_display()
+        summary_subject = product_name if req_type == "request-product" else (full_name or email)
+        create_admin_notification(
+            title=f"New Assistance Request #{ticket_number} ({type_label})",
+            message=f"{email} submitted '{summary_subject}' via the Assistance Desk.",
+            notification_type="ENQUIRY",
+            action_url="/admin/enquiries/assistance/",
+        )
+        EmailService.send_assistance_enquiry_emails(enq)
+    except Exception as e:
+        logger.error(f"[submit_assistance_enquiry] Notification error: {e}")
+
+    return Response({
+        "success": True,
+        "ticket_id": enq.ticket_number,
+        "enquiry_id": enq.id,
+        "attachments": saved_attachments,
+        "message": "Assistance request submitted successfully.",
+    }, status=status.HTTP_201_CREATED)
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
 def submit_contact_us_enquiry(request):
     """
     Public API endpoint to submit a Contact Us / General Enquiry from the frontend.

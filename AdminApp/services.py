@@ -1669,6 +1669,68 @@ class EmailService:
         return results
 
     @classmethod
+    def send_assistance_enquiry_emails(cls, enquiry) -> dict:
+        """
+        Sends admin alert email and requester confirmation email for an AssistanceEnquiry.
+        """
+        ticket_number = getattr(enquiry, "ticket_number", "") or "AST-PENDING"
+        request_type = getattr(enquiry, "request_type", "") or ""
+        type_label = enquiry.get_request_type_display() if hasattr(enquiry, "get_request_type_display") else request_type
+        full_name = getattr(enquiry, "full_name", "") or "Valued User"
+        email = getattr(enquiry, "email", "") or ""
+        phone = getattr(enquiry, "phone", "") or ""
+        product_name = getattr(enquiry, "product_name", "") or ""
+        quantity = getattr(enquiry, "quantity", "") or ""
+        location = getattr(enquiry, "location", "") or ""
+        description = getattr(enquiry, "description", "") or ""
+        attachments = getattr(enquiry, "attachments", []) or []
+
+        backend_base = cls.get_backend_url()
+        admin_url = f"{backend_base}/admin/enquiries/assistance/"
+        admin_emails = cls.get_admin_notification_emails()
+
+        details_rows = ""
+        if request_type == "request-product":
+            details_rows = (
+                f"<p><strong>Product Name:</strong> {product_name}</p>"
+                f"<p><strong>Quantity:</strong> {quantity}</p>"
+                f"<p><strong>Location:</strong> {location}</p>"
+            )
+        else:
+            details_rows = (
+                f"<p><strong>Full Name:</strong> {full_name}</p>"
+                f"<p><strong>Phone:</strong> {phone or 'N/A'}</p>"
+            )
+
+        att_note = f"<p><strong>Attachments:</strong> {len(attachments)} file(s) uploaded</p>" if attachments else ""
+        admin_html = (
+            f"<h2>New Assistance Desk Submission</h2>"
+            f"<p><strong>Ticket:</strong> #{ticket_number}</p>"
+            f"<p><strong>Type:</strong> {type_label}</p>"
+            f"<p><strong>Email:</strong> {email}</p>"
+            f"{details_rows}"
+            f"<p><strong>Details / Comment:</strong><br>{description or 'None provided'}</p>"
+            f"{att_note}"
+            f"<p><a href='{admin_url}'>Open Assistance Desk in Admin</a></p>"
+        )
+
+        results = {"admin_email": False, "user_email": False}
+        admin_subject = f"New Assistance Request #{ticket_number} [{type_label}]"
+        results["admin_email"] = cls.send_email(admin_emails, admin_subject, admin_html, "AssistanceAdminAlert")
+
+        if email:
+            user_html = (
+                f"<h2>Your Assistance Request Has Been Received</h2>"
+                f"<p>Hello {full_name if request_type != 'request-product' and full_name != 'Valued User' else email},</p>"
+                f"<p>Thank you for contacting the Surplus Market Assistance Desk. Your request (<strong>#{ticket_number}</strong> &bull; {type_label}) has been logged and assigned to our operations team.</p>"
+                f"<p>We typically respond within 2 business hours (Sun – Thu, 8:00 AM – 6:00 PM AST).</p>"
+            )
+            user_subject = f"Assistance Request Received #{ticket_number} - Surplus Market"
+            results["user_email"] = cls.send_email(email, user_subject, user_html, "AssistanceUserConfirm")
+
+        return results
+
+    @classmethod
     def send_contact_form_email(cls, user_data: dict, form_type="query") -> bool:
         """Dispatches contact/partnership queries to admins."""
         if str(form_type).lower() in ("partnership", "partnership_enquiry"):

@@ -65,6 +65,9 @@ from .views import (
     sourcing_enquiries_view,
     sourcing_enquiry_update_status_api,
     sourcing_enquiry_delete_api,
+    assistance_enquiries_view,
+    assistance_enquiry_update_status_api,
+    assistance_enquiry_delete_api,
     regional_enquiries_view,
     regional_enquiry_update_status_api,
     regional_enquiry_delete_api,
@@ -241,6 +244,11 @@ urlpatterns = [
     path("sourse-enquiry/", sourcing_enquiries_view, name="sourse_enquiry_root_alias2"),
     path("api/enquiries/sourcing/<int:enquiry_id>/status/", sourcing_enquiry_update_status_api, name="sourcing_enquiry_update_status_api"),
     path("api/enquiries/sourcing/<int:enquiry_id>/delete/", sourcing_enquiry_delete_api, name="sourcing_enquiry_delete_api"),
+
+    # Assistance Desk Enquiries (/assistance: Request a Product, Report an Issue, Suggest a Feature)
+    path("enquiries/assistance/", assistance_enquiries_view, name="assistance_enquiries"),
+    path("api/enquiries/assistance/<int:enquiry_id>/status/", assistance_enquiry_update_status_api, name="assistance_enquiry_update_status_api"),
+    path("api/enquiries/assistance/<int:enquiry_id>/delete/", assistance_enquiry_delete_api, name="assistance_enquiry_delete_api"),
 
     # Regional Enquiries (Dedicated B2B Quote Requests for Saudi Arabia, UAE, Qatar, India, etc.)
     path("enquiries/regional/", regional_enquiries_view, name="regional_enquiries"),

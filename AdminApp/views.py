@@ -42,6 +42,7 @@ from .models import (
     ContactUsEnquiry,
     SourcingEnquiry,
     RegionalEnquiry,
+    AssistanceEnquiry,
     MainCategory,
     SubCategory,
     Lot,
@@ -5316,6 +5317,122 @@ def sourcing_enquiry_delete_api(request, enquiry_id):
         return JsonResponse({"success": False, "message": "Unauthorized"}, status=401)
 
     deleted, _ = SourcingEnquiry.objects.filter(id=enquiry_id).delete()
+    if deleted:
+        cache.delete("ctx_pending_counts_v7")
+        return JsonResponse({"success": True, "message": "Enquiry deleted successfully"})
+    return JsonResponse({"success": False, "message": "Enquiry not found"}, status=404)
+
+
+def assistance_enquiries_view(request):
+    """
+    Admin view for /assistance submissions (Request a Product, Report an Issue, Suggest a Feature).
+    Route: /admin/enquiries/assistance/
+    """
+    admin_user = _get_authenticated_admin(request)
+    if not admin_user:
+        return redirect("admin_login_page")
+
+    search_query = request.GET.get("q", "").strip() or request.GET.get("search", "").strip()
+    status_filter = request.GET.get("status", "ALL").strip().upper()
+    type_filter = request.GET.get("type", "ALL").strip().lower()
+    date_filter = request.GET.get("date_filter", "all").strip().lower()
+
+    qs = AssistanceEnquiry.objects.all().order_by("-created_at")
+
+    now = timezone.now()
+    if date_filter == "today":
+        qs = qs.filter(created_at__gte=now.replace(hour=0, minute=0, second=0, microsecond=0))
+    elif date_filter == "week":
+        qs = qs.filter(created_at__gte=now - timedelta(days=7))
+    elif date_filter == "month":
+        qs = qs.filter(created_at__gte=now - timedelta(days=30))
+
+    if search_query:
+        qs = qs.filter(
+            Q(ticket_number__icontains=search_query) |
+            Q(full_name__icontains=search_query) |
+            Q(email__icontains=search_query) |
+            Q(phone__icontains=search_query) |
+            Q(product_name__icontains=search_query) |
+            Q(location__icontains=search_query) |
+            Q(description__icontains=search_query)
+        )
+
+    counts = {
+        "ALL": qs.count(),
+        "PENDING": qs.filter(status="PENDING").count(),
+        "IN_PROGRESS": qs.filter(status="IN_PROGRESS").count(),
+        "CONTACTED": qs.filter(status="CONTACTED").count(),
+        "RESOLVED": qs.filter(status="RESOLVED").count(),
+        "CLOSED": qs.filter(status="CLOSED").count(),
+        "REQUEST_PRODUCT": qs.filter(request_type="request-product").count(),
+        "REPORT_ISSUE": qs.filter(request_type="report-issue").count(),
+        "SUGGEST_FEATURE": qs.filter(request_type="suggest-feature").count(),
+    }
+
+    if type_filter and type_filter != "all":
+        qs = qs.filter(request_type=type_filter)
+
+    if status_filter and status_filter != "ALL":
+        qs = qs.filter(status=status_filter)
+
+    paginator = Paginator(qs, 20)
+    page_number = request.GET.get("page", 1)
+    page_obj = paginator.get_page(page_number)
+
+    context = {
+        "admin": admin_user,
+        "enquiries": page_obj,
+        "page_obj": page_obj,
+        "counts": counts,
+        "status_filter": status_filter,
+        "type_filter": type_filter,
+        "search_query": search_query,
+        "date_filter": date_filter,
+        "page_title": "Assistance Enquiries",
+        "page_subtitle": "Product sourcing requests, reported issues, and feature suggestions from /assistance",
+    }
+    return render(request, "assistance_enquiries.html", context)
+
+
+@require_http_methods(["POST"])
+def assistance_enquiry_update_status_api(request, enquiry_id):
+    """AJAX endpoint to update status and optional admin notes of an AssistanceEnquiry."""
+    admin_user = _get_authenticated_admin(request)
+    if not admin_user:
+        return JsonResponse({"success": False, "message": "Unauthorized"}, status=401)
+
+    data = {}
+    if request.body:
+        try:
+            data = json.loads(request.body)
+        except Exception:
+            pass
+    new_status = (data.get("status") or request.POST.get("status", "")).strip().upper()
+    admin_notes = data.get("admin_notes")
+    valid_statuses = {"PENDING", "IN_PROGRESS", "CONTACTED", "RESOLVED", "CLOSED"}
+    if new_status not in valid_statuses:
+        return JsonResponse({"success": False, "message": "Invalid status value"}, status=400)
+
+    update_fields = {"status": new_status, "updated_at": timezone.now()}
+    if admin_notes is not None:
+        update_fields["admin_notes"] = str(admin_notes)
+
+    updated = AssistanceEnquiry.objects.filter(id=enquiry_id).update(**update_fields)
+    if updated:
+        cache.delete("ctx_pending_counts_v7")
+        return JsonResponse({"success": True, "message": f"Status updated to {new_status}"})
+    return JsonResponse({"success": False, "message": "Enquiry not found"}, status=404)
+
+
+@require_http_methods(["POST"])
+def assistance_enquiry_delete_api(request, enquiry_id):
+    """AJAX endpoint to delete an AssistanceEnquiry."""
+    admin_user = _get_authenticated_admin(request)
+    if not admin_user:
+        return JsonResponse({"success": False, "message": "Unauthorized"}, status=401)
+
+    deleted, _ = AssistanceEnquiry.objects.filter(id=enquiry_id).delete()
     if deleted:
         cache.delete("ctx_pending_counts_v7")
         return JsonResponse({"success": True, "message": "Enquiry deleted successfully"})

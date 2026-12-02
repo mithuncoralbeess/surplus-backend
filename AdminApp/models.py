@@ -2275,6 +2275,52 @@ class RegionalEnquiry(models.Model):
         return f"REG #{self.id} [{self.country}] - {self.item_name} ({self.business_email})"
 
 
+class AssistanceEnquiry(models.Model):
+    """
+    Submissions from /assistance page:
+    - request-product: Request a Product
+    - report-issue: Report an Issue
+    - suggest-feature: Suggest a Feature
+    """
+    REQUEST_TYPE_CHOICES = (
+        ("request-product", "Request a Product"),
+        ("report-issue", "Report an Issue"),
+        ("suggest-feature", "Suggest a Feature"),
+    )
+    STATUS_CHOICES = (
+        ("PENDING", "Pending Review"),
+        ("IN_PROGRESS", "In Progress"),
+        ("CONTACTED", "Contacted"),
+        ("RESOLVED", "Resolved"),
+        ("CLOSED", "Closed"),
+    )
+
+    request_type = models.CharField(max_length=40, choices=REQUEST_TYPE_CHOICES, db_index=True)
+    ticket_number = models.CharField(max_length=30, unique=True, db_index=True)
+    full_name = models.CharField(max_length=255, blank=True, default="")
+    email = models.EmailField(db_index=True)
+    phone = models.CharField(max_length=50, blank=True, default="")
+    product_name = models.CharField(max_length=255, blank=True, default="")
+    quantity = models.CharField(max_length=100, blank=True, default="")
+    location = models.CharField(max_length=255, blank=True, default="")
+    description = models.TextField(blank=True, default="")
+    attachments = models.JSONField(default=list, blank=True)
+    status = models.CharField(max_length=30, choices=STATUS_CHOICES, default="PENDING", db_index=True)
+    admin_notes = models.TextField(blank=True, default="")
+
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Assistance Enquiry"
+        verbose_name_plural = "Assistance Enquiries"
+        db_table = "assistance_enquiries"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.ticket_number} ({self.get_request_type_display()}) - {self.email}"
+
+
 class BlogPost(models.Model):
     STATUS_CHOICES = (
         ("published", "Published"),
