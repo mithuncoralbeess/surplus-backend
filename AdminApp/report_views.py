@@ -576,6 +576,7 @@ def _build_lots_report(request, for_export=False):
 
 def _build_users_report(request, for_export=False):
     from .models import VendorDetails
+    from .report_analytics import VALID_COMPANY_Q, is_valid_company
 
     q = request.GET.get("q", "").strip()
     utype_f = request.GET.get("user_type", "").strip()
@@ -621,9 +622,9 @@ def _build_users_report(request, for_export=False):
     elif status_f == "inactive":
         qs = qs.filter(status=False)
     if has_comp_f == "yes":
-        qs = qs.exclude(company_name="").exclude(company_name__isnull=True)
+        qs = qs.filter(VALID_COMPANY_Q)
     elif has_comp_f == "no":
-        qs = qs.filter(Q(company_name="") | Q(company_name__isnull=True))
+        qs = qs.exclude(VALID_COMPANY_Q)
 
     start_dt = _parse_period_start(period_f)
     if start_dt:
@@ -647,7 +648,7 @@ def _build_users_report(request, for_export=False):
         buyers=Count("id", filter=Q(user_type__iexact="BUYER")),
         sellers=Count("id", filter=Q(user_type__iexact="SELLER")),
         both=Count("id", filter=Q(user_type__iexact="BOTH")),
-        companies=Count("id", filter=~Q(company_name="") & ~Q(company_name__isnull=True)),
+        companies=Count("id", filter=VALID_COMPANY_Q),
     )
     kpis = [
         _kpi_card("TOTAL USERS", f"{stats['total'] or 0:,}"),
@@ -697,6 +698,7 @@ def _build_users_report(request, for_export=False):
     def _serialize_row(u):
         cats = u.category_interested if isinstance(u.category_interested, list) else []
         cats_str = ", ".join(str(c) for c in cats[:3]) + (f" +{len(cats)-3}" if len(cats) > 3 else "")
+        comp_display = u.company_name.strip() if is_valid_company(u.account_entity_type, u.company_name) else "—"
         return {
             "id": u.id,
             "drill_kind": "",
@@ -708,7 +710,7 @@ def _build_users_report(request, for_export=False):
                 "mobile_number": u.mobile_number or "—",
                 "user_type": u.user_type,
                 "account_entity_type": (u.account_entity_type or "").title(),
-                "company_name": u.company_name or "—",
+                "company_name": comp_display,
                 "country": u.country or "—",
                 "category_interested": cats_str or "—",
                 "status": "Active" if u.status else "Inactive",

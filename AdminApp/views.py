@@ -4333,6 +4333,8 @@ def manage_users_view(request):
     active_count = 0
     inactive_count = 0
 
+    from .report_analytics import is_valid_company
+
     for vendor in vendor_queryset:
         registered_count += 1
 
@@ -4354,7 +4356,7 @@ def manage_users_view(request):
 
         name = vendor.full_name or vendor.email or "-"
         email = vendor.email or ""
-        company = vendor.company_name or "-"
+        company = vendor.company_name.strip() if is_valid_company(vendor.account_entity_type, vendor.company_name) else "-"
         phone = vendor.mobile_number or "-"
         country = getattr(vendor, "country", None) or "-"
         business_location = getattr(vendor, "business_location", None) or "-"
@@ -7999,7 +8001,7 @@ def add_buyer_rfq_view(request):
         account_entity_type = (request.POST.get("account_entity_type") or "COMPANY").strip().upper()
         if account_entity_type not in ("COMPANY", "INDIVIDUAL"):
             account_entity_type = "COMPANY"
-        company_name = (request.POST.get("company_name") or "").strip()
+        company_name = "" if account_entity_type == "INDIVIDUAL" else (request.POST.get("company_name") or "").strip()
         business_type = (request.POST.get("business_type") or "").strip()
         tax_registration_number = (request.POST.get("tax_registration_number") or "").strip()
         country = (request.POST.get("country") or "United Arab Emirates").strip()

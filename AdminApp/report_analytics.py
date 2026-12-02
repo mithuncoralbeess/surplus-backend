@@ -379,11 +379,37 @@ def get_category_rankings_analytics() -> Dict[str, Any]:
 # ==============================================================================
 # 3. Users, Companies & Partnerships Intelligence
 # ==============================================================================
+PLACEHOLDER_COMPANY_REGEX = r"^\s*(?:n/?a|n\.a\.|none|null|nil|-+|individual(?:\s+(?:buyer|seller))?|personal|self)?\s*$"
+
+# Strictly classify Companies vs Individuals:
+# - Individuals (account_entity_type='INDIVIDUAL') never count as a company.
+# - Placeholder/empty company names ('', 'N/A', 'NA', '-', 'None', 'Individual', etc.) are not valid companies.
+VALID_COMPANY_Q = (
+    Q(account_entity_type__iexact="COMPANY")
+    & Q(company_name__isnull=False)
+    & ~Q(company_name__iregex=PLACEHOLDER_COMPANY_REGEX)
+)
+
+
+def is_valid_company(account_entity_type: str, company_name: str) -> bool:
+    """Return True only if entity is not INDIVIDUAL and company_name is non-empty and non-placeholder."""
+    if str(account_entity_type or "").strip().upper() == "INDIVIDUAL":
+        return False
+    comp = str(company_name or "").strip().lower()
+    if not comp or comp in (
+        "n/a", "na", "n.a.", "-", "--", "none", "null", "nil",
+        "individual", "individual buyer", "individual seller", "personal", "self",
+    ):
+        return False
+    return True
+
+
 def get_users_comparative_analytics(now=None) -> Dict[str, Any]:
     """
     Computes user registration totals, buyer/seller/both splits, comparative growth
     (week vs month vs quarter), company registrations, partnership requests, and
     buyer/seller category interest rankings.
+    Individuals (account_entity_type='INDIVIDUAL') are never counted as companies.
     """
     if now is None:
         now = timezone.now()
@@ -403,19 +429,19 @@ def get_users_comparative_analytics(now=None) -> Dict[str, Any]:
         reg_month=Count("id", filter=Q(created_at__gte=m_start)),
         reg_quarter=Count("id", filter=Q(created_at__gte=q_start)),
         # Companies vs Individuals
-        total_companies=Count("id", filter=Q(account_entity_type="COMPANY") | ~Q(company_name="")),
-        total_individuals=Count("id", filter=Q(account_entity_type="INDIVIDUAL") & Q(company_name="")),
+        total_companies=Count("id", filter=VALID_COMPANY_Q),
+        total_individuals=Count("id", filter=Q(account_entity_type__iexact="INDIVIDUAL")),
         # Companies Comparative
-        companies_week=Count("id", filter=(Q(account_entity_type="COMPANY") | ~Q(company_name="")) & Q(created_at__gte=w_start)),
-        companies_month=Count("id", filter=(Q(account_entity_type="COMPANY") | ~Q(company_name="")) & Q(created_at__gte=m_start)),
-        companies_quarter=Count("id", filter=(Q(account_entity_type="COMPANY") | ~Q(company_name="")) & Q(created_at__gte=q_start)),
+        companies_week=Count("id", filter=VALID_COMPANY_Q & Q(created_at__gte=w_start)),
+        companies_month=Count("id", filter=VALID_COMPANY_Q & Q(created_at__gte=m_start)),
+        companies_quarter=Count("id", filter=VALID_COMPANY_Q & Q(created_at__gte=q_start)),
         # Companies as Buyer vs Seller
-        company_buyers_week=Count("id", filter=(Q(account_entity_type="COMPANY") | ~Q(company_name="")) & Q(user_type__in=["BUYER", "BOTH"]) & Q(created_at__gte=w_start)),
-        company_buyers_month=Count("id", filter=(Q(account_entity_type="COMPANY") | ~Q(company_name="")) & Q(user_type__in=["BUYER", "BOTH"]) & Q(created_at__gte=m_start)),
-        company_buyers_quarter=Count("id", filter=(Q(account_entity_type="COMPANY") | ~Q(company_name="")) & Q(user_type__in=["BUYER", "BOTH"]) & Q(created_at__gte=q_start)),
-        company_sellers_week=Count("id", filter=(Q(account_entity_type="COMPANY") | ~Q(company_name="")) & Q(user_type__in=["SELLER", "BOTH"]) & Q(created_at__gte=w_start)),
-        company_sellers_month=Count("id", filter=(Q(account_entity_type="COMPANY") | ~Q(company_name="")) & Q(user_type__in=["SELLER", "BOTH"]) & Q(created_at__gte=m_start)),
-        company_sellers_quarter=Count("id", filter=(Q(account_entity_type="COMPANY") | ~Q(company_name="")) & Q(user_type__in=["SELLER", "BOTH"]) & Q(created_at__gte=q_start)),
+        company_buyers_week=Count("id", filter=VALID_COMPANY_Q & Q(user_type__in=["BUYER", "BOTH"]) & Q(created_at__gte=w_start)),
+        company_buyers_month=Count("id", filter=VALID_COMPANY_Q & Q(user_type__in=["BUYER", "BOTH"]) & Q(created_at__gte=m_start)),
+        company_buyers_quarter=Count("id", filter=VALID_COMPANY_Q & Q(user_type__in=["BUYER", "BOTH"]) & Q(created_at__gte=q_start)),
+        company_sellers_week=Count("id", filter=VALID_COMPANY_Q & Q(user_type__in=["SELLER", "BOTH"]) & Q(created_at__gte=w_start)),
+        company_sellers_month=Count("id", filter=VALID_COMPANY_Q & Q(user_type__in=["SELLER", "BOTH"]) & Q(created_at__gte=m_start)),
+        company_sellers_quarter=Count("id", filter=VALID_COMPANY_Q & Q(user_type__in=["SELLER", "BOTH"]) & Q(created_at__gte=q_start)),
     )
 
     # 2. Partnership Requests Comparative
@@ -738,7 +764,7 @@ def get_full_report_and_analysis_bundle(period: str = "30d", force_refresh: bool
     """
     from concurrent.futures import ThreadPoolExecutor
 
-    cache_key = f"report_and_analysis_bundle_v2_{period}"
+    cache_key = f"report_and_analysis_bundle_v3_{period}"
     if not force_refresh:
         cached = cache.get(cache_key)
         if cached is not None:

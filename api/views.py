@@ -974,13 +974,21 @@ def verify_registration_otp(request):
     
     username = email.split("@")[0] + "_" + str(secrets.SystemRandom().randint(1000, 9999))
     
+    raw_comp = str(reg_data.get("company_name") or "").strip()
+    raw_entity = str(reg_data.get("account_entity_type") or ("INDIVIDUAL" if not raw_comp else "COMPANY")).strip().upper()
+    if raw_entity not in ("COMPANY", "INDIVIDUAL"):
+        raw_entity = "COMPANY" if raw_comp else "INDIVIDUAL"
+    if raw_entity == "INDIVIDUAL":
+        raw_comp = ""
+
     vendor = VendorDetails.objects.create(
         username=username,
         full_name=reg_data.get("full_name") or "",
         email=email,
         mobile_number=reg_data.get("mobile_number") or "",
         country=reg_data.get("country") or "United Arab Emirates",
-        company_name=reg_data.get("company_name") or "",
+        account_entity_type=raw_entity,
+        company_name=raw_comp,
         business_location=reg_data.get("business_location") or "",
         category_interested=reg_data.get("category_interested") or "",
         user_type=reg_data.get("user_type") or "BUYER",
@@ -1097,10 +1105,14 @@ def complete_profile(request):
         vendor.country = "United Arab Emirates"
 
     if "account_entity_type" in data:
-        vendor.account_entity_type = data["account_entity_type"]
-        vendor.company_name = str(data.get("company_name") or request.data.get("company_name") or "").strip()
+        ent_val = str(data["account_entity_type"] or "COMPANY").strip().upper()
+        vendor.account_entity_type = ent_val if ent_val in ("COMPANY", "INDIVIDUAL") else "COMPANY"
+        vendor.company_name = "" if vendor.account_entity_type == "INDIVIDUAL" else str(data.get("company_name") or request.data.get("company_name") or "").strip()
     elif "company_name" in data or "company_name" in request.data:
-        vendor.company_name = str(data.get("company_name") or request.data.get("company_name") or "").strip()
+        if str(getattr(vendor, "account_entity_type", "")).upper() == "INDIVIDUAL":
+            vendor.company_name = ""
+        else:
+            vendor.company_name = str(data.get("company_name") or request.data.get("company_name") or "").strip()
         
     loc_val = str(
         data.get("business_location")
