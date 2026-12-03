@@ -568,12 +568,15 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.85rem 1rem;
-    margin-top: -1px;
-    padding: 1rem 1.5rem;
-    background: var(--dash-card);
-    border-top: 1px solid var(--dash-border-subtle);
+    margin-top: 0.5rem;
+    padding: 1.1rem 1.5rem !important;
+    background: #f8fafc;
+    border-top: 1px solid var(--dash-border);
     font-size: 0.8rem;
     color: var(--dash-text-sub);
+}
+[data-bs-theme="dark"] .dash-table-pagination {
+    background: #0f172a;
 }
 .dash-page-btns {
     display: inline-flex;
@@ -2121,7 +2124,7 @@
                 return nextEl;
             }
             var bar = document.createElement('div');
-            bar.className = 'dash-table-pagination';
+            bar.className = 'dash-table-pagination px-4 py-3';
             wrapper.parentNode.insertBefore(bar, wrapper.nextSibling);
             return bar;
         }
