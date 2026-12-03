@@ -560,6 +560,64 @@
     font-weight: 600;
     color: var(--dash-text-sub);
 }
+
+/* Table Pagination Bar (10 rows per page) */
+.dash-table-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 0.9rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--dash-border-subtle);
+    font-size: 0.78rem;
+    color: var(--dash-text-sub);
+}
+.dash-page-btns {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+}
+.dash-page-btn {
+    min-width: 30px;
+    height: 30px;
+    padding: 0 0.55rem;
+    border-radius: 8px;
+    border: 1px solid var(--dash-border);
+    background: var(--dash-card);
+    color: var(--dash-text-body);
+    font-size: 0.76rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    line-height: 1;
+}
+.dash-page-btn:hover:not(:disabled):not(.active) {
+    border-color: var(--dash-primary);
+    color: var(--dash-primary);
+    background: var(--dash-primary-light);
+}
+.dash-page-btn.active {
+    background: var(--dash-primary);
+    border-color: var(--dash-primary);
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(99, 102, 241, 0.28);
+}
+.dash-page-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+.dash-page-ellipsis {
+    padding: 0 0.25rem;
+    color: var(--dash-text-muted);
+    font-weight: 600;
+    user-select: none;
+}
 </style>
 
 <div class="report-container pt-3">
@@ -2013,25 +2071,147 @@
         }
     }
 
-    // Client-side quick filter on tables
+    // Client-side quick filter on tables (integrated with 10-row pagination)
     function filterTable(inputId, tableId) {
         var input = document.getElementById(inputId);
-        var filter = input.value.toLowerCase();
+        var filter = (input ? input.value : '').toLowerCase();
         var table = document.getElementById(tableId);
-        var tr = table.getElementsByTagName('tr');
+        if (!table) return;
 
-        for (var i = 1; i < tr.length; i++) {
-            var rowText = tr[i].textContent || tr[i].innerText;
-            if (rowText.toLowerCase().indexOf(filter) > -1) {
-                tr[i].style.display = "";
-            } else {
-                tr[i].style.display = "none";
-            }
+        var tbody = table.querySelector('tbody');
+        var rows = tbody ? tbody.querySelectorAll('tr') : [];
+        for (var i = 0; i < rows.length; i++) {
+            if (rows[i].querySelector('td[colspan]')) continue;
+            var rowText = rows[i].textContent || rows[i].innerText || '';
+            rows[i].dataset.filterHidden = rowText.toLowerCase().indexOf(filter) > -1 ? '0' : '1';
+        }
+        table.dataset.currentPage = '1';
+        if (typeof window.applyReportTablePagination === 'function') {
+            window.applyReportTablePagination(table);
         }
     }
 
-    // Universal client-side sorting with Up & Down arrows on every table heading
-    (function initReportTableSorting() {
+    // Universal client-side sorting (Up & Down arrows) + 10-row Pagination on every table
+    (function initReportTableSortingAndPagination() {
+        var PAGE_SIZE = 10;
+
+        function buildPageSequence(current, total) {
+            if (total <= 7) {
+                var simple = [];
+                for (var i = 1; i <= total; i++) simple.push(i);
+                return simple;
+            }
+            var seq = [1];
+            var start = Math.max(2, current - 1);
+            var end = Math.min(total - 1, current + 1);
+            if (current <= 3) { start = 2; end = 4; }
+            if (current >= total - 2) { start = total - 3; end = total - 1; }
+            if (start > 2) seq.push('...');
+            for (var p = start; p <= end; p++) seq.push(p);
+            if (end < total - 1) seq.push('...');
+            seq.push(total);
+            return seq;
+        }
+
+        function getOrCreatePaginationBar(table) {
+            var wrapper = table.closest('.table-responsive') || table;
+            var nextEl = wrapper.nextElementSibling;
+            if (nextEl && nextEl.classList.contains('dash-table-pagination')) {
+                return nextEl;
+            }
+            var bar = document.createElement('div');
+            bar.className = 'dash-table-pagination';
+            wrapper.parentNode.insertBefore(bar, wrapper.nextSibling);
+            return bar;
+        }
+
+        function applyReportTablePagination(table) {
+            var tbody = table.querySelector('tbody');
+            if (!tbody) return;
+
+            var allRows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+            var dataRows = allRows.filter(function(r) {
+                return !r.querySelector('td[colspan]');
+            });
+
+            var bar = getOrCreatePaginationBar(table);
+            if (dataRows.length === 0) {
+                bar.style.display = 'none';
+                return;
+            }
+
+            var matchingRows = dataRows.filter(function(r) {
+                return r.dataset.filterHidden !== '1';
+            });
+
+            var total = matchingRows.length;
+            var totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+            var currentPage = parseInt(table.dataset.currentPage || '1', 10);
+            if (isNaN(currentPage) || currentPage < 1) currentPage = 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+            table.dataset.currentPage = String(currentPage);
+
+            dataRows.forEach(function(r) { r.style.display = 'none'; });
+
+            var startIdx = (currentPage - 1) * PAGE_SIZE;
+            var endIdx = Math.min(startIdx + PAGE_SIZE, total);
+            for (var i = startIdx; i < endIdx; i++) {
+                matchingRows[i].style.display = '';
+            }
+
+            bar.style.display = 'flex';
+            bar.innerHTML = '';
+
+            var info = document.createElement('div');
+            info.className = 'dash-page-info';
+            if (total === 0) {
+                info.innerHTML = 'Showing <strong>0</strong> of <strong>' + dataRows.length + '</strong> rows';
+            } else {
+                info.innerHTML = 'Showing <strong>' + (startIdx + 1) + '–' + endIdx + '</strong> of <strong>' + total + '</strong> rows';
+            }
+            bar.appendChild(info);
+
+            if (totalPages > 1) {
+                var btns = document.createElement('div');
+                btns.className = 'dash-page-btns';
+
+                function makeBtn(label, targetPage, disabled, active, title) {
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'dash-page-btn' + (active ? ' active' : '');
+                    btn.textContent = label;
+                    if (title) btn.title = title;
+                    btn.disabled = !!disabled;
+                    if (!disabled && !active) {
+                        btn.addEventListener('click', function() {
+                            table.dataset.currentPage = String(targetPage);
+                            applyReportTablePagination(table);
+                        });
+                    }
+                    return btn;
+                }
+
+                btns.appendChild(makeBtn('‹', currentPage - 1, currentPage <= 1, false, 'Previous page'));
+
+                var seq = buildPageSequence(currentPage, totalPages);
+                seq.forEach(function(item) {
+                    if (item === '...') {
+                        var ell = document.createElement('span');
+                        ell.className = 'dash-page-ellipsis';
+                        ell.textContent = '…';
+                        btns.appendChild(ell);
+                    } else {
+                        btns.appendChild(makeBtn(String(item), item, false, item === currentPage, 'Page ' + item));
+                    }
+                });
+
+                btns.appendChild(makeBtn('›', currentPage + 1, currentPage >= totalPages, false, 'Next page'));
+                bar.appendChild(btns);
+            }
+        }
+
+        window.applyReportTablePagination = applyReportTablePagination;
+
         function parseCellSortValue(td) {
             if (!td) return { num: null, text: "" };
 
@@ -2124,6 +2304,8 @@
             var frag = document.createDocumentFragment();
             dataRows.forEach(function(r) { frag.appendChild(r); });
             tbody.appendChild(frag);
+            table.dataset.currentPage = '1';
+            applyReportTablePagination(table);
         }
 
         function setupTables() {
@@ -2162,6 +2344,9 @@
                         sortTableByColumn(table, th, colIdx, forced);
                     });
                 });
+
+                table.dataset.currentPage = table.dataset.currentPage || '1';
+                applyReportTablePagination(table);
             });
         }
 
