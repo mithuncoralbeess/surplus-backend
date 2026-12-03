@@ -1938,79 +1938,135 @@ class EmailService:
         subject = "Action Needed: Complete Missing Product Information for Your Listings - Surplus Market"
         return cls.send_email(email, subject, html_content, "ProductInfoIncomplete", context=context)
 
-    @classmethod
-    def send_newsletter_email(cls, to_email: str, subject=None) -> bool:
-        """
-        Dispatches the Surplus Insider Newsletter with the 4 latest blogs,
-        fully qualified HTTPS image URLs, and live destination links.
-        """
-        from .models import BlogPost
+    @staticmethod
+    def _format_newsletter_blog(b, fallback_cat="Market Insights", fallback_img=None):
+        """Format a BlogPost instance into the context dict expected by surplus_insider_newsletter.html."""
         import re
         from django.utils.html import strip_tags
 
-        all_posts = list(
-            BlogPost.objects.filter(status="published", is_active=True).order_by("-id")[:8]
+        raw_text = re.sub(r"\s+", " ", strip_tags(b.content or "")).strip()
+        raw_excerpt = (
+            b.excerpt
+            or b.meta_description
+            or raw_text
+            or "Practical insights and market intelligence from Surplus Market."
         )
-        featured = next((p for p in all_posts if "Inventory Ageing" in (p.title or "")), None)
-        ordered_posts = []
-        if featured:
-            ordered_posts.append(featured)
-            ordered_posts.extend([p for p in all_posts if p.id != featured.id])
+        if len(raw_excerpt) > 130:
+            truncated = raw_excerpt[:125].rsplit(" ", 1)[0]
+            excerpt = f"{truncated}..."
         else:
-            ordered_posts = all_posts
+            excerpt = raw_excerpt
 
-        latest_4 = ordered_posts[:4]
+        img_url = ""
+        if getattr(b, "newsletter_image", None):
+            try:
+                if b.newsletter_image and b.newsletter_image.url:
+                    img_url = f"https://dev.surplusmarket.com{b.newsletter_image.url}"
+            except Exception:
+                pass
 
-        def _format_blog(b, fallback_cat, fallback_img):
-            raw_text = re.sub(r"\s+", " ", strip_tags(b.content or "")).strip()
-            raw_excerpt = (
-                b.excerpt
-                or b.meta_description
-                or raw_text
-                or "Practical insights and market intelligence from Surplus Market."
-            )
-            # Ensure strictly 3 lines for email layout (~120-130 chars)
-            if len(raw_excerpt) > 130:
-                truncated = raw_excerpt[:125].rsplit(" ", 1)[0]
-                excerpt = f"{truncated}..."
+        if not img_url and b.image:
+            try:
+                img_url = f"https://dev.surplusmarket.com{b.image.url}"
+            except Exception:
+                pass
+
+        if not img_url and b.featured_image_url:
+            if b.featured_image_url.startswith("http"):
+                img_url = b.featured_image_url
             else:
-                excerpt = raw_excerpt
-            img_url = ""
-            # 1. Prioritize dedicated newsletter_image
-            if getattr(b, "newsletter_image", None):
-                try:
-                    if b.newsletter_image and b.newsletter_image.url:
-                        img_url = f"https://dev.surplusmarket.com{b.newsletter_image.url}"
-                except Exception:
-                    pass
+                clean_path = b.featured_image_url if b.featured_image_url.startswith("/") else f"/{b.featured_image_url}"
+                img_url = f"https://dev.surplusmarket.com{clean_path}"
 
-            # 2. Main blog image
-            if not img_url and b.image:
-                try:
-                    img_url = f"https://dev.surplusmarket.com{b.image.url}"
-                except Exception:
-                    pass
+        if not img_url:
+            img_url = fallback_img or "https://dev.surplusmarket.com/media/blog_images/How_to_Solve_Inventory_Ageing.webp"
 
-            if not img_url and b.featured_image_url:
-                if b.featured_image_url.startswith("http"):
-                    img_url = b.featured_image_url
-                else:
-                    clean_path = b.featured_image_url if b.featured_image_url.startswith("/") else f"/{b.featured_image_url}"
-                    img_url = f"https://dev.surplusmarket.com{clean_path}"
+        return {
+            "id": b.id,
+            "title": b.title,
+            "excerpt": excerpt,
+            "url": f"https://surplusmarket.com/blog/{b.slug}",
+            "category": b.category_name or fallback_cat,
+            "category_name": b.category_name or fallback_cat,
+            "image_url": img_url,
+            "read_time": getattr(b, "read_time", 4) or 4,
+        }
 
-            if not img_url:
-                img_url = fallback_img
+    @classmethod
+    def get_newsletter_sent_blog_ids(cls, to_email: str) -> set:
+        """Return all BlogPost IDs previously dispatched (status='SENT') to this email."""
+        from .models import NewsletterDispatchLog
 
-            return {
-                "title": b.title,
-                "excerpt": excerpt,
-                "url": f"https://surplusmarket.com/blog/{b.slug}",
-                "category": b.category_name or fallback_cat,
-                "image_url": img_url,
-                "read_time": getattr(b, "read_time", 4) or 4,
-            }
+        clean_email = (to_email or "").strip().lower()
+        if not clean_email:
+            return set()
 
-        fallback_cats = ["General", "Wholesale Sourcing", "Wholesale Lots", "Liquidation Guides"]
+        sent_ids = set()
+        for blog_list in NewsletterDispatchLog.objects.filter(
+            email__iexact=clean_email, status="SENT"
+        ).values_list("blog_ids", flat=True):
+            if isinstance(blog_list, list):
+                for bid in blog_list:
+                    try:
+                        sent_ids.add(int(bid))
+                    except (TypeError, ValueError):
+                        pass
+        return sent_ids
+
+    @classmethod
+    def get_newsletter_issue_metadata(cls, now=None) -> dict:
+        """Compute zero-padded issue number and month identifiers for the target dispatch date."""
+        from django.utils import timezone
+        from .models import NewsletterDispatchLog
+
+        local_now = timezone.localtime(now) if now else timezone.localtime()
+        issue_month_key = local_now.strftime("%Y-%m")
+        issue_month_label = local_now.strftime("%B %Y").upper()
+
+        existing_issue = (
+            NewsletterDispatchLog.objects.filter(
+                issue_month=issue_month_key, status="SENT", issue_number__gt=0
+            )
+            .values_list("issue_number", flat=True)
+            .first()
+        )
+        if existing_issue:
+            issue_num_int = int(existing_issue)
+        else:
+            prior_months = (
+                NewsletterDispatchLog.objects.filter(status="SENT")
+                .exclude(issue_month=issue_month_key)
+                .values("issue_month")
+                .distinct()
+                .count()
+            )
+            issue_num_int = prior_months + 1
+
+        return {
+            "issue_number": f"{issue_num_int:03d}",
+            "issue_number_int": issue_num_int,
+            "issue_month_key": issue_month_key,
+            "issue_month_label": issue_month_label,
+        }
+
+    @classmethod
+    def get_newsletter_context(cls, to_email=None, subject=None, now=None, exclude_blog_ids=None) -> dict:
+        """
+        Build the Surplus Insider newsletter template context using the latest 4 active
+        published blogs that have NOT yet been sent to `to_email`.
+        """
+        from .models import BlogPost
+
+        excluded = set(exclude_blog_ids or [])
+        if to_email and exclude_blog_ids is None:
+            excluded = cls.get_newsletter_sent_blog_ids(to_email)
+
+        qs = BlogPost.objects.filter(status="published", is_active=True)
+        if excluded:
+            qs = qs.exclude(id__in=excluded)
+        latest_4 = list(qs.order_by("-created_at", "-id")[:4])
+
+        fallback_cats = ["Market Insights", "Wholesale Sourcing", "Wholesale Lots", "Liquidation Guides"]
         fallback_imgs = [
             "https://dev.surplusmarket.com/media/blog_images/How_to_Solve_Inventory_Ageing.webp",
             "https://dev.surplusmarket.com/media/blog_images/Best_Wholesale_Websites_in_India.webp",
@@ -2019,14 +2075,26 @@ class EmailService:
         ]
 
         formatted_blogs = [
-            _format_blog(p, fallback_cats[i] if i < len(fallback_cats) else "Market Insights", fallback_imgs[i] if i < len(fallback_imgs) else fallback_imgs[0])
-            for i, p in enumerate(latest_4)
+            cls._format_newsletter_blog(
+                post,
+                fallback_cats[i] if i < len(fallback_cats) else "Market Insights",
+                fallback_imgs[i] if i < len(fallback_imgs) else fallback_imgs[0],
+            )
+            for i, post in enumerate(latest_4)
         ]
 
-        sub = subject or "The Surplus Insider · Turn Excess Inventory Into Opportunity (Issue 001)"
-        context = {
-            "email": to_email,
+        issue_meta = cls.get_newsletter_issue_metadata(now=now)
+        sub = subject or (
+            f"The Surplus Insider · {issue_meta['issue_month_label'].title()} "
+            f"(Issue {issue_meta['issue_number']})"
+        )
+
+        return {
+            "email": to_email or "subscriber@example.com",
             "subject": sub,
+            "issue_number": issue_meta["issue_number"],
+            "issue_month": issue_meta["issue_month_label"],
+            "issue_month_key": issue_meta["issue_month_key"],
             "logo_url": "https://dev.surplusmarket.com/static/images/surplus_main_logo.png",
             "frontend_url": "https://surplusmarket.com",
             "inventory_url": "https://surplusmarket.com/lots",
@@ -2034,6 +2102,7 @@ class EmailService:
             "blog_list_url": "https://surplusmarket.com/blog",
             "blog": formatted_blogs[0] if len(formatted_blogs) > 0 else {},
             "blog_1": formatted_blogs[0] if len(formatted_blogs) > 0 else {},
+            "featured_blog": formatted_blogs[0] if len(formatted_blogs) > 0 else {},
             "blog_2": formatted_blogs[1] if len(formatted_blogs) > 1 else {},
             "blog_3": formatted_blogs[2] if len(formatted_blogs) > 2 else {},
             "blog_4": formatted_blogs[3] if len(formatted_blogs) > 3 else {},
@@ -2041,9 +2110,195 @@ class EmailService:
             "latest_blogs": formatted_blogs[1:],
         }
 
+    @classmethod
+    def dispatch_newsletter_to_subscriber(
+        cls,
+        subscriber_or_email,
+        subject=None,
+        force: bool = False,
+        now=None,
+        dry_run: bool = False,
+    ) -> tuple:
+        """
+        Dispatch this month's newsletter with up to 4 latest unsent blogs to a subscriber.
+        Prevents sending duplicate issues in the same month and never repeats a blog ID.
+        Returns `(ok: bool, info: dict)`.
+        """
+        from django.db.models import Q
         from django.template.loader import render_to_string
+        from .models import ContactUsEnquiry, NewsletterDispatchLog
+
+        subscriber = None
+        if isinstance(subscriber_or_email, ContactUsEnquiry):
+            subscriber = subscriber_or_email
+            to_email = (subscriber.email or "").strip().lower()
+        else:
+            to_email = (str(subscriber_or_email or "")).strip().lower()
+            if to_email:
+                subscriber = (
+                    ContactUsEnquiry.objects.filter(email__iexact=to_email)
+                    .filter(Q(enquiry_type__icontains="Newsletter") | Q(message__icontains="Newsletter"))
+                    .order_by("-created_at")
+                    .first()
+                )
+
+        if not to_email:
+            return False, {"status": "invalid", "message": "Subscriber email is empty."}
+
+        if subscriber and (subscriber.is_blocked or (subscriber.status or "").upper() == "BLOCKED"):
+            return False, {"status": "blocked", "message": f"Subscriber {to_email} is blocked."}
+
+        issue_meta = cls.get_newsletter_issue_metadata(now=now)
+        issue_month_key = issue_meta["issue_month_key"]
+
+        if not force and NewsletterDispatchLog.objects.filter(
+            email__iexact=to_email, issue_month=issue_month_key, status="SENT"
+        ).exists():
+            return False, {
+                "status": "already_sent_this_month",
+                "issue_number": issue_meta["issue_number"],
+                "issue_month": issue_month_key,
+                "message": f"Issue {issue_meta['issue_number']} ({issue_month_key}) already sent to {to_email}.",
+            }
+
+        sent_blog_ids = cls.get_newsletter_sent_blog_ids(to_email)
+        context = cls.get_newsletter_context(
+            to_email=to_email, subject=subject, now=now, exclude_blog_ids=sent_blog_ids
+        )
+        blogs = context["blogs"]
+        if not blogs:
+            return False, {
+                "status": "no_unsent_blogs",
+                "issue_number": context["issue_number"],
+                "issue_month": issue_month_key,
+                "message": f"All published blogs have already been sent to {to_email}.",
+            }
+
+        blog_ids = [b["id"] for b in blogs]
+        blog_titles = [b["title"] for b in blogs]
+
+        if dry_run:
+            return True, {
+                "status": "dry_run",
+                "issue_number": context["issue_number"],
+                "issue_month": issue_month_key,
+                "blog_ids": blog_ids,
+                "blog_titles": blog_titles,
+                "message": f"[DRY RUN] Would send Issue {context['issue_number']} ({len(blog_ids)} blogs) to {to_email}.",
+            }
+
         html_content = render_to_string("emails/surplus_insider_newsletter.html", context)
-        return cls.send_email(to_email, sub, html_content, "Newsletter")
+        sent = cls.send_email(to_email, context["subject"], html_content, "Newsletter")
+
+        NewsletterDispatchLog.objects.create(
+            subscriber=subscriber,
+            email=to_email,
+            issue_number=issue_meta["issue_number_int"],
+            issue_month=issue_month_key,
+            blog_ids=blog_ids,
+            subject=context["subject"],
+            status="SENT" if sent else "FAILED",
+        )
+
+        if sent:
+            return True, {
+                "status": "sent",
+                "issue_number": context["issue_number"],
+                "issue_month": issue_month_key,
+                "blog_ids": blog_ids,
+                "blog_titles": blog_titles,
+                "message": f"Issue {context['issue_number']} sent to {to_email} ({len(blog_ids)} latest unsent blog(s)).",
+            }
+
+        return False, {
+            "status": "failed",
+            "issue_number": context["issue_number"],
+            "issue_month": issue_month_key,
+            "blog_ids": blog_ids,
+            "message": f"SMTP delivery failed while sending Issue {context['issue_number']} to {to_email}.",
+        }
+
+    @classmethod
+    def send_monthly_newsletter_batch(
+        cls,
+        email_filter=None,
+        dry_run: bool = False,
+        limit=None,
+        delay: float = 0.4,
+        force: bool = False,
+        now=None,
+    ) -> dict:
+        """
+        Send the monthly Surplus Insider newsletter to all CONTACTED, non-blocked
+        newsletter subscribers, skipping anyone already sent this month or out of new blogs.
+        """
+        import time
+        from django.db.models import Q
+        from .models import ContactUsEnquiry
+
+        qs = (
+            ContactUsEnquiry.objects.filter(
+                Q(enquiry_type__icontains="Newsletter") | Q(message__icontains="Newsletter")
+            )
+            .filter(status="CONTACTED", is_blocked=False)
+            .order_by("id")
+        )
+        if email_filter:
+            qs = qs.filter(email__iexact=email_filter.strip())
+
+        # Deduplicate case-insensitively by email so a duplicate signup row never double-sends
+        unique_subs = []
+        seen_emails = set()
+        for sub in qs:
+            norm = (sub.email or "").strip().lower()
+            if norm and norm not in seen_emails:
+                seen_emails.add(norm)
+                unique_subs.append(sub)
+
+        if limit:
+            unique_subs = unique_subs[:limit]
+
+        issue_meta = cls.get_newsletter_issue_metadata(now=now)
+        summary = {
+            "issue_number": issue_meta["issue_number"],
+            "issue_month": issue_meta["issue_month_key"],
+            "issue_month_label": issue_meta["issue_month_label"],
+            "total_eligible": len(unique_subs),
+            "sent_count": 0,
+            "dry_run_count": 0,
+            "skipped_already_sent": 0,
+            "skipped_no_blogs": 0,
+            "failed_count": 0,
+            "results": [],
+        }
+
+        for idx, sub in enumerate(unique_subs):
+            ok, info = cls.dispatch_newsletter_to_subscriber(
+                sub, force=force, now=now, dry_run=dry_run
+            )
+            status = info.get("status")
+            if status == "sent":
+                summary["sent_count"] += 1
+                if delay and idx < len(unique_subs) - 1:
+                    time.sleep(delay)
+            elif status == "dry_run":
+                summary["dry_run_count"] += 1
+            elif status == "already_sent_this_month":
+                summary["skipped_already_sent"] += 1
+            elif status == "no_unsent_blogs":
+                summary["skipped_no_blogs"] += 1
+            else:
+                summary["failed_count"] += 1
+
+            summary["results"].append({"email": sub.email, "ok": ok, **info})
+
+        return summary
+
+    @classmethod
+    def send_newsletter_email(cls, to_email: str, subject=None, force: bool = False) -> bool:
+        """Dispatches the Surplus Insider Newsletter tracking sent blogs so none repeat."""
+        ok, _ = cls.dispatch_newsletter_to_subscriber(to_email, subject=subject, force=force)
+        return ok
 
 
 # Backwards compatibility alias

@@ -202,14 +202,12 @@
                                             <!-- Newsletter Title & Issue Subtitle (Left) -->
                                             <td align="left" valign="middle" style="padding-right: 12px;">
                                                 <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 13px; font-weight: 800; color: #ffffff; letter-spacing: 0.8px; text-transform: uppercase; display: block; line-height: 16px;">THE SURPLUS INSIDER</span>
-                                                <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 10.5px; font-weight: 600; color: #a7f3d0; letter-spacing: 0.6px; text-transform: uppercase; display: block; margin-top: 3px; line-height: 13px;">ISSUE 001 &middot; NOVEMBER 2026</span>
+                                                <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 10.5px; font-weight: 600; color: #a7f3d0; letter-spacing: 0.6px; text-transform: uppercase; display: block; margin-top: 3px; line-height: 13px;">ISSUE {{ issue_number|default:"001" }} &middot; {{ issue_month|default:"DECEMBER 2026" }}</span>
                                             </td>
                                             <!-- Official Surplus Market Brand Logo (Right) -->
                                             <td align="right" valign="middle" style="line-height: 0; white-space: nowrap;">
                                                 <a href="https://surplusmarket.com" target="_blank" style="text-decoration: none; display: inline-block;">
-                                                    <div style="background-color: #ffffff; padding: 6px 14px; border-radius: 8px; display: inline-block; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);">
-                                                        <img src="{% if logo_url %}{% if 'http' in logo_url %}{{ logo_url }}{% else %}https://dev.surplusmarket.com{{ logo_url }}{% endif %}{% else %}https://dev.surplusmarket.com/static/images/surplus_main_logo.png{% endif %}" alt="Surplus Market" style="height: 28px; width: auto; max-width: 150px; display: block; object-fit: contain; border: 0;">
-                                                    </div>
+                                                    <img src="{% if logo_url %}{% if 'http' in logo_url %}{{ logo_url }}{% else %}https://dev.surplusmarket.com{{ logo_url }}{% endif %}{% else %}https://dev.surplusmarket.com/static/images/surplus_main_logo.png{% endif %}" alt="Surplus Market" style="height: 32px; width: auto; max-width: 165px; display: block; object-fit: contain; border: 0; background: transparent;">
                                                 </a>
                                             </td>
                                         </tr>
@@ -291,6 +289,7 @@
                         </td>
                     </tr>
 
+                    {% if blog_2 %}
                     <!-- Hairline Divider -->
                     <tr>
                         <td style="padding: 0 34px 10px 34px;" class="mobile-pad">
@@ -364,7 +363,9 @@
                             </table>
                         </td>
                     </tr>
+                    {% endif %}
 
+                    {% if blog_3 %}
                     <!-- Hairline Divider -->
                     <tr>
                         <td style="padding: 0 34px;" class="mobile-pad">
@@ -418,7 +419,9 @@
                             </table>
                         </td>
                     </tr>
+                    {% endif %}
 
+                    {% if blog_4 %}
                     <!-- Hairline Divider -->
                     <tr>
                         <td style="padding: 0 34px;" class="mobile-pad">
@@ -472,6 +475,7 @@
                             </table>
                         </td>
                     </tr>
+                    {% endif %}
 
                     <!-- Hairline Divider -->
                     <tr>

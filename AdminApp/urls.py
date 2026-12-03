@@ -62,6 +62,7 @@ from .views import (
     newsletter_enquiry_delete_api,
     newsletter_enquiry_bulk_delete_api,
     newsletter_export_csv,
+    newsletter_send_monthly_api,
     sourcing_enquiries_view,
     sourcing_enquiry_update_status_api,
     sourcing_enquiry_delete_api,
@@ -233,6 +234,7 @@ urlpatterns = [
     # Newsletter Enquiries (Subscribers & Leads under General Enquiries)
     path("enquiries/newsletter/", newsletter_enquiries_view, name="newsletter_enquiries"),
     path("enquiries/newsletter/export/", newsletter_export_csv, name="newsletter_export_csv"),
+    path("api/enquiries/newsletter/send-monthly/", newsletter_send_monthly_api, name="newsletter_send_monthly_api"),
     path("api/enquiries/newsletter/<int:enquiry_id>/delete/", newsletter_enquiry_delete_api, name="newsletter_enquiry_delete_api"),
     path("api/enquiries/newsletter/bulk-delete/", newsletter_enquiry_bulk_delete_api, name="newsletter_enquiry_bulk_delete_api"),
 

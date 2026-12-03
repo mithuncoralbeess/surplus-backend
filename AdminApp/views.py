@@ -40,6 +40,7 @@ from .models import (
     LotBatchEnquiry,
     PartnershipEnquiry,
     ContactUsEnquiry,
+    NewsletterDispatchLog,
     SourcingEnquiry,
     RegionalEnquiry,
     AssistanceEnquiry,
@@ -5029,12 +5030,50 @@ def newsletter_enquiries_view(request):
 
         elif action == "update_status" and enquiry_id:
             new_status = request.POST.get("status", "").upper()
-            if new_status in ["PENDING", "REVIEWED", "CONTACTED", "BLOCKED"]:
-                ContactUsEnquiry.objects.filter(id=enquiry_id).update(status=new_status)
+            if new_status in ["PENDING", "CONTACTED", "BLOCKED"]:
+                sub = (
+                    ContactUsEnquiry.objects.filter(id=enquiry_id)
+                    .filter(Q(enquiry_type__icontains="Newsletter") | Q(message__icontains="Newsletter"))
+                    .first()
+                )
+                if not sub:
+                    if request.headers.get("x-requested-with") == "XMLHttpRequest":
+                        return JsonResponse({"success": False, "message": "Subscriber record not found."}, status=404)
+                    messages.error(request, "Subscriber record not found.")
+                    return redirect("newsletter_enquiries")
+
+                sub.status = new_status
+                sub.is_blocked = (new_status == "BLOCKED")
+                sub.save(update_fields=["status", "is_blocked"])
                 cache.delete("ctx_pending_counts_v7")
+
+                dispatch_info = None
+                if new_status == "CONTACTED":
+                    ok, dispatch_info = EmailService.dispatch_newsletter_to_subscriber(sub)
+                    d_status = (dispatch_info or {}).get("status")
+                    if ok:
+                        msg = (
+                            f"Marked as Contacted & sent Issue {dispatch_info['issue_number']} "
+                            f"({len(dispatch_info['blog_ids'])} latest blogs) to {sub.email}."
+                        )
+                    elif d_status == "already_sent_this_month":
+                        msg = (
+                            f"Marked as Contacted. Issue {dispatch_info['issue_number']} "
+                            f"was already sent to {sub.email} this month."
+                        )
+                    elif d_status == "no_unsent_blogs":
+                        msg = f"Marked as Contacted. All published blogs have already been sent to {sub.email}."
+                    else:
+                        msg = (
+                            f"Marked as Contacted, but newsletter send failed: "
+                            f"{(dispatch_info or {}).get('message', 'SMTP error')}"
+                        )
+                else:
+                    msg = f"Status updated to {new_status}."
+
                 if request.headers.get("x-requested-with") == "XMLHttpRequest":
-                    return JsonResponse({"success": True, "message": f"Status updated to {new_status}."})
-                messages.success(request, f"Status updated to {new_status}.")
+                    return JsonResponse({"success": True, "message": msg, "dispatch": dispatch_info})
+                messages.success(request, msg)
                 return redirect("newsletter_enquiries")
 
     search_query = request.GET.get("search", "").strip() or request.GET.get("q", "").strip()
@@ -5048,6 +5087,7 @@ def newsletter_enquiries_view(request):
     # Compute KPI statistics
     total_count = base_qs.count()
     active_count = base_qs.filter(is_blocked=False).exclude(status="BLOCKED").count()
+    contacted_count = base_qs.filter(status="CONTACTED", is_blocked=False).count()
     now = timezone.now()
     month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -5063,9 +5103,26 @@ def newsletter_enquiries_view(request):
         )
 
     if status_filter and status_filter != "ALL":
-        filtered_qs = filtered_qs.filter(status=status_filter)
+        if status_filter == "BLOCKED":
+            filtered_qs = filtered_qs.filter(Q(status="BLOCKED") | Q(is_blocked=True))
+        else:
+            filtered_qs = filtered_qs.filter(status=status_filter, is_blocked=False)
 
     filtered_qs = filtered_qs.order_by("-created_at")
+
+    # Map latest sent issue and total unique blogs sent per subscriber email
+    dispatch_stats = {}
+    for log_row in NewsletterDispatchLog.objects.filter(status="SENT").order_by("-sent_at"):
+        norm_email = (log_row.email or "").strip().lower()
+        if not norm_email:
+            continue
+        if norm_email not in dispatch_stats:
+            dispatch_stats[norm_email] = {
+                "last_issue": f"Issue {int(log_row.issue_number):03d} · {log_row.issue_month}" if log_row.issue_number else log_row.issue_month,
+                "blog_ids": set(),
+            }
+        if isinstance(log_row.blog_ids, list):
+            dispatch_stats[norm_email]["blog_ids"].update(log_row.blog_ids)
 
     subscribers_list = []
     for item in filtered_qs:
@@ -5080,6 +5137,8 @@ def newsletter_enquiries_view(request):
             elif item.enquiry_type:
                 source_label = item.enquiry_type
 
+        sub_dispatch = dispatch_stats.get((item.email or "").strip().lower(), {})
+
         subscribers_list.append({
             "id": item.id,
             "email": item.email,
@@ -5089,10 +5148,14 @@ def newsletter_enquiries_view(request):
             "message": item.message,
             "status": item.status or "PENDING",
             "is_blocked": item.is_blocked,
+            "last_issue": sub_dispatch.get("last_issue", ""),
+            "sent_blogs_count": len(sub_dispatch.get("blog_ids", set())),
             "date": timezone.localtime(item.created_at).strftime("%b. %d, %Y") if item.created_at else "",
             "time": timezone.localtime(item.created_at).strftime("%I:%M %p").lower() if item.created_at else "",
             "created_at": item.created_at,
         })
+
+    current_issue_meta = EmailService.get_newsletter_issue_metadata()
 
     context = {
         "admin": admin_user,
@@ -5101,8 +5164,10 @@ def newsletter_enquiries_view(request):
         "status_filter": status_filter,
         "total_count": total_count,
         "active_count": active_count,
+        "contacted_count": contacted_count,
         "month_count": month_count,
         "today_count": today_count,
+        "current_issue_meta": current_issue_meta,
         "page_title": "Newsletter Enquiries",
         "page_subtitle": "Subscribers and newsletter leads captured across Surplus Market",
     }
@@ -5148,6 +5213,24 @@ def newsletter_enquiry_bulk_delete_api(request):
         return JsonResponse({"success": True, "deleted_count": deleted_count})
     except Exception as e:
         return JsonResponse({"success": False, "message": str(e)}, status=500)
+
+
+@require_http_methods(["POST"])
+def newsletter_send_monthly_api(request):
+    """AJAX endpoint to dispatch this month's Surplus Insider newsletter to all CONTACTED subscribers."""
+    admin_user = _get_authenticated_admin(request)
+    if not admin_user:
+        return JsonResponse({"success": False, "message": "Unauthorized"}, status=401)
+
+    summary = EmailService.send_monthly_newsletter_batch()
+    msg = (
+        f"Issue {summary['issue_number']} ({summary['issue_month']}): "
+        f"{summary['sent_count']} sent, "
+        f"{summary['skipped_already_sent']} already sent this month, "
+        f"{summary['skipped_no_blogs']} out of unsent blogs, "
+        f"{summary['failed_count']} failed."
+    )
+    return JsonResponse({"success": True, "message": msg, "summary": summary})
 
 
 def newsletter_export_csv(request):
@@ -9213,109 +9296,7 @@ def email_template_preview_raw(request, template_key):
     }
 
     if template_key == "surplus-insider-001":
-        from .models import BlogPost
-        import re
-        from django.utils.html import strip_tags
-
-        # Fetch the 4 latest published active blog posts for the newsletter
-        all_posts = list(
-            BlogPost.objects.filter(status="published", is_active=True).order_by("-id")[:8]
-        )
-
-        # Prioritize 'How to Solve Inventory Ageing' as featured #1 if present, otherwise latest
-        featured = next((p for p in all_posts if "Inventory Ageing" in (p.title or "")), None)
-        ordered_posts = []
-        if featured:
-            ordered_posts.append(featured)
-            ordered_posts.extend([p for p in all_posts if p.id != featured.id])
-        else:
-            ordered_posts = all_posts
-
-        latest_4 = ordered_posts[:4]
-
-        def _format_blog(b, fallback_cat, fallback_img):
-            raw_text = re.sub(r"\s+", " ", strip_tags(b.content or "")).strip()
-            raw_excerpt = (
-                b.excerpt
-                or b.meta_description
-                or raw_text
-                or "Practical insights and market intelligence from Surplus Market."
-            )
-            # Ensure strictly 3 lines for email layout (~120-130 chars)
-            if len(raw_excerpt) > 130:
-                truncated = raw_excerpt[:125].rsplit(" ", 1)[0]
-                excerpt = f"{truncated}..."
-            else:
-                excerpt = raw_excerpt
-            img_url = ""
-            # 1. Prioritize dedicated newsletter_image
-            if getattr(b, "newsletter_image", None):
-                try:
-                    if b.newsletter_image and b.newsletter_image.url:
-                        img_url = f"https://dev.surplusmarket.com{b.newsletter_image.url}"
-                except Exception:
-                    pass
-
-            # 2. Main blog image
-            if not img_url and b.image:
-                try:
-                    img_url = f"https://dev.surplusmarket.com{b.image.url}"
-                except Exception:
-                    pass
-
-            if not img_url and b.featured_image_url:
-                if b.featured_image_url.startswith("http"):
-                    img_url = b.featured_image_url
-                else:
-                    clean_path = b.featured_image_url if b.featured_image_url.startswith("/") else f"/{b.featured_image_url}"
-                    img_url = f"https://dev.surplusmarket.com{clean_path}"
-
-            if not img_url:
-                img_url = fallback_img
-
-            blog_url = f"https://surplusmarket.com/blog/{b.slug}"
-
-            return {
-                "title": b.title,
-                "excerpt": excerpt,
-                "url": blog_url,
-                "category": b.category_name or fallback_cat,
-                "category_name": b.category_name or fallback_cat,
-                "image_url": img_url,
-                "read_time": getattr(b, "read_time", 4) or 4,
-            }
-
-        fallback_cats = ["General", "Wholesale Sourcing", "Wholesale Lots", "Liquidation Guides"]
-        fallback_imgs = [
-            "https://surplusmarket.com/media/blog_images/How_to_Solve_Inventory_Ageing.webp",
-            "https://surplusmarket.com/media/blog_images/Best_Wholesale_Websites_in_India.webp",
-            "https://surplusmarket.com/media/blog_images/blog_banner.webp",
-            "https://surplusmarket.com/media/blog_images/Banner_image.webp",
-        ]
-
-        formatted_blogs = []
-        for i, post in enumerate(latest_4):
-            cat = fallback_cats[i] if i < len(fallback_cats) else "Market Insights"
-            img = fallback_imgs[i] if i < len(fallback_imgs) else fallback_imgs[0]
-            formatted_blogs.append(_format_blog(post, cat, img))
-
-        if formatted_blogs:
-            mock_context["blog"] = formatted_blogs[0]
-            mock_context["blog_1"] = formatted_blogs[0]
-            mock_context["featured_blog"] = formatted_blogs[0]
-        if len(formatted_blogs) > 1:
-            mock_context["blog_2"] = formatted_blogs[1]
-        if len(formatted_blogs) > 2:
-            mock_context["blog_3"] = formatted_blogs[2]
-        if len(formatted_blogs) > 3:
-            mock_context["blog_4"] = formatted_blogs[3]
-        mock_context["blogs"] = formatted_blogs
-        mock_context["latest_blogs"] = formatted_blogs[1:]
-
-        mock_context["frontend_url"] = "https://surplusmarket.com"
-        mock_context["inventory_url"] = "https://surplusmarket.com/lots"
-        mock_context["contact_url"] = "https://surplusmarket.com/contact"
-        mock_context["blog_list_url"] = "https://surplusmarket.com/blog"
+        mock_context.update(EmailService.get_newsletter_context())
 
     from django.template.loader import render_to_string
     from django.http import HttpResponse

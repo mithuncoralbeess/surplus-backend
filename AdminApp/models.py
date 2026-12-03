@@ -3138,3 +3138,41 @@ class TypesenseSyncQueue(models.Model):
         status = "Done" if self.processed else f"Pending ({self.attempts} retries)"
         return f"{self.entity_type} #{self.entity_id} [{self.action}] - {status}"
 
+
+class NewsletterDispatchLog(models.Model):
+    """
+    Tracks monthly newsletter dispatches per subscriber and the exact BlogPost IDs sent,
+    ensuring each subscriber never receives duplicate blogs and receives only the latest 4 unsent blogs each month.
+    """
+    STATUS_CHOICES = (
+        ("SENT", "Sent"),
+        ("FAILED", "Failed"),
+    )
+    subscriber = models.ForeignKey(
+        'ContactUsEnquiry',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="newsletter_dispatches",
+    )
+    email = models.EmailField(db_index=True)
+    issue_number = models.PositiveIntegerField(default=1)
+    issue_month = models.CharField(max_length=7, db_index=True, help_text="Dispatch month key in YYYY-MM format")
+    blog_ids = models.JSONField(default=list, blank=True, help_text="List of BlogPost IDs sent in this dispatch")
+    subject = models.CharField(max_length=255, blank=True, default="")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="SENT", db_index=True)
+    sent_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = "Newsletter Dispatch Log"
+        verbose_name_plural = "Newsletter Dispatch Logs"
+        db_table = "newsletter_dispatch_logs"
+        ordering = ["-sent_at"]
+        indexes = [
+            models.Index(fields=["email", "issue_month"], name="idx_nl_disp_email_month"),
+            models.Index(fields=["email", "status"], name="idx_nl_disp_email_status"),
+        ]
+
+    def __str__(self):
+        return f"Issue {self.issue_number:03d} ({self.issue_month}) -> {self.email} [{self.status}]"
+

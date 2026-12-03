@@ -475,6 +475,12 @@
         </div>
 
         <div class="d-flex align-items-center gap-2">
+            <button type="button" id="sendMonthlyBtn" onclick="sendMonthlyNewsletter()"
+                    class="btn btn-success btn-sm rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2"
+                    title="Send Issue {{ current_issue_meta.issue_number|default:'001' }} ({{ current_issue_meta.issue_month_label|default:'' }}) with 4 latest unsent blogs to all Contacted subscribers">
+                <i class="bi bi-send-check"></i>
+                <span>Send Issue {{ current_issue_meta.issue_number|default:"001" }} ({{ contacted_count|default:0 }})</span>
+            </button>
             <a href="{% url 'newsletter_export_csv' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2">
                 <i class="bi bi-download"></i>
                 <span>Export CSV</span>
@@ -584,10 +590,6 @@
                        class="status-filter-btn {% if status_filter == 'PENDING' %}active{% endif %}">
                         Pending
                     </a>
-                    <a href="?{% if search_query %}search={{ search_query }}&{% endif %}status=REVIEWED"
-                       class="status-filter-btn {% if status_filter == 'REVIEWED' %}active{% endif %}">
-                        Reviewed
-                    </a>
                     <a href="?{% if search_query %}search={{ search_query }}&{% endif %}status=CONTACTED"
                        class="status-filter-btn {% if status_filter == 'CONTACTED' %}active{% endif %}">
                         Contacted
@@ -683,8 +685,6 @@
                                         <span class="status-pill status-pill-blocked"><i class="bi bi-slash-circle me-1"></i>Blocked</span>
                                     {% elif sub.status == 'CONTACTED' %}
                                         <span class="status-pill status-pill-contacted"><i class="bi bi-check-lg me-1"></i>Contacted</span>
-                                    {% elif sub.status == 'REVIEWED' %}
-                                        <span class="status-pill status-pill-active"><i class="bi bi-shield-check me-1"></i>Reviewed</span>
                                     {% else %}
                                         <span class="status-pill status-pill-pending"><i class="bi bi-clock me-1"></i>Pending</span>
                                     {% endif %}
@@ -692,11 +692,15 @@
                                 <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3" style="font-size: 0.82rem;">
                                     <li><h6 class="dropdown-header">Update Status</h6></li>
                                     <li><button class="dropdown-item" type="button" onclick="updateStatus({{ sub.id }}, 'PENDING')"><i class="bi bi-clock me-2 text-warning"></i>Mark as Pending</button></li>
-                                    <li><button class="dropdown-item" type="button" onclick="updateStatus({{ sub.id }}, 'REVIEWED')"><i class="bi bi-shield-check me-2 text-success"></i>Mark as Reviewed</button></li>
                                     <li><button class="dropdown-item" type="button" onclick="updateStatus({{ sub.id }}, 'CONTACTED')"><i class="bi bi-check-lg me-2 text-primary"></i>Mark as Contacted</button></li>
                                     <li><button class="dropdown-item text-danger" type="button" onclick="updateStatus({{ sub.id }}, 'BLOCKED')"><i class="bi bi-slash-circle me-2 text-danger"></i>Block Subscriber</button></li>
                                 </ul>
                             </div>
+                            {% if sub.last_issue %}
+                            <div class="small text-muted mt-1" style="font-size: 0.7rem;" title="{{ sub.sent_blogs_count }} unique blog(s) delivered">
+                                <i class="bi bi-envelope-check text-success me-1"></i>{{ sub.last_issue }} ({{ sub.sent_blogs_count }} blogs)
+                            </div>
+                            {% endif %}
                         </td>
 
                         <!-- Actions -->
@@ -999,14 +1003,47 @@
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                showToast(`Status updated to ${newStatus}`);
-                setTimeout(() => location.reload(), 600);
+                showToast(data.message || `Status updated to ${newStatus}`);
+                setTimeout(() => location.reload(), 900);
             } else {
                 showToast(data.message || 'Could not update status', true);
             }
         })
         .catch(() => {
             showToast('Network error updating status', true);
+        });
+    }
+
+    // Dispatch this month's newsletter to all Contacted subscribers (without repeating sent blogs)
+    function sendMonthlyNewsletter() {
+        const btn = document.getElementById('sendMonthlyBtn');
+        if (!btn) return;
+        const originalHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span><span>Sending...</span>';
+
+        fetch("{% url 'newsletter_send_monthly_api' %}", {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": csrftoken,
+                "X-Requested-With": "XMLHttpRequest"
+            }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showToast(data.message || 'Monthly newsletter dispatched');
+                setTimeout(() => location.reload(), 1200);
+            } else {
+                showToast(data.message || 'Failed to dispatch monthly newsletter', true);
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        })
+        .catch(() => {
+            showToast('Network error dispatching newsletter', true);
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
         });
     }
 
