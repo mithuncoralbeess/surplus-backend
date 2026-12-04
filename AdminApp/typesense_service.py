@@ -444,17 +444,26 @@ def index_product(product) -> bool:
     If the product is not active or not approved, it is deleted from Typesense.
     If Typesense fails or is unreachable, enqueues to TypesenseSyncQueue.
     """
+    if not getattr(settings, "TYPESENSE_ENABLED", False):
+        return False
+
     doc = product_to_document(product)
     if doc is None:
         return delete_product(product.id)
+
+    if _ts_is_tripped():
+        enqueue_sync("product", product.id, "upsert", "Typesense circuit breaker open")
+        return False
 
     client = get_typesense_client()
     coll_name = get_collection_name()
     try:
         client.collections[coll_name].documents.upsert(doc)
+        _ts_reset()
         logger.debug(f"Typesense indexed product #{product.id}")
         return True
     except Exception as e:
+        _ts_trip()
         err = str(e)
         logger.warning(f"Failed indexing product #{product.id} to Typesense: {err}")
         enqueue_sync("product", product.id, "upsert", err)
@@ -465,16 +474,26 @@ def delete_product(product_id: int) -> bool:
     """
     Deletes a product document from Typesense.
     """
+    if not getattr(settings, "TYPESENSE_ENABLED", False):
+        return False
+
+    if _ts_is_tripped():
+        enqueue_sync("product", product_id, "delete", "Typesense circuit breaker open")
+        return False
+
     client = get_typesense_client()
     coll_name = get_collection_name()
     doc_id = f"product_{product_id}"
     try:
         client.collections[coll_name].documents[doc_id].delete()
+        _ts_reset()
         logger.debug(f"Typesense deleted product doc: {doc_id}")
         return True
     except Exception as e:
         if typesense and isinstance(e, getattr(typesense.exceptions, "ObjectNotFound", ())):
+            _ts_reset()
             return True
+        _ts_trip()
         err = str(e)
         logger.warning(f"Failed deleting product #{product_id} from Typesense: {err}")
         enqueue_sync("product", product_id, "delete", err)
@@ -487,17 +506,26 @@ def index_lot(lot) -> bool:
     If the lot is not active or not approved, it is deleted from Typesense.
     If Typesense fails or is unreachable, enqueues to TypesenseSyncQueue.
     """
+    if not getattr(settings, "TYPESENSE_ENABLED", False):
+        return False
+
     doc = lot_to_document(lot)
     if doc is None:
         return delete_lot(lot.id)
+
+    if _ts_is_tripped():
+        enqueue_sync("lot", lot.id, "upsert", "Typesense circuit breaker open")
+        return False
 
     client = get_typesense_client()
     coll_name = get_collection_name()
     try:
         client.collections[coll_name].documents.upsert(doc)
+        _ts_reset()
         logger.debug(f"Typesense indexed lot #{lot.id}")
         return True
     except Exception as e:
+        _ts_trip()
         err = str(e)
         logger.warning(f"Failed indexing lot #{lot.id} to Typesense: {err}")
         enqueue_sync("lot", lot.id, "upsert", err)
@@ -508,16 +536,26 @@ def delete_lot(lot_id: int) -> bool:
     """
     Deletes a lot document from Typesense.
     """
+    if not getattr(settings, "TYPESENSE_ENABLED", False):
+        return False
+
+    if _ts_is_tripped():
+        enqueue_sync("lot", lot_id, "delete", "Typesense circuit breaker open")
+        return False
+
     client = get_typesense_client()
     coll_name = get_collection_name()
     doc_id = f"lot_{lot_id}"
     try:
         client.collections[coll_name].documents[doc_id].delete()
+        _ts_reset()
         logger.debug(f"Typesense deleted lot doc: {doc_id}")
         return True
     except Exception as e:
         if typesense and isinstance(e, getattr(typesense.exceptions, "ObjectNotFound", ())):
+            _ts_reset()
             return True
+        _ts_trip()
         err = str(e)
         logger.warning(f"Failed deleting lot #{lot_id} from Typesense: {err}")
         enqueue_sync("lot", lot_id, "delete", err)

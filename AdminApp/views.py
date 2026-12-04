@@ -4335,32 +4335,45 @@ def save_lot_products_api(request, enquiry_id):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    # Save to database
-    LotProduct.objects.filter(lot=enquiry).delete()
-    saved_count = 0
+    # Save to database in bulk (eliminates per-row queries and savepoints)
+    from django.db import transaction
+    from .models import allocate_lot_product_ids
+
     clean_saved_products = []
+    pending_rows = []
 
     for item in products_data:
-        p_clean = _clean_lot_product_item(item, saved_count + 1)
+        p_clean = _clean_lot_product_item(item, len(clean_saved_products) + 1)
         if not p_clean:
             continue
         p_name = p_clean.get("product_name") or "-"
         p_qty = p_clean.get("available_quantity") or 1
         try:
-            p_qty = int(p_qty)
+            p_qty = max(0, int(float(p_qty)))
         except (ValueError, TypeError):
             p_qty = 1
         p_cond = p_clean.get("product_condition") or "Surplus"
 
-        LotProduct.objects.create(
-            lot=enquiry,
-            product_name=str(p_name)[:255],
-            quantity=p_qty,
-            condition=str(p_cond)[:255],
-            raw_data=p_clean,
-        )
         clean_saved_products.append(p_clean)
-        saved_count += 1
+        pending_rows.append((str(p_name)[:255], p_qty, str(p_cond)[:255], p_clean))
+
+    with transaction.atomic():
+        LotProduct.objects.filter(lot=enquiry).delete()
+        if pending_rows:
+            allocated_ids = allocate_lot_product_ids(len(pending_rows))
+            lot_product_objs = [
+                LotProduct(
+                    lot=enquiry,
+                    product_id=blk_id,
+                    product_name=p_name,
+                    quantity=p_qty,
+                    condition=p_cond,
+                    raw_data=p_clean,
+                )
+                for (p_name, p_qty, p_cond, p_clean), blk_id in zip(pending_rows, allocated_ids)
+            ]
+            LotProduct.objects.bulk_create(lot_product_objs, batch_size=500)
+    saved_count = len(clean_saved_products)
 
     if not isinstance(enquiry.raw_data, dict):
         enquiry.raw_data = {}
@@ -7897,23 +7910,38 @@ def add_lot_view(request):
         excluded_export_countries = request.POST.getlist("excluded_export_countries")
 
         # --- 5. Media & Document Uploads ---
+        def _save_storage_files(file_objs, prefix_folder):
+            valid_files = [f for f in file_objs if hasattr(f, "name")]
+            if not valid_files:
+                return []
+
+            def _upload_one(f_obj):
+                if hasattr(f_obj, "seek"):
+                    f_obj.seek(0)
+                safe_name = f"{uuid.uuid4().hex[:8]}_{f_obj.name}"
+                sp = default_storage.save(f"{prefix_folder}/{safe_name}", f_obj)
+                return default_storage.url(sp)
+
+            if len(valid_files) == 1:
+                return [_upload_one(valid_files[0])]
+
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=min(4, len(valid_files))) as pool:
+                return list(pool.map(_upload_one, valid_files))
+
         third_party_documents = []
         if third_party_certificate_available:
+            cert_files = []
             for doc_key in ("certificate_document", "third_party_documents"):
                 if doc_key in request.FILES:
-                    c_file = request.FILES[doc_key]
-                    safe_doc_name = f"{uuid.uuid4().hex[:8]}_{c_file.name}"
-                    sp = default_storage.save(f"lots/documents/{safe_doc_name}", c_file)
-                    third_party_documents.append(default_storage.url(sp))
+                    cert_files.extend(request.FILES.getlist(doc_key))
+            third_party_documents = _save_storage_files(cert_files, "lots/documents")
 
-        warehouse_images = []
+        image_files = []
         for img_key in ("warehouse_images", "warehouse_image", "images", "media_files", "photos"):
             if img_key in request.FILES:
-                for img_file in request.FILES.getlist(img_key):
-                    if hasattr(img_file, "name"):
-                        safe_img_name = f"{uuid.uuid4().hex[:8]}_{img_file.name}"
-                        sp = default_storage.save(f"lots/images/{safe_img_name}", img_file)
-                        warehouse_images.append(default_storage.url(sp))
+                image_files.extend(request.FILES.getlist(img_key))
+        warehouse_images = _save_storage_files(image_files, "lots/images")
 
         # --- 6. Manifest Spreadsheet & Products ---
         manifest_file = request.FILES.get("manifest_file") or request.FILES.get("excel_file") or request.FILES.get("file")
@@ -7944,22 +7972,32 @@ def add_lot_view(request):
                     number_of_distinct_skus = len(parsed_items)
 
                 if not total_units_quantity and parsed_items:
-                    tot_u = sum(
-                        int(p.get("quantity") or p.get("available_quantity") or 0)
-                        for p in parsed_items
-                        if str(p.get("quantity") or p.get("available_quantity") or "0").isdigit()
-                    )
+                    tot_u = 0
+                    for p in parsed_items:
+                        raw_q = p.get("quantity") or p.get("available_quantity") or 0
+                        try:
+                            tot_u += max(0, int(float(raw_q)))
+                        except (ValueError, TypeError):
+                            pass
                     if tot_u > 0:
                         total_units_quantity = tot_u
 
                 if not total_est_retail_value_msrp and parsed_items:
                     tot_m = 0.0
                     for p in parsed_items:
-                        qty = int(p.get("quantity") or p.get("available_quantity") or 1)
-                        m_val = float(p.get("msrp") or p.get("original_price") or 0.0)
+                        try:
+                            qty = int(float(p.get("quantity") or p.get("available_quantity") or 1))
+                        except (ValueError, TypeError):
+                            qty = 1
+                        try:
+                            m_val = float(p.get("msrp") or p.get("original_price") or 0.0)
+                        except (ValueError, TypeError):
+                            m_val = 0.0
                         tot_m += qty * m_val
                     if tot_m > 0:
                         total_est_retail_value_msrp = tot_m
+                if hasattr(manifest_file, "seek"):
+                    manifest_file.seek(0)
             except Exception as e:
                 error_text = str(e)
                 messages.error(request, f"Manifest Spreadsheet Error: {error_text}")
@@ -8127,21 +8165,29 @@ def add_lot_view(request):
                     raw_data=raw_data,
                 )
 
-                # Create LotProduct records for manifest items
-                for p_item in parsed_items:
-                    p_name = p_item.get("product_name") or p_item.get("title") or "Lot Item"
-                    try:
-                        p_qty = int(p_item.get("quantity") or p_item.get("available_quantity") or 1)
-                    except (ValueError, TypeError):
-                        p_qty = 1
-                    p_cond = p_item.get("condition") or condition
-                    LotProduct.objects.create(
-                        lot=lot,
-                        product_name=p_name,
-                        quantity=p_qty,
-                        condition=p_cond,
-                        raw_data=p_item
-                    )
+                # Create LotProduct records for manifest items in bulk (avoids N+1 queries on large manifests)
+                if parsed_items:
+                    from .models import allocate_lot_product_ids
+                    allocated_ids = allocate_lot_product_ids(len(parsed_items))
+                    lot_product_objs = []
+                    for p_item, blk_id in zip(parsed_items, allocated_ids):
+                        p_name = str(p_item.get("product_name") or p_item.get("title") or "Lot Item")[:255]
+                        try:
+                            p_qty = max(0, int(float(p_item.get("quantity") or p_item.get("available_quantity") or 1)))
+                        except (ValueError, TypeError):
+                            p_qty = 1
+                        p_cond = str(p_item.get("condition") or p_item.get("product_condition") or condition or "")[:255]
+                        lot_product_objs.append(
+                            LotProduct(
+                                lot=lot,
+                                product_id=blk_id,
+                                product_name=p_name,
+                                quantity=p_qty,
+                                condition=p_cond,
+                                raw_data=p_item,
+                            )
+                        )
+                    LotProduct.objects.bulk_create(lot_product_objs, batch_size=500)
         except Exception as e:
             logger.exception("Failed to create lot record: %s", e)
             messages.error(request, f"Failed to save lot request: {str(e)}")

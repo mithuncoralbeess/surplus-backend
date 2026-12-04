@@ -924,7 +924,10 @@ class Lot(models.Model):
 
         if not self.lot_number:
             max_id = Lot.objects.aggregate(max_id=models.Max("id"))["max_id"] or 0
-            self.lot_number = f"LOT-{(max_id + 1):05d}"
+            cand_num = max_id + 1
+            while Lot.objects.filter(lot_number=f"LOT-{cand_num:05d}").exists():
+                cand_num += 1
+            self.lot_number = f"LOT-{cand_num:05d}"
             
         # Enforce rule: Lot can ONLY be active if its enquiry_status is 'approved'
         if str(self.enquiry_status).lower() != 'approved':
@@ -1298,9 +1301,9 @@ class Lot(models.Model):
     def __str__(self):
         return f"{self.title or self.lot_number} ({self.lot_number}) - {self.enquiry_status}"
 
-def get_next_lot_product_id():
+def get_next_lot_product_number():
     """
-    Safely generates the next unique 'BLK-XXXXX' product identifier.
+    Safely determines the next unused integer sequence number for 'BLK-XXXXX' product identifiers.
     Guarantees no collisions with existing rows, even under concurrent intake or race conditions.
     """
     from django.db import connection
@@ -1341,12 +1344,52 @@ def get_next_lot_product_id():
         except Exception:
             next_num = 1
 
-    candidate = f"BLK-{next_num:05d}"
-    while LotProduct.objects.filter(product_id=candidate).exists():
+    while LotProduct.objects.filter(product_id=f"BLK-{next_num:05d}").exists():
         next_num += 1
-        candidate = f"BLK-{next_num:05d}"
 
-    return candidate
+    return next_num
+
+
+def get_next_lot_product_id():
+    """
+    Safely generates the next unique 'BLK-XXXXX' product identifier.
+    """
+    return f"BLK-{get_next_lot_product_number():05d}"
+
+
+def allocate_lot_product_ids(count):
+    """
+    Allocates `count` guaranteed-unique sequential 'BLK-XXXXX' identifiers in a single DB pass
+    for bulk_create, eliminating thousands of per-row queries and savepoints on large manifests.
+    """
+    if not count or count <= 0:
+        return []
+
+    from django.db import connection
+    is_postgres = connection.vendor == "postgresql"
+    try:
+        if is_postgres and connection.in_atomic_block:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_xact_lock(73491825);")
+    except Exception:
+        pass
+
+    start_num = get_next_lot_product_number()
+    candidates = [f"BLK-{(start_num + i):05d}" for i in range(count)]
+
+    if not is_postgres:
+        existing = set(
+            LotProduct.objects.filter(product_id__in=candidates).values_list("product_id", flat=True)
+        )
+        if existing:
+            while any(c in existing for c in candidates):
+                start_num += count
+                candidates = [f"BLK-{(start_num + i):05d}" for i in range(count)]
+                existing = set(
+                    LotProduct.objects.filter(product_id__in=candidates).values_list("product_id", flat=True)
+                )
+
+    return candidates
 
 
 class LotProduct(models.Model):

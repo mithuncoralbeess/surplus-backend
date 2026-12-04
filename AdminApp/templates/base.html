@@ -594,7 +594,27 @@
         })();
 
         // Global Submit Button Spinner / Loading Indicator Handler
+        function resetSubmittingButtons() {
+            document.querySelectorAll('.submitting-loading').forEach(function (btn) {
+                btn.classList.remove('submitting-loading');
+                btn.disabled = false;
+                btn.style.pointerEvents = '';
+                if (btn.dataset.origHtml !== undefined) {
+                    btn.innerHTML = btn.dataset.origHtml;
+                } else if (btn.dataset.origValue !== undefined) {
+                    btn.value = btn.dataset.origValue;
+                }
+            });
+        }
+
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) {
+                resetSubmittingButtons();
+            }
+        });
+
         document.addEventListener('submit', function (e) {
+            if (e.defaultPrevented) return;
             const form = e.target;
             if (!form) return;
 
@@ -604,16 +624,24 @@
             }
 
             if (submitBtn && !submitBtn.dataset.noLoading) {
-                if (submitBtn.classList.contains('submitting-loading')) return;
+                if (submitBtn.disabled || submitBtn.classList.contains('submitting-loading')) return;
 
                 const currentWidth = submitBtn.offsetWidth;
                 if (currentWidth > 0) {
                     submitBtn.style.minWidth = currentWidth + 'px';
                 }
 
+                if (submitBtn.tagName === 'INPUT') {
+                    submitBtn.dataset.origValue = submitBtn.value;
+                } else {
+                    submitBtn.dataset.origHtml = submitBtn.innerHTML;
+                }
+
                 const rawText = (submitBtn.innerText || submitBtn.value || 'Save Changes').trim();
                 let loadingText = 'Saving...';
-                if (/save changes/i.test(rawText)) {
+                if (/^(submitting|creating|saving|updating|deleting)\b/i.test(rawText)) {
+                    loadingText = rawText.endsWith('...') ? rawText : rawText + '...';
+                } else if (/save changes/i.test(rawText)) {
                     loadingText = 'Saving Changes...';
                 } else if (/create/i.test(rawText)) {
                     loadingText = 'Creating...';
@@ -628,7 +656,11 @@
                 }
 
                 submitBtn.classList.add('submitting-loading');
-                submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2 align-middle" role="status" aria-hidden="true"></span><span>${loadingText}</span>`;
+                if (submitBtn.tagName === 'INPUT') {
+                    submitBtn.value = loadingText;
+                } else {
+                    submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2 align-middle" role="status" aria-hidden="true"></span><span>${loadingText}</span>`;
+                }
                 submitBtn.style.pointerEvents = 'none';
 
                 setTimeout(function () {

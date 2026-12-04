@@ -625,7 +625,7 @@ textarea.form-control-custom {
             <a href="/admin/enquiries/lots/" class="btn-dash-light">
                 <i class="bi bi-arrow-left"></i> Cancel
             </a>
-            <button type="submit" form="addLotForm" id="submitLotTopBtn" class="btn-dash-primary">
+            <button type="submit" form="addLotForm" id="submitLotTopBtn" data-no-loading="true" class="btn-dash-primary">
                 <i class="bi bi-plus-lg fs-6"></i> Create Lot Listing
             </button>
         </div>
@@ -1571,7 +1571,7 @@ textarea.form-control-custom {
 
                 <!-- 3. Sticky Action Box -->
                 <div class="card admin-form-card card-sidebar-action border-0 shadow-sm p-4 sticky-action-box">
-                    <button type="submit" form="addLotForm" id="submitLotBottomBtn"
+                    <button type="submit" form="addLotForm" id="submitLotBottomBtn" data-no-loading="true"
                         class="btn btn-primary btn-lg w-100 py-2.5 rounded-3 fw-bold d-inline-flex align-items-center justify-content-center gap-2 mb-2 shadow-sm">
                         <i class="bi bi-plus-circle-fill"></i> Create Lot Listing
                     </button>
@@ -3220,8 +3220,34 @@ document.addEventListener('DOMContentLoaded', function () {
     // 11. Form Validation on Submit & Loading Spinners
     // -------------------------------------------------------------
     const addLotForm = document.getElementById('addLotForm');
+    const submitLotTopBtn = document.getElementById('submitLotTopBtn');
+    const submitLotBottomBtn = document.getElementById('submitLotBottomBtn');
+    let isSubmittingLot = false;
+
+    function resetLotSubmitButtons() {
+        isSubmittingLot = false;
+        [submitLotTopBtn, submitLotBottomBtn].forEach(btn => {
+            if (!btn) return;
+            btn.disabled = false;
+            btn.style.pointerEvents = '';
+            if (btn.dataset.origHtml) {
+                btn.innerHTML = btn.dataset.origHtml;
+            }
+        });
+    }
+
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted) {
+            resetLotSubmitButtons();
+        }
+    });
+
     if (addLotForm) {
         addLotForm.addEventListener('submit', function (e) {
+            if (isSubmittingLot) {
+                e.preventDefault();
+                return;
+            }
             let isValid = true;
             let firstInvalidEl = null;
 
@@ -3324,16 +3350,18 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             // Loading state on submit buttons
-            const submitLotTopBtn = document.getElementById('submitLotTopBtn');
-            const submitLotBottomBtn = document.getElementById('submitLotBottomBtn');
-            if (submitLotTopBtn) {
-                submitLotTopBtn.disabled = true;
-                submitLotTopBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Submitting...';
-            }
-            if (submitLotBottomBtn) {
-                submitLotBottomBtn.disabled = true;
-                submitLotBottomBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Submitting...';
-            }
+            isSubmittingLot = true;
+            [submitLotTopBtn, submitLotBottomBtn].forEach(btn => {
+                if (!btn) return;
+                if (!btn.dataset.origHtml) {
+                    btn.dataset.origHtml = btn.innerHTML;
+                }
+                btn.style.pointerEvents = 'none';
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Submitting...';
+                setTimeout(() => {
+                    btn.disabled = true;
+                }, 10);
+            });
         });
     }
 
