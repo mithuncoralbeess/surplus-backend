@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib import admin
-from .models import AdminDetails, AdminPasswordResetOTP, VendorDetails, ProductImage
+from .models import AdminDetails, AdminPasswordResetOTP, AdminPasswordActivityLog, VendorDetails, ProductImage
 
 
 class AdminDetailsForm(forms.ModelForm):
@@ -67,9 +67,18 @@ class AdminDetailsAdmin(admin.ModelAdmin):
 
 @admin.register(AdminPasswordResetOTP)
 class AdminPasswordResetOTPAdmin(admin.ModelAdmin):
-    list_display = ("id", "admin", "email", "otp", "is_used", "created_at")
+    list_display = ("id", "admin", "email", "otp", "ip_address", "location", "is_used", "created_at")
     list_filter = ("is_used", "created_at")
-    search_fields = ("email", "otp", "admin__username")
+    search_fields = ("email", "otp", "ip_address", "location", "admin__username")
+    readonly_fields = ("created_at",)
+
+
+@admin.register(AdminPasswordActivityLog)
+class AdminPasswordActivityLogAdmin(admin.ModelAdmin):
+    list_display = ("id", "email", "action", "status", "ip_address", "location", "created_at")
+    list_filter = ("action", "status", "created_at")
+    search_fields = ("email", "ip_address", "location", "details", "admin__username")
+    readonly_fields = ("created_at",)
 
 
 admin.site.register(VendorDetails)

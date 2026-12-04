@@ -360,6 +360,9 @@ class AdminPasswordResetOTP(models.Model):
     )
     email = models.EmailField(db_index=True)
     otp = models.CharField(max_length=6)
+    ip_address = models.CharField(max_length=64, blank=True, default="")
+    location = models.CharField(max_length=255, blank=True, default="")
+    user_agent = models.CharField(max_length=255, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     is_used = models.BooleanField(default=False, db_index=True)
 
@@ -3175,4 +3178,52 @@ class NewsletterDispatchLog(models.Model):
 
     def __str__(self):
         return f"Issue {self.issue_number:03d} ({self.issue_month}) -> {self.email} [{self.status}]"
+
+
+class AdminPasswordActivityLog(models.Model):
+    """
+    Security audit log recording every admin password change or OTP reset attempt
+    with timestamp, client IP address, resolved geolocation, and user agent.
+    """
+    ACTION_CHOICES = (
+        ("OTP_REQUEST", "OTP Reset Requested"),
+        ("OTP_VERIFY_SUCCESS", "Password Reset Completed (OTP)"),
+        ("OTP_VERIFY_FAILED", "Failed OTP Reset Attempt"),
+        ("PASSWORD_CHANGE_SUCCESS", "Password Changed (Profile)"),
+        ("PASSWORD_CHANGE_FAILED", "Failed Password Change Attempt"),
+    )
+    STATUS_CHOICES = (
+        ("REQUESTED", "Requested"),
+        ("SUCCESS", "Success"),
+        ("FAILED", "Failed"),
+    )
+
+    admin = models.ForeignKey(
+        AdminDetails,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="password_activity_logs",
+    )
+    email = models.EmailField(db_index=True)
+    action = models.CharField(max_length=40, choices=ACTION_CHOICES, db_index=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="SUCCESS", db_index=True)
+    ip_address = models.CharField(max_length=64, blank=True, default="")
+    location = models.CharField(max_length=255, blank=True, default="")
+    user_agent = models.CharField(max_length=255, blank=True, default="")
+    details = models.CharField(max_length=255, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = "Admin Password Activity Log"
+        verbose_name_plural = "Admin Password Activity Logs"
+        db_table = "admin_password_activity_logs"
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["email", "created_at"], name="idx_adm_pw_email_dt"),
+            models.Index(fields=["action", "created_at"], name="idx_adm_pw_act_dt"),
+        ]
+
+    def __str__(self):
+        return f"{self.email} | {self.action} ({self.status}) @ {self.ip_address or 'unknown'}"
 

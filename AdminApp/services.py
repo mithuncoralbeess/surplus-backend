@@ -273,7 +273,14 @@ class EmailService:
 
     @classmethod
     def send_admin_password_reset_otp(
-        cls, email: str, otp: str, first_name="SuperAdmin", target_account_email=None
+        cls,
+        email: str,
+        otp: str,
+        first_name="SuperAdmin",
+        target_account_email=None,
+        ip_address: str = "",
+        location: str = "",
+        requested_at: str = "",
     ) -> bool:
         """SuperAdmin 6-digit OTP email (routes dummy super@gmail.com resets to contact@surplusmarket.com)."""
         clean_target = (target_account_email or email or "").strip().lower()
@@ -287,11 +294,217 @@ class EmailService:
                 "otp": otp,
                 "first_name": first_name,
                 "target_account_email": clean_target,
+                "ip_address": ip_address or "Unknown",
+                "location": location or "Unknown",
+                "requested_at": requested_at or "",
             },
         )
         return cls.send_email(
             delivery_email, "Surplus Admin - Password Reset OTP", html_content, "AdminOTP"
         )
+
+    @staticmethod
+    def get_request_client_telemetry(request, lookup_geo: bool = True) -> dict:
+        """
+        Extract client IP address, user-agent, formatted datetime, and resolved geolocation
+        from an incoming Django/DRF request without raising on proxy or network errors.
+        """
+        import ipaddress
+        from django.core.cache import cache
+        from django.utils import timezone
+
+        now_utc = timezone.now()
+        now_local = timezone.localtime(now_utc)
+        tz_label = now_local.tzname() or "Local"
+        timestamp_display = (
+            f"{now_local.strftime('%Y-%m-%d %H:%M:%S')} {tz_label} "
+            f"({now_utc.strftime('%H:%M:%S')} UTC)"
+        )
+
+        meta = getattr(request, "META", {}) or {}
+        raw_ip = (
+            meta.get("HTTP_CF_CONNECTING_IP")
+            or meta.get("HTTP_X_REAL_IP")
+            or (meta.get("HTTP_X_FORWARDED_FOR") or "").split(",")[0].strip()
+            or meta.get("REMOTE_ADDR")
+            or ""
+        ).strip()
+
+        # Strip port if reverse proxy appended `:port` to IPv4 address
+        if raw_ip.count(":") == 1 and "." in raw_ip:
+            raw_ip = raw_ip.split(":", 1)[0].strip()
+
+        user_agent = (meta.get("HTTP_USER_AGENT") or "")[:255]
+
+        location = ""
+        is_private = False
+        if raw_ip:
+            try:
+                ip_obj = ipaddress.ip_address(raw_ip)
+                if ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_reserved or ip_obj.is_link_local:
+                    is_private = True
+                    location = "Localhost / Private Network"
+            except ValueError:
+                pass
+
+        if not location:
+            cf_city = (meta.get("HTTP_CF_IPCITY") or meta.get("HTTP_X_VERCEL_IP_CITY") or "").strip()
+            cf_region = (meta.get("HTTP_CF_REGION") or meta.get("HTTP_X_VERCEL_IP_COUNTRY_REGION") or "").strip()
+            cf_country = (meta.get("HTTP_CF_IPCOUNTRY") or meta.get("HTTP_X_VERCEL_IP_COUNTRY") or "").strip()
+            if cf_country.upper() in ("XX", "T1"):
+                cf_country = ""
+            header_parts = [p for p in (cf_city, cf_region, cf_country) if p]
+
+            if raw_ip and lookup_geo and not is_private:
+                cache_key = f"geoip_loc_{raw_ip}"
+                cached_loc = cache.get(cache_key)
+                if cached_loc:
+                    location = cached_loc
+                else:
+                    try:
+                        resp = requests.get(f"https://ipwho.is/{raw_ip}", timeout=1.5)
+                        if resp.status_code == 200:
+                            geo = resp.json() or {}
+                            if geo.get("success"):
+                                parts = [
+                                    (geo.get("city") or "").strip(),
+                                    (geo.get("region") or "").strip(),
+                                    (geo.get("country") or "").strip(),
+                                ]
+                                resolved = ", ".join(p for p in parts if p)
+                                if resolved:
+                                    location = resolved
+                                    cache.set(cache_key, resolved, timeout=86400)
+                    except Exception:
+                        pass
+
+            if not location and header_parts:
+                location = ", ".join(header_parts)
+            if not location:
+                location = "Unknown Location"
+
+        return {
+            "ip_address": raw_ip or "Unknown",
+            "location": location[:255],
+            "user_agent": user_agent,
+            "timestamp": now_local,
+            "timestamp_display": timestamp_display,
+        }
+
+    @classmethod
+    def send_admin_password_activity_alert(
+        cls,
+        target_email: str,
+        action_label: str,
+        status: str,
+        telemetry: dict,
+        details: str = "",
+    ) -> bool:
+        """Send a security alert email to contact@surplusmarket.com (and non-dummy target admin)."""
+        from django.utils.html import escape
+
+        status_color = "#dc2626" if status == "FAILED" else ("#0a5c48" if status == "SUCCESS" else "#d97706")
+        html_content = f"""
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 580px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+            <div style="background: #0f172a; padding: 20px 24px; color: #ffffff;">
+                <h2 style="margin: 0; font-size: 18px;">Surplus Admin Security Alert</h2>
+                <p style="margin: 4px 0 0 0; font-size: 13px; color: #cbd5e1;">Admin password reset / change activity detected</p>
+            </div>
+            <div style="padding: 24px; color: #1e293b; font-size: 14px; line-height: 1.6;">
+                <p style="margin: 0 0 16px 0;">
+                    <span style="display: inline-block; padding: 4px 10px; border-radius: 999px; background: {status_color}; color: #ffffff; font-size: 12px; font-weight: 700;">{escape(status)}</span>
+                    &nbsp; <strong>{escape(action_label)}</strong>
+                </p>
+                <table style="width: 100%; border-collapse: collapse; font-size: 13.5px;">
+                    <tr><td style="padding: 8px 0; color: #64748b; width: 140px; border-bottom: 1px solid #f1f5f9;">Admin Account</td><td style="padding: 8px 0; font-weight: 600; border-bottom: 1px solid #f1f5f9;">{escape(target_email)}</td></tr>
+                    <tr><td style="padding: 8px 0; color: #64748b; border-bottom: 1px solid #f1f5f9;">Date &amp; Time</td><td style="padding: 8px 0; font-weight: 600; border-bottom: 1px solid #f1f5f9;">{escape(telemetry.get('timestamp_display', ''))}</td></tr>
+                    <tr><td style="padding: 8px 0; color: #64748b; border-bottom: 1px solid #f1f5f9;">IP Address</td><td style="padding: 8px 0; font-family: monospace; font-weight: 600; border-bottom: 1px solid #f1f5f9;">{escape(telemetry.get('ip_address', 'Unknown'))}</td></tr>
+                    <tr><td style="padding: 8px 0; color: #64748b; border-bottom: 1px solid #f1f5f9;">Location</td><td style="padding: 8px 0; font-weight: 600; border-bottom: 1px solid #f1f5f9;">{escape(telemetry.get('location', 'Unknown'))}</td></tr>
+                    <tr><td style="padding: 8px 0; color: #64748b; border-bottom: 1px solid #f1f5f9;">Device / Agent</td><td style="padding: 8px 0; font-size: 12px; color: #475569; border-bottom: 1px solid #f1f5f9;">{escape(telemetry.get('user_agent') or 'Unknown')}</td></tr>
+                    {f'<tr><td style="padding: 8px 0; color: #64748b;">Details</td><td style="padding: 8px 0; color: #475569;">{escape(details)}</td></tr>' if details else ''}
+                </table>
+            </div>
+        </div>
+        """
+        recipients = ["contact@surplusmarket.com"]
+        clean_target = (target_email or "").strip().lower()
+        if (
+            clean_target
+            and clean_target not in {"contact@surplusmarket.com", "super@gmail.com", "mithun.coralbees@gmail.com"}
+            and not clean_target.endswith("@surplus.local")
+        ):
+            recipients.append(clean_target)
+
+        return cls.send_email(
+            recipients,
+            f"Admin Security Alert: {action_label} ({target_email})",
+            html_content,
+            "AdminSecurityAlert",
+        )
+
+    @classmethod
+    def record_admin_password_activity(
+        cls,
+        request,
+        email: str,
+        action: str,
+        status: str = "SUCCESS",
+        admin_user=None,
+        details: str = "",
+        send_alert: bool = True,
+        telemetry: dict = None,
+    ):
+        """
+        Persist AdminPasswordActivityLog + create SuperAdmin AdminNotification + dispatch email alert
+        capturing datetime, IP address, and geolocation for any password change/reset attempt.
+        """
+        from .models import AdminPasswordActivityLog
+
+        info = telemetry or cls.get_request_client_telemetry(request)
+        clean_email = (email or "").strip().lower() or "unknown@surplus.local"
+
+        log_row = AdminPasswordActivityLog.objects.create(
+            admin=admin_user,
+            email=clean_email,
+            action=action,
+            status=status,
+            ip_address=info["ip_address"][:64],
+            location=info["location"][:255],
+            user_agent=info["user_agent"][:255],
+            details=(details or "")[:255],
+        )
+
+        action_labels = dict(AdminPasswordActivityLog.ACTION_CHOICES)
+        action_label = action_labels.get(action, action)
+
+        try:
+            create_admin_notification(
+                title=f"Admin Security: {action_label}",
+                message=(
+                    f"{clean_email} | {action_label} ({status}) at {info['timestamp_display']} "
+                    f"| IP: {info['ip_address']} | Location: {info['location']}"
+                    + (f" | {details}" if details else "")
+                ),
+                notification_type="SYSTEM",
+                action_url="/admin/profile/",
+                for_superadmins_only=True,
+            )
+        except Exception as exc:
+            logger.warning(f"Failed creating admin security notification: {exc}")
+
+        if send_alert:
+            try:
+                cls.send_admin_password_activity_alert(
+                    target_email=clean_email,
+                    action_label=action_label,
+                    status=status,
+                    telemetry=info,
+                    details=details,
+                )
+            except Exception as exc:
+                logger.warning(f"Failed sending admin password security alert email: {exc}")
+
+        return log_row
 
     @classmethod
     def notify_admin_rfq_submitted(cls, buyer_info: dict, items_list: list = None, rfq=None) -> bool:

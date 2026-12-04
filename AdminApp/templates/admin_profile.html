@@ -391,6 +391,72 @@
             </div>
         </div>
     </div>
+
+    <!-- Password & Reset Security Audit Log -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mt-4">
+        <div class="card-header bg-white border-bottom px-4 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div>
+                <h5 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
+                    <i class="bi bi-shield-lock text-primary"></i>
+                    <span>Password Change &amp; Reset Security Log</span>
+                </h5>
+                <p class="text-secondary small mb-0">
+                    Tracks date &amp; time, client IP address, and resolved location for password change and OTP reset attempts.
+                </p>
+            </div>
+            <span class="badge bg-light text-secondary border font-monospace">Latest {{ password_activity_logs|length|default:0 }} Events</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" style="font-size: 0.84rem;">
+                <thead class="table-light text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.04em;">
+                    <tr>
+                        <th class="ps-4">Date &amp; Time</th>
+                        <th>Account</th>
+                        <th>Action</th>
+                        <th>IP Address</th>
+                        <th>Location</th>
+                        <th class="pe-4">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in password_activity_logs %}
+                    <tr>
+                        <td class="ps-4 text-nowrap">
+                            <div class="fw-semibold text-dark">{{ log.created_at|date:"M d, Y H:i:s" }}</div>
+                            <div class="small text-muted" style="font-size: 0.72rem;">{{ log.created_at|timesince }} ago</div>
+                        </td>
+                        <td class="fw-medium text-dark">{{ log.email }}</td>
+                        <td>
+                            <div class="fw-semibold text-dark">{{ log.get_action_display }}</div>
+                            {% if log.details %}
+                            <div class="small text-muted" style="font-size: 0.73rem;">{{ log.details }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="font-monospace text-dark text-nowrap">{{ log.ip_address|default:"Unknown" }}</td>
+                        <td>
+                            <span class="text-dark"><i class="bi bi-geo-alt text-danger me-1"></i>{{ log.location|default:"Unknown" }}</span>
+                        </td>
+                        <td class="pe-4">
+                            {% if log.status == 'SUCCESS' %}
+                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1">Success</span>
+                            {% elif log.status == 'FAILED' %}
+                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1">Failed</span>
+                            {% else %}
+                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-1">{{ log.status|title }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-muted">
+                            No password change or OTP reset events recorded yet.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>
 
 <style>

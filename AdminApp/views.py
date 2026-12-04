@@ -34,6 +34,7 @@ from .models import (
     AdminDetails,
     VendorDetails,
     AdminPasswordResetOTP,
+    AdminPasswordActivityLog,
     ContentPage,
     BlogPost,
     SellerProductEnquiry,
@@ -488,8 +489,18 @@ def super_admin_password_reset(request):
         )
 
     email = serializer.validated_data["email"].strip().lower()
+    telemetry = EmailService.get_request_client_telemetry(request)
     admin_user = AdminDetails.objects.filter(email__iexact=email).first()
     if not admin_user:
+        EmailService.record_admin_password_activity(
+            request=request,
+            email=email,
+            action="OTP_REQUEST",
+            status="FAILED",
+            details="Password reset OTP requested for unregistered admin email",
+            send_alert=True,
+            telemetry=telemetry,
+        )
         return Response(
             {
                 "success": True,
@@ -500,7 +511,14 @@ def super_admin_password_reset(request):
 
     otp = f"{secrets.SystemRandom().randint(100000, 999999)}"
     AdminPasswordResetOTP.objects.filter(admin=admin_user, is_used=False).update(is_used=True)
-    AdminPasswordResetOTP.objects.create(admin=admin_user, email=admin_user.email.lower(), otp=otp)
+    AdminPasswordResetOTP.objects.create(
+        admin=admin_user,
+        email=admin_user.email.lower(),
+        otp=otp,
+        ip_address=telemetry["ip_address"][:64],
+        location=telemetry["location"][:255],
+        user_agent=telemetry["user_agent"][:255],
+    )
 
     delivery_email = (
         "contact@surplusmarket.com"
@@ -512,6 +530,19 @@ def super_admin_password_reset(request):
         otp=otp,
         first_name=admin_user.first_name or "SuperAdmin",
         target_account_email=admin_user.email,
+        ip_address=telemetry["ip_address"],
+        location=telemetry["location"],
+        requested_at=telemetry["timestamp_display"],
+    )
+    EmailService.record_admin_password_activity(
+        request=request,
+        email=admin_user.email,
+        action="OTP_REQUEST",
+        status="REQUESTED",
+        admin_user=admin_user,
+        details=f"OTP dispatched to {delivery_email}",
+        send_alert=False,
+        telemetry=telemetry,
     )
 
     msg = (
@@ -533,8 +564,8 @@ def super_admin_password_reset(request):
 @permission_classes([AllowAny])
 def super_admin_verify_otp(request):
     """
-    Validates OTP, updates password salt/hash, increments session_version,
-    invalidates cache (admin_version_<id>), and flushes active session.
+    Validates OTP (with 5-attempt lockout), updates password salt/hash, increments session_version,
+    records client datetime/IP/location, invalidates cache, and flushes active session.
     """
     serializer = SuperAdminVerifyOTPSerializer(data=request.data)
     if not serializer.is_valid():
@@ -549,12 +580,41 @@ def super_admin_verify_otp(request):
     email = serializer.validated_data["email"].strip().lower()
     otp_code = serializer.validated_data["otp"].strip()
     new_password = serializer.validated_data["new_password"]
+    telemetry = EmailService.get_request_client_telemetry(request)
 
     admin_user = AdminDetails.objects.filter(email__iexact=email).first()
     if not admin_user:
+        EmailService.record_admin_password_activity(
+            request=request,
+            email=email,
+            action="OTP_VERIFY_FAILED",
+            status="FAILED",
+            details="OTP verification attempted for unknown admin email",
+            send_alert=True,
+            telemetry=telemetry,
+        )
         return Response(
             {"success": False, "message": "Invalid request."},
             status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    fail_cache_key = f"admin_otp_fails_{admin_user.id}"
+    fail_count = cache.get(fail_cache_key, 0)
+    if fail_count >= 5:
+        AdminPasswordResetOTP.objects.filter(admin=admin_user, is_used=False).update(is_used=True)
+        EmailService.record_admin_password_activity(
+            request=request,
+            email=admin_user.email,
+            action="OTP_VERIFY_FAILED",
+            status="FAILED",
+            admin_user=admin_user,
+            details="OTP locked after 5 failed attempts",
+            send_alert=True,
+            telemetry=telemetry,
+        )
+        return Response(
+            {"success": False, "message": "Too many failed OTP attempts. Please request a new OTP."},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
         )
 
     otp_record = (
@@ -568,11 +628,26 @@ def super_admin_verify_otp(request):
     )
 
     if not otp_record or not otp_record.is_valid():
+        new_fails = fail_count + 1
+        cache.set(fail_cache_key, new_fails, timeout=600)
+        if new_fails >= 5:
+            AdminPasswordResetOTP.objects.filter(admin=admin_user, is_used=False).update(is_used=True)
+        EmailService.record_admin_password_activity(
+            request=request,
+            email=admin_user.email,
+            action="OTP_VERIFY_FAILED",
+            status="FAILED",
+            admin_user=admin_user,
+            details=f"Invalid or expired OTP (attempt {new_fails}/5)",
+            send_alert=True,
+            telemetry=telemetry,
+        )
         return Response(
             {"success": False, "message": "Invalid or expired OTP."},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
+    cache.delete(fail_cache_key)
     otp_record.is_used = True
     otp_record.save()
 
@@ -591,6 +666,17 @@ def super_admin_verify_otp(request):
 
     cache_key = f"admin_version_{admin_user.id}"
     cache.set(cache_key, admin_user.session_version, timeout=86400)
+
+    EmailService.record_admin_password_activity(
+        request=request,
+        email=admin_user.email,
+        action="OTP_VERIFY_SUCCESS",
+        status="SUCCESS",
+        admin_user=admin_user,
+        details=f"Password reset completed (session_version -> {admin_user.session_version})",
+        send_alert=True,
+        telemetry=telemetry,
+    )
 
     if request.session.get("adminid") == admin_user.id:
         request.session.flush()
@@ -4873,6 +4959,15 @@ def admin_profile_view(request):
 
         # 3. Verify current password matches DB
         if not admin_user.check_password(old_password):
+            EmailService.record_admin_password_activity(
+                request=request,
+                email=admin_user.email,
+                action="PASSWORD_CHANGE_FAILED",
+                status="FAILED",
+                admin_user=admin_user,
+                details="Incorrect current password entered in Admin Profile",
+                send_alert=True,
+            )
             msg = "Incorrect current password. Please re-enter your valid current password."
             if is_ajax:
                 return JsonResponse({"success": False, "message": msg}, status=400)
@@ -4931,6 +5026,16 @@ def admin_profile_view(request):
         except Exception as e:
             logger.warning(f"Error syncing django auth user on admin password change: {e}")
 
+        EmailService.record_admin_password_activity(
+            request=request,
+            email=admin_user.email,
+            action="PASSWORD_CHANGE_SUCCESS",
+            status="SUCCESS",
+            admin_user=admin_user,
+            details=f"Password updated in Admin Profile (session_version -> {admin_user.session_version})",
+            send_alert=True,
+        )
+
         success_msg = "Your password has been changed successfully! Your session has been renewed."
         if is_ajax:
             return JsonResponse({"success": True, "message": success_msg})
@@ -4939,11 +5044,18 @@ def admin_profile_view(request):
 
     # GET Request: Render Profile
     pending_admins = AdminDetails.objects.filter(status=False).count() if is_super else 0
+    activity_qs = (
+        AdminPasswordActivityLog.objects.all()
+        if is_super
+        else AdminPasswordActivityLog.objects.filter(admin=admin_user)
+    )
+    password_activity_logs = list(activity_qs.order_by("-created_at")[:15])
 
     context = {
         "admin": admin_user,
         "is_super_admin": is_super,
         "pending_admins_count": pending_admins,
+        "password_activity_logs": password_activity_logs,
     }
     return render(request, "admin_profile.html", context)
 
