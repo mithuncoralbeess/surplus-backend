@@ -325,7 +325,11 @@ def admin_login(request):
     - Session setup: adminid and session_version
     - Role-based routing: SuperAdmin, XLSX Admin, Admin, Vendor
     """
-    req_data = dict(request.data or {})
+    raw_data = request.data
+    if hasattr(raw_data, "dict"):
+        req_data = raw_data.dict()
+    else:
+        req_data = dict(raw_data or {})
     if request.method == "GET":
         # If no credentials passed in GET parameters, render the HTML login page
         if "user_email" not in request.GET and "email" not in request.GET and "username" not in request.GET:
@@ -353,34 +357,42 @@ def admin_login(request):
     user_pass = serializer.validated_data["resolved_password"]
 
     admin_user = None
-    admin_qs = AdminDetails.objects.filter(
-        email__iexact=identifier
-    ) | AdminDetails.objects.filter(username__iexact=identifier)
-
-    candidate = admin_qs.first()
-    if not candidate and identifier.upper().startswith("ADM-"):
+    inactive_matched_candidate = None
+    candidates = list(
+        (
+            AdminDetails.objects.filter(email__iexact=identifier)
+            | AdminDetails.objects.filter(username__iexact=identifier)
+        ).distinct()
+    )
+    if not candidates and identifier.upper().startswith("ADM-"):
         adm_id_clean = identifier[4:].strip()
         if adm_id_clean.isdigit():
-            candidate = AdminDetails.objects.filter(id=int(adm_id_clean)).first()
+            candidates = list(AdminDetails.objects.filter(id=int(adm_id_clean)))
 
-    if candidate:
+    candidate = candidates[0] if candidates else None
+    for cand in candidates:
         is_pass_valid = False
         try:
             # Model handles PBKDF2 and auto-upgrades legacy SHA-256 hashes
-            is_pass_valid = candidate.check_password(user_pass)
+            is_pass_valid = cand.check_password(user_pass)
         except (ValueError, AttributeError):
             pass
 
         if is_pass_valid:
-            if not candidate.status:
-                return Response(
-                    {
-                        "success": False,
-                        "message": "Your account is pending SuperAdmin approval. Please wait for SuperAdmin to approve your account before logging in.",
-                    },
-                    status=status.HTTP_403_FORBIDDEN,
-                )
-            admin_user = candidate
+            if not cand.status:
+                inactive_matched_candidate = cand
+                continue
+            admin_user = cand
+            break
+
+    if not admin_user and inactive_matched_candidate:
+        return Response(
+            {
+                "success": False,
+                "message": "Your account is pending SuperAdmin approval. Please wait for SuperAdmin to approve your account before logging in.",
+            },
+            status=status.HTTP_403_FORBIDDEN,
+        )
 
     # Fallback Auth: Standard Django authenticate for superusers ONLY if not registered in AdminDetails
     if not admin_user and not candidate:
@@ -8692,8 +8704,7 @@ def vendor_register(request):
     mobile_number = data.get("resolved_mobile_number", "")
     confirm_pass = data["resolved_password"]
 
-    salt = uuid.uuid4().hex
-    enc_pass = hashlib.sha256(salt.encode() + confirm_pass.encode()).hexdigest() + ":" + salt
+    enc_pass = VendorDetails.hash_password(confirm_pass)
 
     vendor_user = VendorDetails.objects.create(
         username=username,
@@ -8732,7 +8743,9 @@ def vendor_login(request):
         )
 
     # Reusing AdminLoginSerializer as it only takes email/username and password
-    serializer = AdminLoginSerializer(data=request.data)
+    raw_data = request.data
+    req_data = raw_data.dict() if hasattr(raw_data, "dict") else dict(raw_data or {})
+    serializer = AdminLoginSerializer(data=req_data)
     if not serializer.is_valid():
         return Response(
             {"success": False, "errors": serializer.errors},
@@ -8743,24 +8756,32 @@ def vendor_login(request):
     user_pass = serializer.validated_data["resolved_password"]
 
     vendor_user = None
-    vendor_qs = VendorDetails.objects.filter(
-        email__iexact=identifier
-    ) | VendorDetails.objects.filter(username__iexact=identifier)
+    inactive_vendor = None
+    vendor_candidates = list(
+        (
+            VendorDetails.objects.filter(email__iexact=identifier)
+            | VendorDetails.objects.filter(username__iexact=identifier)
+        ).distinct()
+    )
 
-    if vendor_qs.exists():
-        candidate = vendor_qs.first()
-        if not candidate.status:
-            return Response(
-                {"success": False, "message": "Account is inactive."},
-                status=status.HTTP_403_FORBIDDEN,
-            )
+    for candidate in vendor_candidates:
+        is_valid = False
         try:
-            stored_hash, salt = candidate.pass_word.split(":")
-            computed_hash = hashlib.sha256(salt.encode() + user_pass.encode()).hexdigest()
-            if computed_hash == stored_hash:
-                vendor_user = candidate
+            is_valid = candidate.check_password(user_pass)
         except (ValueError, AttributeError):
             pass
+        if is_valid:
+            if not candidate.status:
+                inactive_vendor = candidate
+                continue
+            vendor_user = candidate
+            break
+
+    if not vendor_user and inactive_vendor:
+        return Response(
+            {"success": False, "message": "Account is inactive."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
 
     if not vendor_user:
         return Response(
