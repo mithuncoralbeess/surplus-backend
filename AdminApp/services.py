@@ -67,8 +67,15 @@ class EmailService:
         if service_name in admin_services:
             to_recipients = ["contact@surplusmarket.com"]
         else:
-            # Exclude super@gmail.com, mithun.coralbees, or any other staff emails from receiving alerts
-            if service_name != "AdminOTP":
+            # Exclude super@gmail.com, mithun.coralbees, or any other staff dummy emails from receiving alerts
+            if service_name == "AdminOTP":
+                to_recipients = [
+                    "contact@surplusmarket.com"
+                    if r.lower() in {"super@gmail.com"} or r.lower().endswith("@surplus.local")
+                    else r
+                    for r in to_recipients
+                ]
+            else:
                 to_recipients = [
                     r for r in to_recipients
                     if r.lower() not in {"super@gmail.com", "mithun.coralbees@gmail.com"}
@@ -265,14 +272,25 @@ class EmailService:
         return cls.send_email(to_email, "Surplus Market - Password Changed", html_content, "PasswordReset")
 
     @classmethod
-    def send_admin_password_reset_otp(cls, email: str, otp: str, first_name="SuperAdmin") -> bool:
-        """SuperAdmin 6-digit OTP email."""
+    def send_admin_password_reset_otp(
+        cls, email: str, otp: str, first_name="SuperAdmin", target_account_email=None
+    ) -> bool:
+        """SuperAdmin 6-digit OTP email (routes dummy super@gmail.com resets to contact@surplusmarket.com)."""
+        clean_target = (target_account_email or email or "").strip().lower()
+        delivery_email = (email or "").strip().lower()
+        if delivery_email == "super@gmail.com" or delivery_email.endswith("@surplus.local"):
+            delivery_email = "contact@surplusmarket.com"
+
         html_content = render_to_string(
             "FinalTemplates/partials/email_partials/email_admin_password_reset_otp.html",
-            {"otp": otp, "first_name": first_name},
+            {
+                "otp": otp,
+                "first_name": first_name,
+                "target_account_email": clean_target,
+            },
         )
         return cls.send_email(
-            email, f"Surplus Admin - Password Reset OTP [{otp}]", html_content, "AdminOTP"
+            delivery_email, "Surplus Admin - Password Reset OTP", html_content, "AdminOTP"
         )
 
     @classmethod

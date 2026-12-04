@@ -488,9 +488,8 @@ def super_admin_password_reset(request):
         )
 
     email = serializer.validated_data["email"].strip().lower()
-    try:
-        admin_user = AdminDetails.objects.get(email=email)
-    except AdminDetails.DoesNotExist:
+    admin_user = AdminDetails.objects.filter(email__iexact=email).first()
+    if not admin_user:
         return Response(
             {
                 "success": True,
@@ -501,13 +500,30 @@ def super_admin_password_reset(request):
 
     otp = f"{secrets.SystemRandom().randint(100000, 999999)}"
     AdminPasswordResetOTP.objects.filter(admin=admin_user, is_used=False).update(is_used=True)
-    AdminPasswordResetOTP.objects.create(admin=admin_user, email=email, otp=otp)
-    EmailService.send_admin_password_reset_otp(email=email, otp=otp)
+    AdminPasswordResetOTP.objects.create(admin=admin_user, email=admin_user.email.lower(), otp=otp)
+
+    delivery_email = (
+        "contact@surplusmarket.com"
+        if email == "super@gmail.com" or email.endswith("@surplus.local")
+        else admin_user.email
+    )
+    EmailService.send_admin_password_reset_otp(
+        email=delivery_email,
+        otp=otp,
+        first_name=admin_user.first_name or "SuperAdmin",
+        target_account_email=admin_user.email,
+    )
+
+    msg = (
+        f"6-digit OTP sent to {delivery_email} for {admin_user.email} (valid for 10 minutes)."
+        if delivery_email.lower() != admin_user.email.lower()
+        else "6-digit OTP dispatched to your registered email (valid for 10 minutes)."
+    )
 
     return Response(
         {
             "success": True,
-            "message": "6-digit OTP dispatched to your registered email (valid for 10 minutes).",
+            "message": msg,
         },
         status=status.HTTP_200_OK,
     )
@@ -522,8 +538,11 @@ def super_admin_verify_otp(request):
     """
     serializer = SuperAdminVerifyOTPSerializer(data=request.data)
     if not serializer.is_valid():
+        first_err = next(iter(serializer.errors.values()))[0] if serializer.errors else "Invalid input."
+        if isinstance(first_err, list):
+            first_err = first_err[0]
         return Response(
-            {"success": False, "errors": serializer.errors},
+            {"success": False, "message": str(first_err), "errors": serializer.errors},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
@@ -531,9 +550,8 @@ def super_admin_verify_otp(request):
     otp_code = serializer.validated_data["otp"].strip()
     new_password = serializer.validated_data["new_password"]
 
-    try:
-        admin_user = AdminDetails.objects.get(email=email)
-    except AdminDetails.DoesNotExist:
+    admin_user = AdminDetails.objects.filter(email__iexact=email).first()
+    if not admin_user:
         return Response(
             {"success": False, "message": "Invalid request."},
             status=status.HTTP_400_BAD_REQUEST,

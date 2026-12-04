@@ -140,7 +140,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 });
                 const data = await res.json();
                 if (res.ok && data.success) {
-                    showModalAlert("OTP generated! (Logged in server console in dev mode).", true);
+                    showModalAlert(data.message || "6-digit OTP sent! Please check your email.", true);
                     setTimeout(() => {
                         otpStep1.classList.add("d-none");
                         otpStep2.classList.remove("d-none");
