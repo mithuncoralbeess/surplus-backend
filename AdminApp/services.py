@@ -41,7 +41,7 @@ class EmailService:
         }
 
     @classmethod
-    def send_email(cls, to_email, subject: str, html_content: str, service_name=None, context=None) -> bool:
+    def send_email(cls, to_email, subject: str, html_content: str, service_name=None, context=None, inline_images=None) -> bool:
         """
         Dispatches email via ZeptoMail REST API with Django SMTP / Brevo fallback.
         Supports single email string, comma-separated string, or list/tuple of recipients.
@@ -106,6 +106,15 @@ class EmailService:
                 "subject": subject,
                 "htmlbody": html_content,
             }
+            if inline_images:
+                payload["inline_images"] = [
+                    {
+                        "mime_type": f"image/{subtype}",
+                        "content": base64.b64encode(img_bytes).decode("ascii"),
+                        "cid": cid,
+                    }
+                    for cid, img_bytes, subtype, _fname in inline_images
+                ]
 
             try:
                 response = requests.post(
@@ -131,14 +140,48 @@ class EmailService:
             plain_body = ' '.join(plain_body.split()).strip() or subject
 
             from django.core.mail import EmailMultiAlternatives
+
+            class _RelatedEmailMessage(EmailMultiAlternatives):
+                def __init__(self, *args, inline_related=None, **kwargs):
+                    super().__init__(*args, **kwargs)
+                    self.inline_related = list(inline_related or [])
+
+                def _add_attachments(self, msg):
+                    if self.inline_related:
+                        html_part = next(
+                            (p for p in msg.walk() if p.get_content_type() == "text/html"),
+                            None,
+                        )
+                        if html_part is not None:
+                            for cid, img_bytes, subtype, fname in self.inline_related:
+                                html_part.add_related(
+                                    img_bytes,
+                                    maintype="image",
+                                    subtype=subtype,
+                                    cid=f"<{cid}>",
+                                    disposition="inline",
+                                    filename=fname,
+                                )
+                    super()._add_attachments(msg)
+
             from_email_str = f"{cls.FROM_NAME} <{cls.FROM_ADDRESS}>"
-            mail_msg = EmailMultiAlternatives(
-                subject=subject,
-                body=plain_body,
-                from_email=from_email_str,
-                to=to_recipients,
-                reply_to=["contact@surplusmarket.com"],
-            )
+            if inline_images:
+                mail_msg = _RelatedEmailMessage(
+                    subject=subject,
+                    body=plain_body,
+                    from_email=from_email_str,
+                    to=to_recipients,
+                    reply_to=["contact@surplusmarket.com"],
+                    inline_related=inline_images,
+                )
+            else:
+                mail_msg = EmailMultiAlternatives(
+                    subject=subject,
+                    body=plain_body,
+                    from_email=from_email_str,
+                    to=to_recipients,
+                    reply_to=["contact@surplusmarket.com"],
+                )
             mail_msg.attach_alternative(html_content, "text/html")
             mail_msg.send(fail_silently=False)
             logger.info(f"Email sent via Django SMTP / Brevo backend to {to_str}: {subject}")
@@ -2169,12 +2212,13 @@ class EmailService:
         subject = "Action Needed: Complete Missing Product Information for Your Listings - Surplus Market"
         return cls.send_email(email, subject, html_content, "ProductInfoIncomplete", context=context)
 
-    @staticmethod
-    def _format_newsletter_blog(b, fallback_cat="Market Insights", fallback_img=None):
+    @classmethod
+    def _format_newsletter_blog(cls, b, fallback_cat="Market Insights", fallback_img=None):
         """Format a BlogPost instance into the context dict expected by surplus_insider_newsletter.html."""
         import re
         from django.utils.html import strip_tags
 
+        backend_base = cls.get_backend_url()
         raw_text = re.sub(r"\s+", " ", strip_tags(b.content or "")).strip()
         raw_excerpt = (
             b.excerpt
@@ -2188,35 +2232,40 @@ class EmailService:
         else:
             excerpt = raw_excerpt
 
+        def _abs_url(raw_val):
+            val = str(raw_val or "").strip()
+            if not val:
+                return ""
+            if val.startswith(("http://", "https://", "cid:")):
+                return val
+            clean_p = val if val.startswith("/") else f"/{val}"
+            return f"{backend_base}{clean_p}"
+
         img_url = ""
         if getattr(b, "newsletter_image", None):
             try:
                 if b.newsletter_image and b.newsletter_image.url:
-                    img_url = f"https://dev.surplusmarket.com{b.newsletter_image.url}"
+                    img_url = _abs_url(b.newsletter_image.url)
             except Exception:
                 pass
 
         if not img_url and b.image:
             try:
-                img_url = f"https://dev.surplusmarket.com{b.image.url}"
+                img_url = _abs_url(b.image.url)
             except Exception:
                 pass
 
         if not img_url and b.featured_image_url:
-            if b.featured_image_url.startswith("http"):
-                img_url = b.featured_image_url
-            else:
-                clean_path = b.featured_image_url if b.featured_image_url.startswith("/") else f"/{b.featured_image_url}"
-                img_url = f"https://dev.surplusmarket.com{clean_path}"
+            img_url = _abs_url(b.featured_image_url)
 
         if not img_url:
-            img_url = fallback_img or "https://dev.surplusmarket.com/media/blog_images/How_to_Solve_Inventory_Ageing.webp"
+            img_url = fallback_img or f"{backend_base}/media/blog_images/How_to_Solve_Inventory_Ageing.webp"
 
         return {
             "id": b.id,
             "title": b.title,
             "excerpt": excerpt,
-            "url": f"https://surplusmarket.com/blog/{b.slug}",
+            "url": f"{cls.get_frontend_url()}/blog/{b.slug}",
             "category": b.category_name or fallback_cat,
             "category_name": b.category_name or fallback_cat,
             "image_url": img_url,
@@ -2297,12 +2346,14 @@ class EmailService:
             qs = qs.exclude(id__in=excluded)
         latest_4 = list(qs.order_by("-created_at", "-id")[:4])
 
+        backend_base = cls.get_backend_url()
+        frontend_base = cls.get_frontend_url()
         fallback_cats = ["Market Insights", "Wholesale Sourcing", "Wholesale Lots", "Liquidation Guides"]
         fallback_imgs = [
-            "https://dev.surplusmarket.com/media/blog_images/How_to_Solve_Inventory_Ageing.webp",
-            "https://dev.surplusmarket.com/media/blog_images/Best_Wholesale_Websites_in_India.webp",
-            "https://dev.surplusmarket.com/media/blog_images/blog_banner.webp",
-            "https://dev.surplusmarket.com/media/blog_images/Banner_image.webp",
+            f"{backend_base}/media/blog_images/How_to_Solve_Inventory_Ageing.webp",
+            f"{backend_base}/media/blog_images/Best_Wholesale_Websites_in_India.webp",
+            f"{backend_base}/media/blog_images/blog_banner.webp",
+            f"{backend_base}/media/blog_images/Banner_image.webp",
         ]
 
         formatted_blogs = [
@@ -2326,11 +2377,17 @@ class EmailService:
             "issue_number": issue_meta["issue_number"],
             "issue_month": issue_meta["issue_month_label"],
             "issue_month_key": issue_meta["issue_month_key"],
-            "logo_url": "https://dev.surplusmarket.com/static/images/surplus_main_logo.png",
-            "frontend_url": "https://surplusmarket.com",
-            "inventory_url": "https://surplusmarket.com/lots",
-            "contact_url": "https://surplusmarket.com/contact",
-            "blog_list_url": "https://surplusmarket.com/blog",
+            "logo_url": f"{backend_base}/static/images/surplus_main_logo.png",
+            "hero_bg_url": f"{backend_base}/static/images/newsletter_hero_bg.jpg",
+            "pallet_icon_url": f"{backend_base}/static/images/icon_pallet_white.png",
+            "icon_youtube_url": f"{backend_base}/static/images/icon_youtube.png",
+            "icon_linkedin_url": f"{backend_base}/static/images/icon_linkedin.png",
+            "icon_instagram_url": f"{backend_base}/static/images/icon_instagram.png",
+            "icon_facebook_url": f"{backend_base}/static/images/icon_facebook.png",
+            "frontend_url": frontend_base,
+            "inventory_url": f"{frontend_base}/lots",
+            "contact_url": f"{frontend_base}/contact",
+            "blog_list_url": f"{frontend_base}/blog",
             "blog": formatted_blogs[0] if len(formatted_blogs) > 0 else {},
             "blog_1": formatted_blogs[0] if len(formatted_blogs) > 0 else {},
             "featured_blog": formatted_blogs[0] if len(formatted_blogs) > 0 else {},
@@ -2340,6 +2397,172 @@ class EmailService:
             "blogs": formatted_blogs,
             "latest_blogs": formatted_blogs[1:],
         }
+
+    @classmethod
+    def _load_email_image_asset(cls, url_or_path: str, prefer_jpeg: bool = False, max_size=(640, 640)):
+        """
+        Loads an image from local static/media storage (or HTTP fallback) and converts
+        it to universal email-safe PNG or JPEG bytes (no WebP/oversized blobs).
+        Returns (image_bytes, subtype, filename) or None if unavailable.
+        """
+        import io
+        from urllib.parse import urlparse, unquote
+        from django.core.cache import cache
+
+        raw_ref = str(url_or_path or "").strip()
+        if not raw_ref or raw_ref.startswith("cid:"):
+            return None
+
+        cache_key = f"newsletter_inline_img_v1_{prefer_jpeg}_{max_size[0]}x{max_size[1]}_{raw_ref}"
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return cached
+
+        raw_bytes = None
+        parsed_path = unquote(urlparse(raw_ref).path or "")
+
+        # 1. Try local static files directory first
+        if parsed_path.startswith("/static/"):
+            rel_static = parsed_path[len("/static/"):].lstrip("/")
+            static_dirs = list(getattr(settings, "STATICFILES_DIRS", []) or [])
+            if getattr(settings, "STATIC_ROOT", None):
+                static_dirs.append(settings.STATIC_ROOT)
+            for sdir in static_dirs:
+                cand = os.path.join(str(sdir), rel_static)
+                if os.path.isfile(cand):
+                    with open(cand, "rb") as fp:
+                        raw_bytes = fp.read()
+                    break
+
+        # 2. Try local MEDIA_ROOT or default_storage
+        if raw_bytes is None and parsed_path.startswith("/media/"):
+            rel_media = parsed_path[len("/media/"):].lstrip("/")
+            media_root = getattr(settings, "MEDIA_ROOT", None)
+            if media_root:
+                cand = os.path.join(str(media_root), rel_media)
+                if os.path.isfile(cand):
+                    with open(cand, "rb") as fp:
+                        raw_bytes = fp.read()
+            if raw_bytes is None:
+                try:
+                    from django.core.files.storage import default_storage
+                    if default_storage.exists(rel_media):
+                        with default_storage.open(rel_media, "rb") as fp:
+                            raw_bytes = fp.read()
+                except Exception:
+                    pass
+
+        # 3. Fallback to HTTP fetch for remote media/URLs
+        if raw_bytes is None and raw_ref.startswith(("http://", "https://")):
+            try:
+                resp = requests.get(raw_ref, timeout=8)
+                if resp.status_code == 200 and resp.content:
+                    raw_bytes = resp.content
+            except Exception as exc:
+                logger.warning("Failed fetching email image %s: %s", raw_ref, exc)
+
+        if not raw_bytes:
+            return None
+
+        base_name = os.path.basename(parsed_path) or "image.png"
+        stem = os.path.splitext(base_name)[0] or "image"
+        ext = os.path.splitext(base_name)[1].lower()
+
+        try:
+            from PIL import Image
+            with Image.open(io.BytesIO(raw_bytes)) as im:
+                has_alpha = im.mode in ("RGBA", "LA") or (im.mode == "P" and "transparency" in im.info)
+                use_jpeg = prefer_jpeg or ext in (".webp", ".jpg", ".jpeg") or (len(raw_bytes) > 120_000 and not has_alpha)
+
+                if use_jpeg:
+                    if has_alpha:
+                        bg = Image.new("RGB", im.size, (255, 255, 255))
+                        rgba = im.convert("RGBA")
+                        bg.paste(rgba, mask=rgba.split()[3])
+                        out_im = bg
+                    else:
+                        out_im = im.convert("RGB")
+                    out_im.thumbnail(max_size, Image.Resampling.LANCZOS)
+                    buf = io.BytesIO()
+                    out_im.save(buf, format="JPEG", quality=84, optimize=True)
+                    result = (buf.getvalue(), "jpeg", f"{stem}.jpg")
+                else:
+                    # Keep transparent PNGs light and crisp without unnecessary re-encoding if already small
+                    if ext == ".png" and im.width <= max_size[0] and im.height <= max_size[1] and len(raw_bytes) <= 120_000:
+                        result = (raw_bytes, "png", f"{stem}.png")
+                    else:
+                        out_im = im.convert("RGBA") if has_alpha else im.convert("RGB")
+                        out_im.thumbnail(max_size, Image.Resampling.LANCZOS)
+                        buf = io.BytesIO()
+                        out_im.save(buf, format="PNG", optimize=True)
+                        result = (buf.getvalue(), "png", f"{stem}.png")
+        except Exception as exc:
+            logger.debug("Pillow optimization skipped for %s (%s)", raw_ref, exc)
+            fallback_sub = "jpeg" if ext in (".jpg", ".jpeg") else "png"
+            result = (raw_bytes, fallback_sub, base_name)
+
+        cache.set(cache_key, result, timeout=300)
+        return result
+
+    @classmethod
+    def _prepare_newsletter_inline_assets(cls, context: dict) -> tuple:
+        """
+        Converts newsletter image references into inline CID attachments when a CID-capable
+        transport (SMTP relay or ZeptoMail) is active so images render in Outlook/Gmail
+        even when external images or dev-domain proxies are blocked.
+        """
+        can_send_cid = bool(cls.API_KEY) or bool(
+            getattr(settings, "EMAIL_HOST_USER", "") and getattr(settings, "EMAIL_HOST_PASSWORD", "")
+        )
+        if not can_send_cid:
+            return context, []
+
+        send_ctx = dict(context)
+        inline_images = []
+        seen_cids = set()
+
+        def _attach_cid(url_val: str, cid_name: str, prefer_jpeg: bool = False, max_size=(640, 640)) -> str:
+            asset = cls._load_email_image_asset(url_val, prefer_jpeg=prefer_jpeg, max_size=max_size)
+            if not asset:
+                return url_val
+            if cid_name not in seen_cids:
+                seen_cids.add(cid_name)
+                img_bytes, subtype, fname = asset
+                inline_images.append((cid_name, img_bytes, subtype, fname))
+            return f"cid:{cid_name}"
+
+        static_slots = [
+            ("logo_url", "surplus_logo", False, (360, 120)),
+            ("hero_bg_url", "newsletter_hero_bg", True, (900, 380)),
+            ("pallet_icon_url", "icon_pallet_white", False, (80, 80)),
+            ("icon_youtube_url", "icon_youtube", False, (48, 48)),
+            ("icon_linkedin_url", "icon_linkedin", False, (48, 48)),
+            ("icon_instagram_url", "icon_instagram", False, (48, 48)),
+            ("icon_facebook_url", "icon_facebook", False, (48, 48)),
+        ]
+        for ctx_key, cid_name, prefer_jpg, dims in static_slots:
+            if send_ctx.get(ctx_key):
+                send_ctx[ctx_key] = _attach_cid(send_ctx[ctx_key], cid_name, prefer_jpeg=prefer_jpg, max_size=dims)
+
+        cloned_blogs = []
+        for idx, b in enumerate(context.get("blogs") or [], start=1):
+            b_copy = dict(b)
+            if b_copy.get("image_url"):
+                b_copy["image_url"] = _attach_cid(
+                    b_copy["image_url"], f"newsletter_blog_{idx}", prefer_jpeg=True, max_size=(600, 500)
+                )
+            cloned_blogs.append(b_copy)
+
+        send_ctx["blogs"] = cloned_blogs
+        send_ctx["blog"] = cloned_blogs[0] if len(cloned_blogs) > 0 else {}
+        send_ctx["blog_1"] = cloned_blogs[0] if len(cloned_blogs) > 0 else {}
+        send_ctx["featured_blog"] = cloned_blogs[0] if len(cloned_blogs) > 0 else {}
+        send_ctx["blog_2"] = cloned_blogs[1] if len(cloned_blogs) > 1 else {}
+        send_ctx["blog_3"] = cloned_blogs[2] if len(cloned_blogs) > 2 else {}
+        send_ctx["blog_4"] = cloned_blogs[3] if len(cloned_blogs) > 3 else {}
+        send_ctx["latest_blogs"] = cloned_blogs[1:]
+
+        return send_ctx, inline_images
 
     @classmethod
     def dispatch_newsletter_to_subscriber(
@@ -2418,8 +2641,15 @@ class EmailService:
                 "message": f"[DRY RUN] Would send Issue {context['issue_number']} ({len(blog_ids)} blogs) to {to_email}.",
             }
 
-        html_content = render_to_string("emails/surplus_insider_newsletter.html", context)
-        sent = cls.send_email(to_email, context["subject"], html_content, "Newsletter")
+        send_context, inline_images = cls._prepare_newsletter_inline_assets(context)
+        html_content = render_to_string("emails/surplus_insider_newsletter.html", send_context)
+        sent = cls.send_email(
+            to_email,
+            send_context["subject"],
+            html_content,
+            "Newsletter",
+            inline_images=inline_images,
+        )
 
         NewsletterDispatchLog.objects.create(
             subscriber=subscriber,

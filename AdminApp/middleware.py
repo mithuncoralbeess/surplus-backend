@@ -164,6 +164,10 @@ class SearchEngineRobotsMiddleware:
             host = (request.get_host() or "").lower()
             path = request.path
 
+            # Keep public static/media image assets fetchable by email image proxies
+            if path.startswith("/static/") or path.startswith("/media/"):
+                return response
+
             if (
                 "dev.surplusmarket.com" in host
                 or host.startswith("dev.")

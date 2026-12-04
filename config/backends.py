@@ -61,10 +61,28 @@ class BrevoHTTPEmailBackend(BaseEmailBackend):
         }
 
         import email.utils
+        from email.mime.base import MIMEBase
+        from email.message import MIMEPart
+
         sent = 0
         failed_for_smtp = []
+        smtp_preferred = []
+        http_messages = []
 
         for msg in email_messages:
+            has_inline_cid = bool(getattr(msg, "inline_related", None)) or any(
+                isinstance(att, (MIMEBase, MIMEPart)) and att.get("Content-ID")
+                for att in (getattr(msg, "attachments", None) or [])
+            )
+            if has_inline_cid and getattr(settings, "EMAIL_HOST_USER", "") and getattr(settings, "EMAIL_HOST_PASSWORD", ""):
+                smtp_preferred.append(msg)
+            else:
+                http_messages.append(msg)
+
+        if smtp_preferred:
+            sent += self._send_via_smtp_failover(smtp_preferred)
+
+        for msg in http_messages:
             html_content = None
             if hasattr(msg, "alternatives") and msg.alternatives:
                 for alt in msg.alternatives:

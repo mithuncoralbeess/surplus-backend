@@ -26,7 +26,12 @@ def robots_txt_view(request):
         or "localhost" in host
         or "127.0.0.1" in host
     ):
-        content = "User-agent: *\nDisallow: /\n"
+        content = (
+            "User-agent: *\n"
+            "Allow: /static/\n"
+            "Allow: /media/\n"
+            "Disallow: /\n"
+        )
     else:
         content = (
             "User-agent: *\n"

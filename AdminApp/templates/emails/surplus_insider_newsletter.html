@@ -191,11 +191,13 @@
                     <!-- 1. HERO HEADER                                                 -->
                     <!-- ============================================================== -->
                     <tr>
-                        <td bgcolor="#062d23" style="background-color: #062d23; padding: 0;">
-                            <!-- Header background with subtle forest green gradient overlay over warehouse banner -->
-                            <div style="background: linear-gradient(90deg, rgba(6, 45, 35, 0.80) 0%, rgba(10, 92, 72, 0.60) 45%, rgba(10, 92, 72, 0.35) 75%, rgba(6, 45, 35, 0.20) 100%), url('https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=80') center right / cover no-repeat;">
-                                <div style="padding: 34px 34px 38px 34px;" class="mobile-pad">
-                                    
+                        <td bgcolor="#062d23" background="{{ hero_bg_url|default:'https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg' }}" style="background-color: #062d23; background-image: url('{{ hero_bg_url|default:'https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg' }}'); background-position: center right; background-size: cover; background-repeat: no-repeat; padding: 34px 34px 38px 34px;" class="mobile-pad">
+                            <!--[if gte mso 9]>
+                            <v:rect xmlns:v="urn:schemas-microsoft-com:vml" fill="true" stroke="false" style="width:640px;">
+                            <v:fill type="frame" src="{{ hero_bg_url|default:'https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg' }}" color="#062d23" />
+                            <v:textbox style="mso-fit-shape-to-text:true" inset="0,0,0,0">
+                            <![endif]-->
+                            <div>
                                     <!-- Brand Row -->
                                     <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
                                         <tr>
@@ -207,7 +209,7 @@
                                             <!-- Official Surplus Market Brand Logo (Right) -->
                                             <td align="right" valign="middle" style="line-height: 0; white-space: nowrap;">
                                                 <a href="https://surplusmarket.com" target="_blank" style="text-decoration: none; display: inline-block;">
-                                                    <img src="{% if logo_url %}{% if 'http' in logo_url %}{{ logo_url }}{% else %}https://dev.surplusmarket.com{{ logo_url }}{% endif %}{% else %}https://dev.surplusmarket.com/static/images/surplus_main_logo.png{% endif %}" alt="Surplus Market" style="height: 32px; width: auto; max-width: 165px; display: block; object-fit: contain; border: 0; background: transparent;">
+                                                    <img src="{% if logo_url %}{% if 'http' in logo_url or 'cid:' in logo_url %}{{ logo_url }}{% else %}https://dev.surplusmarket.com{{ logo_url }}{% endif %}{% else %}https://dev.surplusmarket.com/static/images/surplus_main_logo.png{% endif %}" alt="Surplus Market" width="165" style="height: 32px; width: auto; max-width: 165px; display: block; object-fit: contain; border: 0; background: transparent;">
                                                 </a>
                                             </td>
                                         </tr>
@@ -230,9 +232,11 @@
                                             </td>
                                         </tr>
                                     </table>
-
-                                </div>
                             </div>
+                            <!--[if gte mso 9]>
+                            </v:textbox>
+                            </v:rect>
+                            <![endif]-->
                         </td>
                     </tr>
 
@@ -281,7 +285,7 @@
                                     <!-- Right Image Column -->
                                     <td width="240" height="235" valign="top" align="right" class="sec1-right" style="width: 240px; height: 235px; vertical-align: top;">
                                         <a href="{{ blog.url|default:'https://surplusmarket.com/blog' }}" target="_blank" style="text-decoration: none; display: block;">
-                                            <img class="sec1-img" src="{% if blog.image_url %}{% if 'http' in blog.image_url %}{{ blog.image_url }}{% else %}https://dev.surplusmarket.com{{ blog.image_url }}{% endif %}{% else %}https://dev.surplusmarket.com/media/blog_images/How_to_Solve_Inventory_Ageing.webp{% endif %}" alt="{{ blog.title|default:'Featured Article' }}" width="240" height="235" style="width: 240px; max-width: 240px; height: 235px; max-height: 235px; object-fit: cover; border-radius: 8px; display: block; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);">
+                                            <img class="sec1-img" src="{% if blog.image_url %}{% if 'http' in blog.image_url or 'cid:' in blog.image_url %}{{ blog.image_url }}{% else %}https://dev.surplusmarket.com{{ blog.image_url }}{% endif %}{% else %}https://dev.surplusmarket.com/media/blog_images/How_to_Solve_Inventory_Ageing.webp{% endif %}" alt="{{ blog.title|default:'Featured Article' }}" width="240" height="235" style="width: 240px; max-width: 240px; height: 235px; max-height: 235px; object-fit: cover; border-radius: 8px; display: block; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);">
                                         </a>
                                     </td>
                                 </tr>
@@ -327,7 +331,7 @@
                                     <!-- Left Thumbnail Image Column -->
                                     <td width="130" valign="top" class="sec-blog-thumb-cell" style="width: 130px; padding-right: 18px; vertical-align: top;">
                                         <a href="{{ blog_2.url|default:'https://surplusmarket.com/blog/top-11-best-wholesale-websites-in-india' }}" target="_blank" style="text-decoration: none; display: block;">
-                                            <img class="sec-blog-thumb" src="{% if blog_2.image_url %}{% if 'http' in blog_2.image_url %}{{ blog_2.image_url }}{% else %}https://dev.surplusmarket.com{{ blog_2.image_url }}{% endif %}{% else %}https://dev.surplusmarket.com/media/blog_images/Best_Wholesale_Websites_in_India.webp{% endif %}" alt="{{ blog_2.title|default:'Top 11 Best Wholesale Websites in India' }}" width="130" height="96" style="width: 130px; max-width: 130px; height: 96px; max-height: 96px; object-fit: cover; border-radius: 8px; display: block; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+                                            <img class="sec-blog-thumb" src="{% if blog_2.image_url %}{% if 'http' in blog_2.image_url or 'cid:' in blog_2.image_url %}{{ blog_2.image_url }}{% else %}https://dev.surplusmarket.com{{ blog_2.image_url }}{% endif %}{% else %}https://dev.surplusmarket.com/media/blog_images/Best_Wholesale_Websites_in_India.webp{% endif %}" alt="{{ blog_2.title|default:'Top 11 Best Wholesale Websites in India' }}" width="130" height="96" style="width: 130px; max-width: 130px; height: 96px; max-height: 96px; object-fit: cover; border-radius: 8px; display: block; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
                                         </a>
                                     </td>
 
@@ -383,7 +387,7 @@
                                     <!-- Left Thumbnail Image Column -->
                                     <td width="130" valign="top" class="sec-blog-thumb-cell" style="width: 130px; padding-right: 18px; vertical-align: top;">
                                         <a href="{{ blog_3.url|default:'https://surplusmarket.com/blog/lot-wholesale-returns-profitable-customer-return-lots' }}" target="_blank" style="text-decoration: none; display: block;">
-                                            <img class="sec-blog-thumb" src="{% if blog_3.image_url %}{% if 'http' in blog_3.image_url %}{{ blog_3.image_url }}{% else %}https://dev.surplusmarket.com{{ blog_3.image_url }}{% endif %}{% else %}https://dev.surplusmarket.com/media/blog_images/blog_banner.webp{% endif %}" alt="{{ blog_3.title|default:'Lot Wholesale Returns' }}" width="130" height="96" style="width: 130px; max-width: 130px; height: 96px; max-height: 96px; object-fit: cover; border-radius: 8px; display: block; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+                                            <img class="sec-blog-thumb" src="{% if blog_3.image_url %}{% if 'http' in blog_3.image_url or 'cid:' in blog_3.image_url %}{{ blog_3.image_url }}{% else %}https://dev.surplusmarket.com{{ blog_3.image_url }}{% endif %}{% else %}https://dev.surplusmarket.com/media/blog_images/blog_banner.webp{% endif %}" alt="{{ blog_3.title|default:'Lot Wholesale Returns' }}" width="130" height="96" style="width: 130px; max-width: 130px; height: 96px; max-height: 96px; object-fit: cover; border-radius: 8px; display: block; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
                                         </a>
                                     </td>
 
@@ -439,7 +443,7 @@
                                     <!-- Left Thumbnail Image Column -->
                                     <td width="130" valign="top" class="sec-blog-thumb-cell" style="width: 130px; padding-right: 18px; vertical-align: top;">
                                         <a href="{{ blog_4.url|default:'https://surplusmarket.com/blog/how-to-buy-liquidation-pallets' }}" target="_blank" style="text-decoration: none; display: block;">
-                                            <img class="sec-blog-thumb" src="{% if blog_4.image_url %}{% if 'http' in blog_4.image_url %}{{ blog_4.image_url }}{% else %}https://dev.surplusmarket.com{{ blog_4.image_url }}{% endif %}{% else %}https://dev.surplusmarket.com/media/blog_images/Banner_image.webp{% endif %}" alt="{{ blog_4.title|default:'How to Buy Liquidation Pallets' }}" width="130" height="96" style="width: 130px; max-width: 130px; height: 96px; max-height: 96px; object-fit: cover; border-radius: 8px; display: block; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+                                            <img class="sec-blog-thumb" src="{% if blog_4.image_url %}{% if 'http' in blog_4.image_url or 'cid:' in blog_4.image_url %}{{ blog_4.image_url }}{% else %}https://dev.surplusmarket.com{{ blog_4.image_url }}{% endif %}{% else %}https://dev.surplusmarket.com/media/blog_images/Banner_image.webp{% endif %}" alt="{{ blog_4.title|default:'How to Buy Liquidation Pallets' }}" width="130" height="96" style="width: 130px; max-width: 130px; height: 96px; max-height: 96px; object-fit: cover; border-radius: 8px; display: block; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
                                         </a>
                                     </td>
 
@@ -497,20 +501,9 @@
                                         <div class="cta-desktop-view">
                                             <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
                                                 <tr>
-                                                    <!-- Left Pallet Icon (36x36) -->
+                                                    <!-- Left Pallet Icon (36x36 PNG - works in Gmail & Outlook) -->
                                                     <td width="48" valign="middle" style="width: 48px; padding-right: 14px;">
-                                                        <svg width="36" height="36" viewBox="0 0 40 40" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="display: block;">
-                                                            <!-- Pallet base -->
-                                                            <rect x="4" y="28" width="32" height="4" rx="1"></rect>
-                                                            <line x1="8" y1="32" x2="8" y2="36"></line>
-                                                            <line x1="20" y1="32" x2="20" y2="36"></line>
-                                                            <line x1="32" y1="32" x2="32" y2="36"></line>
-                                                            <line x1="4" y1="36" x2="36" y2="36"></line>
-                                                            <!-- Stacked Boxes -->
-                                                            <rect x="8" y="16" width="11" height="12" rx="1"></rect>
-                                                            <rect x="21" y="12" width="12" height="16" rx="1"></rect>
-                                                            <rect x="10" y="6" width="9" height="10" rx="1"></rect>
-                                                        </svg>
+                                                        <img src="{{ pallet_icon_url|default:'https://dev.surplusmarket.com/static/images/icon_pallet_white.png' }}" alt="" width="36" height="36" style="display: block; width: 36px; height: 36px; border: 0; outline: none;" />
                                                     </td>
 
                                                     <!-- Center Headline & Subtitle -->
@@ -546,18 +539,7 @@
                                                 <!-- 1. Pallet Icon on TOP -->
                                                 <tr>
                                                     <td align="left" style="padding-bottom: 12px;">
-                                                        <svg width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="display: block;">
-                                                            <!-- Pallet base -->
-                                                            <rect x="4" y="28" width="32" height="4" rx="1"></rect>
-                                                            <line x1="8" y1="32" x2="8" y2="36"></line>
-                                                            <line x1="20" y1="32" x2="20" y2="36"></line>
-                                                            <line x1="32" y1="32" x2="32" y2="36"></line>
-                                                            <line x1="4" y1="36" x2="36" y2="36"></line>
-                                                            <!-- Stacked Boxes -->
-                                                            <rect x="8" y="16" width="11" height="12" rx="1"></rect>
-                                                            <rect x="21" y="12" width="12" height="16" rx="1"></rect>
-                                                            <rect x="10" y="6" width="9" height="10" rx="1"></rect>
-                                                        </svg>
+                                                        <img src="{{ pallet_icon_url|default:'https://dev.surplusmarket.com/static/images/icon_pallet_white.png' }}" alt="" width="38" height="38" style="display: block; width: 38px; height: 38px; border: 0; outline: none;" />
                                                     </td>
                                                 </tr>
 
@@ -616,25 +598,25 @@
                                     <!-- YouTube -->
                                     <td align="center" valign="middle" style="padding: 0 10px;">
                                         <a href="https://www.youtube.com/@surplusmarket" target="_blank" rel="noopener noreferrer" style="text-decoration: none; display: inline-block;">
-                                            <img src="https://dev.surplusmarket.com/static/images/icon_youtube.png" alt="YouTube" width="22" height="22" style="display: block; width: 22px; height: 22px; border: 0; outline: none;" />
+                                            <img src="{{ icon_youtube_url|default:'https://dev.surplusmarket.com/static/images/icon_youtube.png' }}" alt="YouTube" width="22" height="22" style="display: block; width: 22px; height: 22px; border: 0; outline: none;" />
                                         </a>
                                     </td>
                                     <!-- LinkedIn -->
                                     <td align="center" valign="middle" style="padding: 0 10px;">
                                         <a href="https://www.linkedin.com/company/surplusmarket" target="_blank" rel="noopener noreferrer" style="text-decoration: none; display: inline-block;">
-                                            <img src="https://dev.surplusmarket.com/static/images/icon_linkedin.png" alt="LinkedIn" width="22" height="22" style="display: block; width: 22px; height: 22px; border: 0; outline: none;" />
+                                            <img src="{{ icon_linkedin_url|default:'https://dev.surplusmarket.com/static/images/icon_linkedin.png' }}" alt="LinkedIn" width="22" height="22" style="display: block; width: 22px; height: 22px; border: 0; outline: none;" />
                                         </a>
                                     </td>
                                     <!-- Instagram -->
                                     <td align="center" valign="middle" style="padding: 0 10px;">
                                         <a href="https://www.instagram.com/surplusmarket" target="_blank" rel="noopener noreferrer" style="text-decoration: none; display: inline-block;">
-                                            <img src="https://dev.surplusmarket.com/static/images/icon_instagram.png" alt="Instagram" width="22" height="22" style="display: block; width: 22px; height: 22px; border: 0; outline: none;" />
+                                            <img src="{{ icon_instagram_url|default:'https://dev.surplusmarket.com/static/images/icon_instagram.png' }}" alt="Instagram" width="22" height="22" style="display: block; width: 22px; height: 22px; border: 0; outline: none;" />
                                         </a>
                                     </td>
                                     <!-- Facebook -->
                                     <td align="center" valign="middle" style="padding: 0 10px;">
                                         <a href="https://www.facebook.com/surplusmarket" target="_blank" rel="noopener noreferrer" style="text-decoration: none; display: inline-block;">
-                                            <img src="https://dev.surplusmarket.com/static/images/icon_facebook.png" alt="Facebook" width="22" height="22" style="display: block; width: 22px; height: 22px; border: 0; outline: none;" />
+                                            <img src="{{ icon_facebook_url|default:'https://dev.surplusmarket.com/static/images/icon_facebook.png' }}" alt="Facebook" width="22" height="22" style="display: block; width: 22px; height: 22px; border: 0; outline: none;" />
                                         </a>
                                     </td>
                                 </tr>
