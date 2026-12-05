@@ -5156,6 +5156,36 @@ def contact_enquiries_view(request):
 # Newsletter Enquiries (General Enquiries)
 # -------------------------------------------------------------
 
+def _delete_newsletter_subscribers(queryset):
+    """
+    Deletes newsletter ContactUsEnquiry rows along with their NewsletterDispatchLog history
+    (unless another surviving newsletter row still exists for the same email) so a removed
+    subscriber can cleanly re-subscribe later and receive newsletters again.
+    """
+    sub_rows = list(queryset.values("id", "email"))
+    if not sub_rows:
+        return 0
+
+    sub_ids = [row["id"] for row in sub_rows]
+    emails = {str(row["email"] or "").strip().lower() for row in sub_rows if row.get("email")}
+
+    deleted_count, _ = ContactUsEnquiry.objects.filter(id__in=sub_ids).delete()
+
+    # Clear dispatch logs for the deleted subscriber IDs, plus email-matched logs
+    # when no active newsletter subscription row remains for that email.
+    NewsletterDispatchLog.objects.filter(subscriber_id__in=sub_ids).delete()
+    for norm_email in emails:
+        still_subscribed = ContactUsEnquiry.objects.filter(
+            email__iexact=norm_email
+        ).filter(
+            Q(enquiry_type__icontains="Newsletter") | Q(message__icontains="Newsletter")
+        ).exists()
+        if not still_subscribed:
+            NewsletterDispatchLog.objects.filter(email__iexact=norm_email).delete()
+
+    return deleted_count
+
+
 def newsletter_enquiries_view(request):
     """
     Dedicated view for Newsletter Enquiries / Subscriptions in Admin Portal under General Enquiries.
@@ -5172,11 +5202,11 @@ def newsletter_enquiries_view(request):
         selected_ids = request.POST.getlist("selected_ids") or ([enquiry_id] if enquiry_id else [])
         
         if action == "delete" and selected_ids:
-            deleted_count, _ = ContactUsEnquiry.objects.filter(
-                id__in=selected_ids
-            ).filter(
-                Q(enquiry_type__icontains="Newsletter") | Q(message__icontains="Newsletter")
-            ).delete()
+            deleted_count = _delete_newsletter_subscribers(
+                ContactUsEnquiry.objects.filter(id__in=selected_ids).filter(
+                    Q(enquiry_type__icontains="Newsletter") | Q(message__icontains="Newsletter")
+                )
+            )
             cache.delete("ctx_pending_counts_v7")
             if request.headers.get("x-requested-with") == "XMLHttpRequest":
                 return JsonResponse({"success": True, "message": f"{deleted_count} subscriber(s) deleted successfully."})
@@ -5265,19 +5295,22 @@ def newsletter_enquiries_view(request):
 
     filtered_qs = filtered_qs.order_by("-created_at")
 
-    # Map latest sent issue and total unique blogs sent per subscriber email
+    # Map latest sent issue and total unique blogs sent per subscriber (excluding orphaned logs from deleted signups)
     dispatch_stats = {}
     for log_row in NewsletterDispatchLog.objects.filter(status="SENT").order_by("-sent_at"):
         norm_email = (log_row.email or "").strip().lower()
         if not norm_email:
             continue
-        if norm_email not in dispatch_stats:
-            dispatch_stats[norm_email] = {
+        if log_row.subscriber_id is None:
+            continue
+        stat_key = (log_row.subscriber_id, norm_email)
+        if stat_key not in dispatch_stats:
+            dispatch_stats[stat_key] = {
                 "last_issue": f"Issue {int(log_row.issue_number):03d} · {log_row.issue_month}" if log_row.issue_number else log_row.issue_month,
                 "blog_ids": set(),
             }
         if isinstance(log_row.blog_ids, list):
-            dispatch_stats[norm_email]["blog_ids"].update(log_row.blog_ids)
+            dispatch_stats[stat_key]["blog_ids"].update(log_row.blog_ids)
 
     subscribers_list = []
     for item in filtered_qs:
@@ -5292,7 +5325,7 @@ def newsletter_enquiries_view(request):
             elif item.enquiry_type:
                 source_label = item.enquiry_type
 
-        sub_dispatch = dispatch_stats.get((item.email or "").strip().lower(), {})
+        sub_dispatch = dispatch_stats.get((item.id, (item.email or "").strip().lower()), {})
 
         subscribers_list.append({
             "id": item.id,
@@ -5330,16 +5363,16 @@ def newsletter_enquiries_view(request):
 
 
 def newsletter_enquiry_delete_api(request, enquiry_id):
-    """AJAX endpoint to permanently delete a newsletter subscription."""
+    """AJAX endpoint to permanently delete a newsletter subscription and its dispatch logs."""
     admin_user = _get_authenticated_admin(request)
     if not admin_user:
         return JsonResponse({"success": False, "message": "Unauthorized"}, status=401)
 
-    deleted, _ = ContactUsEnquiry.objects.filter(
-        id=enquiry_id
-    ).filter(
-        Q(enquiry_type__icontains="Newsletter") | Q(message__icontains="Newsletter")
-    ).delete()
+    deleted = _delete_newsletter_subscribers(
+        ContactUsEnquiry.objects.filter(id=enquiry_id).filter(
+            Q(enquiry_type__icontains="Newsletter") | Q(message__icontains="Newsletter")
+        )
+    )
     if deleted:
         cache.delete("ctx_pending_counts_v7")
         return JsonResponse({"success": True, "message": "Newsletter subscriber removed successfully"})
@@ -5348,7 +5381,7 @@ def newsletter_enquiry_delete_api(request, enquiry_id):
 
 @require_http_methods(["POST"])
 def newsletter_enquiry_bulk_delete_api(request):
-    """AJAX endpoint for bulk deletion of Newsletter Enquiry items."""
+    """AJAX endpoint for bulk deletion of Newsletter Enquiry items and their dispatch logs."""
     admin_user = _get_authenticated_admin(request)
     if not admin_user:
         return JsonResponse({"success": False, "message": "Unauthorized"}, status=401)
@@ -5359,11 +5392,11 @@ def newsletter_enquiry_bulk_delete_api(request):
         if not ids:
             return JsonResponse({"success": False, "message": "No IDs provided"}, status=400)
 
-        deleted_count, _ = ContactUsEnquiry.objects.filter(
-            id__in=ids
-        ).filter(
-            Q(enquiry_type__icontains="Newsletter") | Q(message__icontains="Newsletter")
-        ).delete()
+        deleted_count = _delete_newsletter_subscribers(
+            ContactUsEnquiry.objects.filter(id__in=ids).filter(
+                Q(enquiry_type__icontains="Newsletter") | Q(message__icontains="Newsletter")
+            )
+        )
         cache.delete("ctx_pending_counts_v7")
         return JsonResponse({"success": True, "deleted_count": deleted_count})
     except Exception as e:

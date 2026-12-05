@@ -2008,7 +2008,7 @@ def subscribe_newsletter(request):
     Public API endpoint to subscribe an email address to the Surplus Market Newsletter.
     Endpoint: POST /api/newsletter/subscribe/
     """
-    from AdminApp.models import ContactUsEnquiry
+    from AdminApp.models import ContactUsEnquiry, NewsletterDispatchLog
     import re
 
     email = str(request.data.get("email") or "").strip().lower()
@@ -2031,6 +2031,12 @@ def subscribe_newsletter(request):
             "already_subscribed": True,
             "message": "You are already subscribed to the Surplus Market newsletter!"
         }, status=status.HTTP_200_OK)
+
+    # Clear any orphaned dispatch logs left behind from an earlier removed subscription
+    NewsletterDispatchLog.objects.filter(
+        email__iexact=email,
+        subscriber__isnull=True,
+    ).delete()
 
     enquiry = ContactUsEnquiry.objects.create(
         full_name=email.split("@")[0].replace(".", " ").title() or "Newsletter Subscriber",

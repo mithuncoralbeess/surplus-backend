@@ -2273,18 +2273,24 @@ class EmailService:
         }
 
     @classmethod
-    def get_newsletter_sent_blog_ids(cls, to_email: str) -> set:
-        """Return all BlogPost IDs previously dispatched (status='SENT') to this email."""
+    def get_newsletter_sent_blog_ids(cls, to_email: str, subscriber=None) -> set:
+        """
+        Return all BlogPost IDs previously dispatched (status='SENT') to this email.
+        Ignores orphaned logs (subscriber=None) from earlier deleted subscriptions when a
+        newer subscriber record exists.
+        """
         from .models import NewsletterDispatchLog
 
         clean_email = (to_email or "").strip().lower()
         if not clean_email:
             return set()
 
+        qs = NewsletterDispatchLog.objects.filter(email__iexact=clean_email, status="SENT")
+        if subscriber is not None and getattr(subscriber, "created_at", None):
+            qs = qs.exclude(subscriber__isnull=True, sent_at__lt=subscriber.created_at)
+
         sent_ids = set()
-        for blog_list in NewsletterDispatchLog.objects.filter(
-            email__iexact=clean_email, status="SENT"
-        ).values_list("blog_ids", flat=True):
+        for blog_list in qs.values_list("blog_ids", flat=True):
             if isinstance(blog_list, list):
                 for bid in blog_list:
                     try:
@@ -2605,6 +2611,14 @@ class EmailService:
         issue_meta = cls.get_newsletter_issue_metadata(now=now)
         issue_month_key = issue_meta["issue_month_key"]
 
+        # Purge any orphaned dispatch logs from an earlier deleted subscription for this email
+        if subscriber is not None and getattr(subscriber, "created_at", None):
+            NewsletterDispatchLog.objects.filter(
+                email__iexact=to_email,
+                subscriber__isnull=True,
+                sent_at__lt=subscriber.created_at,
+            ).delete()
+
         if not force and NewsletterDispatchLog.objects.filter(
             email__iexact=to_email, issue_month=issue_month_key, status="SENT"
         ).exists():
@@ -2615,7 +2629,7 @@ class EmailService:
                 "message": f"Issue {issue_meta['issue_number']} ({issue_month_key}) already sent to {to_email}.",
             }
 
-        sent_blog_ids = cls.get_newsletter_sent_blog_ids(to_email)
+        sent_blog_ids = cls.get_newsletter_sent_blog_ids(to_email, subscriber=subscriber)
         context = cls.get_newsletter_context(
             to_email=to_email, subject=subject, now=now, exclude_blog_ids=sent_blog_ids
         )
