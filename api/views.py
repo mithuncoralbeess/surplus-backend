@@ -1864,6 +1864,12 @@ def submit_contact_us_enquiry(request):
                 EmailService.send_sourcing_enquiry_emails(src_enq)
             else:
                 EmailService.send_contact_us_emails(enquiry)
+                is_nl = "newsletter" in (enquiry.enquiry_type or "").lower() or "newsletter" in (enquiry.message or "").lower()
+                if is_nl:
+                    ok_nl, _ = EmailService.dispatch_newsletter_to_subscriber(enquiry)
+                    if ok_nl and enquiry.status != "CONTACTED":
+                        enquiry.status = "CONTACTED"
+                        enquiry.save(update_fields=["status"])
         except Exception as e:
             logger.error(f"[submit_contact_us_enquiry] Email dispatch error: {e}")
 
@@ -2062,6 +2068,15 @@ def subscribe_newsletter(request):
         EmailService.send_contact_us_emails(enquiry)
     except Exception as e:
         logger.error(f"[subscribe_newsletter] Email dispatch error: {e}")
+
+    try:
+        from AdminApp.services import EmailService
+        ok_nl, _ = EmailService.dispatch_newsletter_to_subscriber(enquiry)
+        if ok_nl and enquiry.status != "CONTACTED":
+            enquiry.status = "CONTACTED"
+            enquiry.save(update_fields=["status"])
+    except Exception as e:
+        logger.error(f"[subscribe_newsletter] Surplus Insider newsletter dispatch error: {e}")
 
     return Response({
         "success": True,
