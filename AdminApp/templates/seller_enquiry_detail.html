@@ -1087,19 +1087,19 @@
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label small fw-semibold text-dark">MSRP / Previous Price</label>
-                                <input type="number" step="0.01" min="0" class="form-control" name="msrp" id="edit_msrp" value="{% if enquiry.msrp %}{{ enquiry.msrp }}{% elif product_data.previous_price %}{{ product_data.previous_price }}{% endif %}" placeholder="0.00" required>
+                                <input type="number" step="0.01" min="0" class="form-control" name="msrp" id="edit_msrp" value="{% if enquiry.msrp %}{{ enquiry.msrp|floatformat:'2u' }}{% elif product_data.previous_price %}{{ product_data.previous_price|floatformat:'2u' }}{% endif %}" placeholder="0.00" required>
                                 <small class="text-muted" style="font-size: 11px;">Original retail value</small>
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label small fw-semibold text-dark">Liquidation Price</label>
-                                <input type="number" step="0.01" min="0" class="form-control" name="liquidating_price" id="edit_liquidating_price" value="{% if enquiry.liquidating_price %}{{ enquiry.liquidating_price }}{% elif product_data.liquidating_price %}{{ product_data.liquidating_price }}{% endif %}" placeholder="0.00" required>
+                                <input type="number" step="0.01" min="0" class="form-control" name="liquidating_price" id="edit_liquidating_price" value="{% if enquiry.liquidating_price %}{{ enquiry.liquidating_price|floatformat:'2u' }}{% elif product_data.liquidating_price %}{{ product_data.liquidating_price|floatformat:'2u' }}{% endif %}" placeholder="0.00" required>
                                 <small class="text-muted" style="font-size: 11px;">Seller payout value</small>
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label small fw-semibold text-dark">
                                     Price <span class="badge bg-secondary-subtle text-secondary" style="font-size: 9px;">+10% Markup</span>
                                 </label>
-                                <input type="number" step="0.01" class="form-control bg-light text-muted fw-bold" id="edit_calc_price" value="{{ product_data.current_price|default:'' }}" readonly tabindex="-1" style="cursor: not-allowed;" title="Auto-calculated: 10% platform markup above Liquidation Price (No manual edit)">
+                                <input type="number" step="0.01" class="form-control bg-light text-muted fw-bold" id="edit_calc_price" value="{{ product_data.current_price|floatformat:'2u'|default:'' }}" readonly tabindex="-1" style="cursor: not-allowed;" title="Auto-calculated: 10% platform markup above Liquidation Price (No manual edit)">
                                 <small class="text-muted" style="font-size: 11px;">Auto (10% of Liq.)</small>
                             </div>
                             <div class="col-md-2">

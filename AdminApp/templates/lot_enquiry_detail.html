@@ -2769,19 +2769,19 @@
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label small fw-semibold text-dark">Total Est Retail Value (MSRP)</label>
-                                <input type="number" step="0.01" min="0" class="form-control" name="msrp" id="lot_edit_msrp" value="{{ batch_data.msrp|default:'' }}" placeholder="0.00" required>
+                                <input type="number" step="0.01" min="0" class="form-control" name="msrp" id="lot_edit_msrp" value="{{ batch_data.msrp|floatformat:'2u'|default:'' }}" placeholder="0.00" required>
                                 <small class="text-muted" style="font-size: 11px;">Total batch retail MSRP</small>
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label small fw-semibold text-dark">Total Liquidation Price</label>
-                                <input type="number" step="0.01" min="0" class="form-control" name="liquidation_price" id="lot_edit_liquidation_price" value="{{ batch_data.liquidation_price|default:'' }}" placeholder="0.00">
+                                <input type="number" step="0.01" min="0" class="form-control" name="liquidation_price" id="lot_edit_liquidation_price" value="{{ batch_data.liquidation_price|floatformat:'2u'|default:'' }}" placeholder="0.00">
                                 <small class="text-muted" style="font-size: 11px;">Seller payout liquidation value</small>
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label small fw-semibold text-dark">
                                     Price
                                 </label>
-                                <input type="number" step="0.01" class="form-control bg-light text-muted fw-bold" id="lot_edit_calc_price" value="{{ batch_data.price|default:'' }}" readonly tabindex="-1" style="cursor: not-allowed;" title="Listing Price matching Liquidation Price">
+                                <input type="number" step="0.01" class="form-control bg-light text-muted fw-bold" id="lot_edit_calc_price" value="{{ batch_data.price|floatformat:'2u'|default:'' }}" readonly tabindex="-1" style="cursor: not-allowed;" title="Listing Price matching Liquidation Price">
                                 <small class="text-muted" style="font-size: 11px;">Listing Price</small>
                             </div>
                             <div class="col-md-2">
