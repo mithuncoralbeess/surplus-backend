@@ -15,30 +15,15 @@ from api import views as api_views
 
 def robots_txt_view(request):
     """
-    Blocks Googlebot and all search engine crawlers from indexing dev.surplusmarket.com
-    and administrative/internal backend routes.
+    Blocks Googlebot and all search engine crawlers from indexing backend pages across all hosts,
+    while allowing /static/ and /media/ image fetches (e.g., email image proxies).
     """
-    host = (request.get_host() or "").lower()
-    if (
-        "dev.surplusmarket.com" in host
-        or host.startswith("dev.")
-        or "staging" in host
-        or "localhost" in host
-        or "127.0.0.1" in host
-    ):
-        content = (
-            "User-agent: *\n"
-            "Allow: /static/\n"
-            "Allow: /media/\n"
-            "Disallow: /\n"
-        )
-    else:
-        content = (
-            "User-agent: *\n"
-            "Disallow: /admin/\n"
-            "Disallow: /django-admin/\n"
-            "Disallow: /api/\n"
-        )
+    content = (
+        "User-agent: *\n"
+        "Allow: /static/\n"
+        "Allow: /media/\n"
+        "Disallow: /\n"
+    )
     response = HttpResponse(content, content_type="text/plain; charset=utf-8")
     response["X-Robots-Tag"] = "noindex, nofollow, noarchive, nosnippet"
     return response
