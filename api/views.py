@@ -4550,7 +4550,7 @@ def _fallback_postgresql_search(query_text, entity_type, page, limit, category, 
     Enhanced with enterprise semantic intent extraction, location market matching
     (Dubai, UAE, Saudi Arabia, KSA, India), synonym cluster expansion, and multi-field ranking.
     """
-    from AdminApp.models import Product, Lot
+    from AdminApp.models import Product, Lot, compute_product_moq
     from AdminApp.search_engine import extract_search_intent
     from django.db.models import Q
 
