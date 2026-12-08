@@ -1,5 +1,6 @@
 import threading
 import logging
+import re
 from django.utils import timezone
 from django.db import connection, close_old_connections
 from rest_framework.decorators import api_view, permission_classes
@@ -1137,7 +1138,6 @@ def complete_profile(request):
         parsed = None
         if val.startswith("[") and val.endswith("]"):
             try:
-                import json
                 p = json.loads(val)
                 if isinstance(p, list):
                     parsed = p
@@ -1403,7 +1403,6 @@ def google_auth(request):
     or registers the corresponding VendorDetails account.
     """
     import os
-    import re
     import requests as http_requests
 
     close_old_connections()
@@ -1852,7 +1851,6 @@ def submit_contact_us_enquiry(request):
 
         if is_regional:
             try:
-                import re
                 from AdminApp.models import RegionalEnquiry
 
                 country_match = re.search(r"Country:\s*([^\n\(\)]+)", msg_str)
@@ -1908,7 +1906,6 @@ def submit_contact_us_enquiry(request):
 
         elif is_sourcing:
             try:
-                import re
                 from AdminApp.models import SourcingEnquiry
 
                 item_match = re.search(r"(?:Sourcing Item / Product Specs|Item / Product):\s*(.*)", msg_str)
@@ -2061,7 +2058,6 @@ def submit_regional_enquiry(request):
             or ""
         )
     if not phone:
-        import re
         msg_candidate = str(data.get("rawMessage") or data.get("message") or data.get("notes") or "")
         phone_match = re.search(r"(?:Mobile(?:\s*Number)?|Phone(?:\s*Number)?|Contact(?:\s*No)?):\s*([+\d\s\-().]{7,25})", msg_candidate, re.IGNORECASE)
         if phone_match:
@@ -2140,7 +2136,6 @@ def subscribe_newsletter(request):
     Endpoint: POST /api/newsletter/subscribe/
     """
     from AdminApp.models import ContactUsEnquiry, NewsletterDispatchLog
-    import re
 
     email = str(request.data.get("email") or "").strip().lower()
     source = str(request.data.get("source") or "Footer Newsletter").strip()
@@ -2865,7 +2860,6 @@ def submit_product_request(request):
     data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
 
     # 1. User & Vendor resolution from payload (supports direct fields or nested user_information)
-    import re
     user_info = {}
     for ukey in ('user_information', 'user_info', 'userInfo', 'user_data', 'userData', 'raw_data'):
         if ukey in data and data[ukey]:
