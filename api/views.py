@@ -1394,6 +1394,134 @@ def verify_login_otp(request):
     })
 
 
+@csrf_exempt
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def google_auth(request):
+    """
+    Verifies a Google OAuth id_token or access_token from NextAuth and signs in
+    or registers the corresponding VendorDetails account.
+    """
+    import os
+    import re
+    import requests as http_requests
+
+    close_old_connections()
+    id_token = str(request.data.get("id_token") or "").strip()
+    access_token = str(request.data.get("access_token") or "").strip()
+    fallback_name = str(request.data.get("name") or "").strip()
+
+    if not id_token and not access_token:
+        return Response(
+            {"success": False, "message": "Google authentication token is required."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    google_info = None
+    try:
+        if id_token:
+            verify_resp = http_requests.get(
+                "https://oauth2.googleapis.com/tokeninfo",
+                params={"id_token": id_token},
+                timeout=8,
+            )
+            if verify_resp.status_code == 200:
+                google_info = verify_resp.json()
+                expected_client_id = str(os.environ.get("GOOGLE_CLIENT_ID") or "").strip()
+                if expected_client_id and str(google_info.get("aud") or "").strip() != expected_client_id:
+                    return Response(
+                        {"success": False, "message": "Google token audience mismatch."},
+                        status=status.HTTP_401_UNAUTHORIZED,
+                    )
+        if not google_info and access_token:
+            verify_resp = http_requests.get(
+                "https://www.googleapis.com/oauth2/v3/userinfo",
+                headers={"Authorization": f"Bearer {access_token}"},
+                timeout=8,
+            )
+            if verify_resp.status_code == 200:
+                google_info = verify_resp.json()
+    except Exception as exc:
+        logger.error(f"[google_auth] Google token verification request failed: {exc}")
+        return Response(
+            {"success": False, "message": "Unable to verify Google credentials right now."},
+            status=status.HTTP_502_BAD_GATEWAY,
+        )
+
+    if not isinstance(google_info, dict) or not google_info.get("email"):
+        return Response(
+            {"success": False, "message": "Invalid or expired Google authentication token."},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
+
+    email_verified = str(google_info.get("email_verified") or "").strip().lower()
+    if email_verified not in ("true", "1"):
+        return Response(
+            {"success": False, "message": "Your Google account email is not verified."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    email = str(google_info["email"]).strip().lower()
+    verified_name = str(google_info.get("name") or fallback_name or "").strip()
+
+    vendor = VendorDetails.objects.filter(email__iexact=email).first()
+    is_new_user = False
+
+    if vendor:
+        if not getattr(vendor, "status", True):
+            return Response(
+                {"success": False, "message": "Your account is currently inactive. Please contact support."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        if verified_name and not (vendor.full_name or "").strip():
+            vendor.full_name = verified_name
+            vendor.save(update_fields=["full_name"])
+    else:
+        is_new_user = True
+        base_username = re.sub(r"[^a-zA-Z0-9_]", "", email.split("@")[0])[:30] or "user"
+        username = f"{base_username}_{secrets.SystemRandom().randint(1000, 9999)}"
+        while VendorDetails.objects.filter(username=username).exists():
+            username = f"{base_username}_{secrets.SystemRandom().randint(1000, 9999)}"
+
+        vendor = VendorDetails.objects.create(
+            username=username,
+            full_name=verified_name,
+            email=email,
+            mobile_number="",
+            country="",
+            account_entity_type="INDIVIDUAL",
+            company_name="",
+            business_location="",
+            category_interested=[],
+            user_type="BUYER",
+            status=True,
+        )
+
+    prof_info = vendor.get_profile_completion_details()
+    return Response({
+        "success": True,
+        "status": "verified",
+        "message": "Google authentication successful.",
+        "is_new_user": is_new_user,
+        "is_profile_complete": bool(prof_info.get("is_complete")),
+        "vendor_id": vendor.vendor_id,
+        "raw_vendor_id": vendor.id,
+        "email": vendor.email,
+        "username": vendor.username,
+        "full_name": vendor.full_name,
+        "account_entity_type": vendor.account_entity_type,
+        "company_name": vendor.company_name,
+        "user_type": vendor.user_type,
+        "mobile_number": vendor.mobile_number,
+        "country": getattr(vendor, "country", "") or "",
+        "business_location": vendor.business_location,
+        "business_address": vendor.business_address,
+        "tax_registration_number": vendor.tax_registration_number,
+        "business_type": vendor.business_type,
+        "category_interested": vendor.category_interested_list,
+    })
+
+
 from .serializers import PartnershipEnquirySerializer, ContactUsEnquirySerializer
 @api_view(["POST"])
 @permission_classes([AllowAny])

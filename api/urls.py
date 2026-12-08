@@ -29,6 +29,7 @@ from .views import (
     complete_profile,
     send_login_otp,
     verify_login_otp,
+    google_auth,
     submit_product_request,
     submit_lot_request,
     public_lot_detail_api,
@@ -114,6 +115,7 @@ urlpatterns = [
     path("auth/register/complete-profile/", complete_profile, name="complete_profile"),
     path("auth/login/send-otp/", send_login_otp, name="send_login_otp"),
     path("auth/login/verify-otp/", verify_login_otp, name="verify_login_otp"),
+    path("auth/google/", google_auth, name="google_auth"),
 
     # Submissions & Lot Management
     path("lots/", submit_lot_request, name="public_lots_api"),
