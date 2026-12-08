@@ -248,7 +248,7 @@
                                     <span
                                         class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle px-3 py-1.5 rounded-pill fw-medium sub-counter-badge"
                                         style="font-size: 0.80rem;">
-                                        <i class="bi bi-diagram-3 me-1"></i> {{ main_cat.subcategories.count }}
+                                        <i class="bi bi-diagram-3 me-1"></i> {{ main_cat.subcategories.all|length }}
                                         Subcategories
                                     </span>
                                 </div>
@@ -257,22 +257,32 @@
                                 <div class="d-flex align-items-center gap-2" onclick="event.stopPropagation();">
                                     <button type="button"
                                         class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1 fw-medium"
-                                        data-bs-toggle="modal" data-bs-target="#addSubCategoryModal{{ main_cat.id }}"
+                                        data-id="{{ main_cat.id }}"
+                                        data-name="{{ main_cat.name|escape }}"
+                                        data-slug="{{ main_cat.name|slugify }}"
+                                        onclick="openAddSubModal(this)"
                                         title="Add Subcategory">
                                         <i class="bi bi-plus-circle me-1"></i>
                                         <span>Add Sub</span>
                                     </button>
                                     <button type="button"
                                         class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1 fw-medium"
-                                        data-bs-toggle="modal" data-bs-target="#editMainCategoryModal{{ main_cat.id }}"
+                                        data-id="{{ main_cat.id }}"
+                                        data-name="{{ main_cat.name|escape }}"
+                                        data-slug="{{ main_cat.slug|escape }}"
+                                        data-description="{{ main_cat.description|default:''|escape }}"
+                                        data-active="{% if main_cat.is_active %}1{% else %}0{% endif %}"
+                                        data-image="{% if main_cat.image %}{{ main_cat.image.url|escape }}{% endif %}"
+                                        onclick="openEditMainModal(this)"
                                         title="Edit Main Category">
                                         <i class="bi bi-pencil-fill"></i>
                                         <span>Edit</span>
                                     </button>
                                     <button type="button"
                                         class="btn btn-sm btn-outline-danger rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1 fw-medium"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#deleteMainCategoryModal{{ main_cat.id }}"
+                                        data-id="{{ main_cat.id }}"
+                                        data-name="{{ main_cat.name|escape }}"
+                                        onclick="openDeleteMainModal(this)"
                                         title="Delete Main Category">
                                         <i class="bi bi-trash-fill"></i>
                                     </button>
@@ -290,7 +300,7 @@
                                 <h6 class="fw-bold text-uppercase text-secondary mb-0" style="font-size: 0.75rem; letter-spacing: 0.5px;">
                                     <i class="bi bi-list-nested me-1 text-primary"></i> Subcategories under {{ main_cat.name }}
                                 </h6>
-                                <span class="text-secondary small">Total: <strong>{{ main_cat.subcategories.count }}</strong> items</span>
+                                <span class="text-secondary small">Total: <strong>{{ main_cat.subcategories.all|length }}</strong> items</span>
                             </div>
 
                             <div class="card border shadow-sm rounded-3 overflow-hidden bg-body subcat-table-card">
@@ -335,125 +345,24 @@
                                                     <div class="d-flex align-items-center justify-content-end gap-2">
                                                         <button type="button"
                                                             class="btn btn-outline-secondary btn-sm px-2 py-0.5 rounded"
-                                                            data-bs-toggle="modal"
-                                                            data-bs-target="#editSubCategoryModal{{ sub.id }}"
+                                                            data-id="{{ sub.id }}"
+                                                            data-name="{{ sub.name|escape }}"
+                                                            data-slug="{{ sub.slug|escape }}"
+                                                            data-description="{{ sub.description|default:''|escape }}"
+                                                            data-active="{% if sub.is_active %}1{% else %}0{% endif %}"
+                                                            onclick="openEditSubModal(this)"
                                                             title="Edit Subcategory" style="font-size: 0.78rem;">
                                                             <i class="bi bi-pencil-fill"></i>
                                                         </button>
                                                         <button type="button"
                                                             class="btn btn-outline-danger btn-sm px-2 py-0.5 rounded"
-                                                            data-bs-toggle="modal"
-                                                            data-bs-target="#deleteSubCategoryModal{{ sub.id }}"
+                                                            data-id="{{ sub.id }}"
+                                                            data-name="{{ sub.name|escape }}"
+                                                            onclick="openDeleteSubModal(this)"
                                                             title="Delete Subcategory" style="font-size: 0.78rem;">
                                                             <i class="bi bi-trash-fill"></i>
                                                         </button>
                                                     </div>
-
-                                                    <!-- Edit Subcategory Modal -->
-                                                    <div class="modal fade text-start"
-                                                        id="editSubCategoryModal{{ sub.id }}" tabindex="-1"
-                                                        aria-hidden="true">
-                                                        <div class="modal-dialog modal-dialog-centered">
-                                                            <div class="modal-content border-0 shadow-lg rounded-4">
-                                                                <form method="POST">
-                                                                    {% csrf_token %}
-                                                                    <input type="hidden" name="action"
-                                                                        value="edit_sub_category">
-                                                                    <input type="hidden" name="sub_category_id"
-                                                                        value="{{ sub.id }}">
-                                                                    <div
-                                                                        class="modal-header border-bottom px-4 py-3 bg-body-secondary rounded-top-4">
-                                                                        <h5
-                                                                            class="modal-title fw-bold text-body mb-0 fs-6">
-                                                                            Edit Subcategory</h5>
-                                                                        <button type="button" class="btn-close"
-                                                                            data-bs-dismiss="modal"
-                                                                            aria-label="Close"></button>
-                                                                    </div>
-                                                                    <div class="modal-body p-4">
-                                                                        <div class="mb-3">
-                                                                            <label
-                                                                                class="form-label fw-semibold text-body small">Subcategory
-                                                                                Name <span
-                                                                                    class="text-danger">*</span></label>
-                                                                            <input type="text"
-                                                                                class="form-control form-control-md rounded-3"
-                                                                                name="name" value="{{ sub.name }}"
-                                                                                required>
-                                                                        </div>
-                                                                        <div class="mb-3">
-                                                                            <label
-                                                                                class="form-label fw-semibold text-body small">Slug
-                                                                                Identifier <span
-                                                                                    class="text-danger">*</span></label>
-                                                                            <input type="text"
-                                                                                class="form-control form-control-md rounded-3 font-monospace"
-                                                                                name="slug" value="{{ sub.slug }}"
-                                                                                required style="font-size: 0.85rem;">
-                                                                        </div>
-                                                                        <div class="mb-3">
-                                                                            <label
-                                                                                class="form-label fw-semibold text-body small">Description</label>
-                                                                            <textarea class="form-control rounded-3"
-                                                                                name="description"
-                                                                                rows="2">{{ sub.description }}</textarea>
-                                                                        </div>
-                                                                        <div class="mb-2">
-                                                                            <div
-                                                                                class="form-check form-switch bg-body-secondary p-2.5 rounded-3 border d-flex align-items-center justify-content-between pe-3">
-                                                                                <label
-                                                                                    class="form-check-label fw-medium text-body small mb-0"
-                                                                                    for="isActiveSubEdit{{ sub.id }}">Active
-                                                                                    Status</label>
-                                                                                <input class="form-check-input ms-0" type="checkbox" name="is_active" id="isActiveSubEdit{{ sub.id }}" {% if sub.is_active %}checked{% endif %} style="cursor: pointer; height: 20px; width: 40px;">
-                                                                            </div>
-                                                                        </div>
-                                                                    </div>
-                                                                    <div
-                                                                        class="modal-footer border-top px-4 py-3 bg-body-secondary rounded-bottom-4">
-                                                                        <button type="button"
-                                                                            class="btn btn-outline-secondary px-4 rounded-3"
-                                                                            data-bs-dismiss="modal">Cancel</button>
-                                                                        <button type="submit"
-                                                                            class="btn btn-primary px-4 rounded-3 fw-semibold">Save
-                                                                            Changes</button>
-                                                                    </div>
-                                                                </form>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-
-                                                    <!-- Delete Subcategory Modal -->
-                                                    <div class="modal fade text-start"
-                                                        id="deleteSubCategoryModal{{ sub.id }}" tabindex="-1"
-                                                        aria-hidden="true">
-                                                        <div class="modal-dialog modal-dialog-centered modal-sm">
-                                                            <div
-                                                                class="modal-content border-0 shadow-lg rounded-4 text-center p-3">
-                                                                <form method="POST">
-                                                                    {% csrf_token %}
-                                                                    <input type="hidden" name="action"
-                                                                        value="delete_sub_category">
-                                                                    <input type="hidden" name="sub_category_id"
-                                                                        value="{{ sub.id }}">
-                                                                    <div class="p-3 text-danger"><i
-                                                                            class="bi bi-exclamation-triangle fs-1"></i>
-                                                                    </div>
-                                                                    <h5 class="fw-bold mb-2 fs-6">Delete Subcategory?
-                                                                    </h5>
-                                                                    <p class="small text-secondary mb-3">Are you sure you want to delete <strong>{{ sub.name }}</strong>?</p>
-                                                                    <div class="d-flex gap-2 justify-content-center">
-                                                                        <button type="button"
-                                                                            class="btn btn-outline-secondary btn-sm px-3 rounded-3"
-                                                                            data-bs-dismiss="modal">Cancel</button>
-                                                                        <button type="submit"
-                                                                            class="btn btn-danger btn-sm px-3 rounded-3">Delete</button>
-                                                                    </div>
-                                                                </form>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-
                                                 </td>
                                             </tr>
                                             {% empty %}
@@ -475,154 +384,6 @@
                     </div>
                 </div>
 
-                <!-- Modal for adding Subcategory to THIS Main Category -->
-                <div class="modal fade" id="addSubCategoryModal{{ main_cat.id }}" tabindex="-1" aria-hidden="true">
-                    <div class="modal-dialog modal-dialog-centered">
-                        <div class="modal-content border-0 shadow-lg rounded-4">
-                            <form method="POST">
-                                {% csrf_token %}
-                                <input type="hidden" name="action" value="add_sub_category">
-                                <input type="hidden" name="main_category_id" value="{{ main_cat.id }}">
-
-                                <div class="modal-header border-bottom px-4 py-3 bg-body-secondary rounded-top-4">
-                                    <div>
-                                        <h5 class="modal-title fw-bold text-body mb-0 fs-6">Add Subcategory</h5>
-                                        <span class="text-secondary small">Parent Category: <strong
-                                                class="text-primary">{{ main_cat.name }}</strong></span>
-                                    </div>
-                                    <button type="button" class="btn-close" data-bs-dismiss="modal"
-                                        aria-label="Close"></button>
-                                </div>
-                                <div class="modal-body p-4">
-                                    <div class="mb-3">
-                                        <label class="form-label fw-semibold text-body small">Subcategory Name <span
-                                                class="text-danger">*</span></label>
-                                        <input type="text"
-                                            class="form-control form-control-md rounded-3 subcat-name-input" name="name"
-                                            placeholder="e.g. Mobile Phones and Tablets" required
-                                            oninput="autoGenerateSubSlug(this, 'subSlug{{ main_cat.id }}', '{{ main_cat.name|slugify }}')">
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label fw-semibold text-body small">Slug Identifier <span
-                                                class="text-danger">*</span></label>
-                                        <input type="text" class="form-control form-control-md rounded-3 font-monospace"
-                                            id="subSlug{{ main_cat.id }}" name="slug"
-                                            placeholder="e.g. electronics-ict-mobile-phones" required
-                                            style="font-size: 0.85rem;">
-                                        <div class="form-text small">Unique URL key for API & catalog filtering</div>
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label fw-semibold text-body small">Description</label>
-                                        <textarea class="form-control rounded-3" name="description" rows="2"
-                                            placeholder="Brief description of products in this subcategory..."></textarea>
-                                    </div>
-                                    <div class="mb-2">
-                                        <div
-                                            class="form-check form-switch bg-body-secondary p-2.5 rounded-3 border d-flex align-items-center justify-content-between pe-3">
-                                            <label class="form-check-label fw-medium text-body small mb-0"
-                                                for="isActiveSub{{ main_cat.id }}">Active Status</label>
-                                            <input class="form-check-input ms-0" type="checkbox" name="is_active"
-                                                id="isActiveSub{{ main_cat.id }}" checked
-                                                style="cursor: pointer; height: 20px; width: 40px;">
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="modal-footer border-top px-4 py-3 bg-body-secondary rounded-bottom-4">
-                                    <button type="button" class="btn btn-outline-secondary px-4 rounded-3"
-                                        data-bs-dismiss="modal">Cancel</button>
-                                    <button type="submit" class="btn btn-primary px-4 rounded-3 fw-semibold">Create
-                                        Subcategory</button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Modal for Editing Main Category -->
-                <div class="modal fade" id="editMainCategoryModal{{ main_cat.id }}" tabindex="-1" aria-hidden="true">
-                    <div class="modal-dialog modal-dialog-centered">
-                        <div class="modal-content border-0 shadow-lg rounded-4">
-                            <form method="POST" enctype="multipart/form-data">
-                                {% csrf_token %}
-                                <input type="hidden" name="action" value="edit_main_category">
-                                <input type="hidden" name="main_category_id" value="{{ main_cat.id }}">
-                                <div class="modal-header border-bottom px-4 py-3 bg-body-secondary rounded-top-4">
-                                    <h5 class="modal-title fw-bold text-body mb-0 fs-6">Edit Main Category</h5>
-                                    <button type="button" class="btn-close" data-bs-dismiss="modal"
-                                        aria-label="Close"></button>
-                                </div>
-                                <div class="modal-body p-4">
-                                    <div class="mb-3">
-                                        <label class="form-label fw-semibold text-body small">Main Category Name <span
-                                                class="text-danger">*</span></label>
-                                        <input type="text" class="form-control form-control-md rounded-3" name="name"
-                                            value="{{ main_cat.name }}" required>
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label fw-semibold text-body small">Slug Identifier <span
-                                                class="text-danger">*</span></label>
-                                        <input type="text" class="form-control form-control-md rounded-3 font-monospace"
-                                            name="slug" value="{{ main_cat.slug }}" required
-                                            style="font-size: 0.85rem;">
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label fw-semibold text-body small">Description</label>
-                                        <textarea class="form-control rounded-3" name="description"
-                                            rows="2">{{ main_cat.description }}</textarea>
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label fw-semibold text-body small">Category Icon
-                                            Image</label>
-                                        {% if main_cat.image %}
-                                        <div class="d-flex align-items-center gap-2 mb-2">
-                                            <img src="{{ main_cat.image.url }}" class="rounded-2 border"
-                                                style="width: 40px; height: 40px; object-fit: cover;">
-                                            <span class="small text-secondary">Current Image</span>
-                                        </div>
-                                        {% endif %}
-                                        <input type="file" class="form-control rounded-3" name="image" accept="image/*">
-                                    </div>
-                                    <div class="mb-2">
-                                        <div
-                                            class="form-check form-switch bg-body-secondary p-2.5 rounded-3 border d-flex align-items-center justify-content-between pe-3">
-                                            <label class="form-check-label fw-medium text-body small mb-0"
-                                                for="isActiveMainEdit{{ main_cat.id }}">Active Status</label>
-                                            <input class="form-check-input ms-0" type="checkbox" name="is_active" id="isActiveMainEdit{{ main_cat.id }}" {% if main_cat.is_active %}checked{% endif %} style="cursor: pointer; height: 20px; width: 40px;">
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="modal-footer border-top px-4 py-3 bg-body-secondary rounded-bottom-4">
-                                    <button type="button" class="btn btn-outline-secondary px-4 rounded-3"
-                                        data-bs-dismiss="modal">Cancel</button>
-                                    <button type="submit" class="btn btn-primary px-4 rounded-3 fw-semibold">Save
-                                        Changes</button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Modal for Deleting Main Category -->
-                <div class="modal fade" id="deleteMainCategoryModal{{ main_cat.id }}" tabindex="-1" aria-hidden="true">
-                    <div class="modal-dialog modal-dialog-centered modal-sm">
-                        <div class="modal-content border-0 shadow-lg rounded-4 text-center p-3">
-                            <form method="POST">
-                                {% csrf_token %}
-                                <input type="hidden" name="action" value="delete_main_category">
-                                <input type="hidden" name="main_category_id" value="{{ main_cat.id }}">
-                                <div class="p-3 text-danger"><i class="bi bi-exclamation-triangle fs-1"></i></div>
-                                <h5 class="fw-bold mb-2 fs-6">Delete Category?</h5>
-                                <p class="small text-secondary mb-3">Are you sure you want to delete <strong>{{ main_cat.name }}</strong> and all its subcategories?</p>
-                                <div class="d-flex gap-2 justify-content-center">
-                                    <button type="button" class="btn btn-outline-secondary btn-sm px-3 rounded-3"
-                                        data-bs-dismiss="modal">Cancel</button>
-                                    <button type="submit" class="btn btn-danger btn-sm px-3 rounded-3">Delete</button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-
                 {% empty %}
                 <div class="text-center py-5 text-secondary bg-body-secondary rounded-4 border">
                     <i class="bi bi-grid-3x3-gap fs-1 d-block mb-2 text-secondary opacity-50"></i>
@@ -637,6 +398,177 @@
                 {% endfor %}
             </div>
 
+        </div>
+    </div>
+</div>
+
+<!-- Shared Reusable Modals for Categories & Subcategories (keeps HTML compact & fast) -->
+<div class="modal fade" id="addSubCategoryModalShared" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_sub_category">
+                <input type="hidden" name="main_category_id" id="sharedAddSubMainId" value="">
+                <div class="modal-header border-bottom px-4 py-3 bg-body-secondary rounded-top-4">
+                    <div>
+                        <h5 class="modal-title fw-bold text-body mb-0 fs-6">Add Subcategory</h5>
+                        <span class="text-secondary small">Parent Category: <strong class="text-primary" id="sharedAddSubParentName"></strong></span>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-body small">Subcategory Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control form-control-md rounded-3 subcat-name-input" id="sharedAddSubName" name="name" placeholder="e.g. Mobile Phones and Tablets" required oninput="autoGenerateSubSlug(this, 'sharedAddSubSlug', sharedAddSubParentSlug)">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-body small">Slug Identifier <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control form-control-md rounded-3 font-monospace" id="sharedAddSubSlug" name="slug" placeholder="e.g. electronics-ict-mobile-phones" required style="font-size: 0.85rem;">
+                        <div class="form-text small">Unique URL key for API & catalog filtering</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-body small">Description</label>
+                        <textarea class="form-control rounded-3" id="sharedAddSubDesc" name="description" rows="2" placeholder="Brief description of products in this subcategory..."></textarea>
+                    </div>
+                    <div class="mb-2">
+                        <div class="form-check form-switch bg-body-secondary p-2.5 rounded-3 border d-flex align-items-center justify-content-between pe-3">
+                            <label class="form-check-label fw-medium text-body small mb-0" for="sharedAddSubActive">Active Status</label>
+                            <input class="form-check-input ms-0" type="checkbox" name="is_active" id="sharedAddSubActive" checked style="cursor: pointer; height: 20px; width: 40px;">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top px-4 py-3 bg-body-secondary rounded-bottom-4">
+                    <button type="button" class="btn btn-outline-secondary px-4 rounded-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary px-4 rounded-3 fw-semibold">Create Subcategory</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editMainCategoryModalShared" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="edit_main_category">
+                <input type="hidden" name="main_category_id" id="sharedEditMainId" value="">
+                <div class="modal-header border-bottom px-4 py-3 bg-body-secondary rounded-top-4">
+                    <h5 class="modal-title fw-bold text-body mb-0 fs-6">Edit Main Category</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-body small">Main Category Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control form-control-md rounded-3" id="sharedEditMainName" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-body small">Slug Identifier <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control form-control-md rounded-3 font-monospace" id="sharedEditMainSlug" name="slug" required style="font-size: 0.85rem;">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-body small">Description</label>
+                        <textarea class="form-control rounded-3" id="sharedEditMainDesc" name="description" rows="2"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-body small">Category Icon Image</label>
+                        <div class="d-flex align-items-center gap-2 mb-2 d-none" id="sharedEditMainImgWrap">
+                            <img id="sharedEditMainImgPreview" src="" class="rounded-2 border" style="width: 40px; height: 40px; object-fit: cover;">
+                            <span class="small text-secondary">Current Image</span>
+                        </div>
+                        <input type="file" class="form-control rounded-3" name="image" accept="image/*">
+                    </div>
+                    <div class="mb-2">
+                        <div class="form-check form-switch bg-body-secondary p-2.5 rounded-3 border d-flex align-items-center justify-content-between pe-3">
+                            <label class="form-check-label fw-medium text-body small mb-0" for="sharedEditMainActive">Active Status</label>
+                            <input class="form-check-input ms-0" type="checkbox" name="is_active" id="sharedEditMainActive" style="cursor: pointer; height: 20px; width: 40px;">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top px-4 py-3 bg-body-secondary rounded-bottom-4">
+                    <button type="button" class="btn btn-outline-secondary px-4 rounded-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary px-4 rounded-3 fw-semibold">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteMainCategoryModalShared" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow-lg rounded-4 text-center p-3">
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete_main_category">
+                <input type="hidden" name="main_category_id" id="sharedDeleteMainId" value="">
+                <div class="p-3 text-danger"><i class="bi bi-exclamation-triangle fs-1"></i></div>
+                <h5 class="fw-bold mb-2 fs-6">Delete Category?</h5>
+                <p class="small text-secondary mb-3">Are you sure you want to delete <strong id="sharedDeleteMainName"></strong> and all its subcategories?</p>
+                <div class="d-flex gap-2 justify-content-center">
+                    <button type="button" class="btn btn-outline-secondary btn-sm px-3 rounded-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger btn-sm px-3 rounded-3">Delete</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade text-start" id="editSubCategoryModalShared" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="edit_sub_category">
+                <input type="hidden" name="sub_category_id" id="sharedEditSubId" value="">
+                <div class="modal-header border-bottom px-4 py-3 bg-body-secondary rounded-top-4">
+                    <h5 class="modal-title fw-bold text-body mb-0 fs-6">Edit Subcategory</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-body small">Subcategory Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control form-control-md rounded-3" id="sharedEditSubName" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-body small">Slug Identifier <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control form-control-md rounded-3 font-monospace" id="sharedEditSubSlug" name="slug" required style="font-size: 0.85rem;">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-body small">Description</label>
+                        <textarea class="form-control rounded-3" id="sharedEditSubDesc" name="description" rows="2"></textarea>
+                    </div>
+                    <div class="mb-2">
+                        <div class="form-check form-switch bg-body-secondary p-2.5 rounded-3 border d-flex align-items-center justify-content-between pe-3">
+                            <label class="form-check-label fw-medium text-body small mb-0" for="sharedEditSubActive">Active Status</label>
+                            <input class="form-check-input ms-0" type="checkbox" name="is_active" id="sharedEditSubActive" style="cursor: pointer; height: 20px; width: 40px;">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top px-4 py-3 bg-body-secondary rounded-bottom-4">
+                    <button type="button" class="btn btn-outline-secondary px-4 rounded-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary px-4 rounded-3 fw-semibold">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade text-start" id="deleteSubCategoryModalShared" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow-lg rounded-4 text-center p-3">
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete_sub_category">
+                <input type="hidden" name="sub_category_id" id="sharedDeleteSubId" value="">
+                <div class="p-3 text-danger"><i class="bi bi-exclamation-triangle fs-1"></i></div>
+                <h5 class="fw-bold mb-2 fs-6">Delete Subcategory?</h5>
+                <p class="small text-secondary mb-3">Are you sure you want to delete <strong id="sharedDeleteSubName"></strong>?</p>
+                <div class="d-flex gap-2 justify-content-center">
+                    <button type="button" class="btn btn-outline-secondary btn-sm px-3 rounded-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger btn-sm px-3 rounded-3">Delete</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -787,6 +719,59 @@
         if (target) {
             target.value = slugifyString(inputEl.value);
         }
+    }
+
+    let sharedAddSubParentSlug = "";
+
+    function openAddSubModal(btn) {
+        sharedAddSubParentSlug = btn.dataset.slug || "";
+        document.getElementById("sharedAddSubMainId").value = btn.dataset.id || "";
+        document.getElementById("sharedAddSubParentName").textContent = btn.dataset.name || "";
+        document.getElementById("sharedAddSubName").value = "";
+        document.getElementById("sharedAddSubSlug").value = "";
+        document.getElementById("sharedAddSubDesc").value = "";
+        document.getElementById("sharedAddSubActive").checked = true;
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("addSubCategoryModalShared")).show();
+    }
+
+    function openEditMainModal(btn) {
+        document.getElementById("sharedEditMainId").value = btn.dataset.id || "";
+        document.getElementById("sharedEditMainName").value = btn.dataset.name || "";
+        document.getElementById("sharedEditMainSlug").value = btn.dataset.slug || "";
+        document.getElementById("sharedEditMainDesc").value = btn.dataset.description || "";
+        document.getElementById("sharedEditMainActive").checked = (btn.dataset.active === "1");
+        const imgUrl = btn.dataset.image || "";
+        const imgWrap = document.getElementById("sharedEditMainImgWrap");
+        const imgEl = document.getElementById("sharedEditMainImgPreview");
+        if (imgUrl) {
+            imgEl.src = imgUrl;
+            imgWrap.classList.remove("d-none");
+        } else {
+            imgEl.src = "";
+            imgWrap.classList.add("d-none");
+        }
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("editMainCategoryModalShared")).show();
+    }
+
+    function openDeleteMainModal(btn) {
+        document.getElementById("sharedDeleteMainId").value = btn.dataset.id || "";
+        document.getElementById("sharedDeleteMainName").textContent = btn.dataset.name || "";
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("deleteMainCategoryModalShared")).show();
+    }
+
+    function openEditSubModal(btn) {
+        document.getElementById("sharedEditSubId").value = btn.dataset.id || "";
+        document.getElementById("sharedEditSubName").value = btn.dataset.name || "";
+        document.getElementById("sharedEditSubSlug").value = btn.dataset.slug || "";
+        document.getElementById("sharedEditSubDesc").value = btn.dataset.description || "";
+        document.getElementById("sharedEditSubActive").checked = (btn.dataset.active === "1");
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("editSubCategoryModalShared")).show();
+    }
+
+    function openDeleteSubModal(btn) {
+        document.getElementById("sharedDeleteSubId").value = btn.dataset.id || "";
+        document.getElementById("sharedDeleteSubName").textContent = btn.dataset.name || "";
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("deleteSubCategoryModalShared")).show();
     }
 
     function autoGenerateSubSlug(inputEl, targetId, parentSlug) {

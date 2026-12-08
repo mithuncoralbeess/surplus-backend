@@ -68,6 +68,31 @@ from .serializers import (
 from .password_policy import validate_admin_password
 
 
+class _PrecountedPaginator(Paginator):
+    """Paginator that reuses an already-computed total count to skip duplicate COUNT(*) queries."""
+
+    def __init__(self, object_list, per_page, precomputed_count=None, **kwargs):
+        super().__init__(object_list, per_page, **kwargs)
+        self._precomputed_count = precomputed_count
+
+    @property
+    def count(self):
+        if self._precomputed_count is not None:
+            return self._precomputed_count
+        return super().count
+
+
+def _aggregate_status_counts(qs, statuses, extra_agg=None):
+    """Compute total and per-status counts in a single SQL aggregate query."""
+    agg_kwargs = {"ALL": Count("id")}
+    for status_val in statuses:
+        agg_kwargs[status_val] = Count("id", filter=Q(status=status_val))
+    if extra_agg:
+        agg_kwargs.update(extra_agg)
+    res = qs.aggregate(**agg_kwargs)
+    return {k: (v or 0) for k, v in res.items()}
+
+
 def _get_authenticated_admin(request):
     """
     Helper to check session version validity against database & cache.
@@ -1186,17 +1211,17 @@ def content_pages_view(request):
 
     _seed_default_pages_if_empty(admin_user)
 
-    pages = ContentPage.objects.all().order_by("sort_order", "-updated_at")
+    pages = list(ContentPage.objects.all().order_by("sort_order", "-updated_at"))
     
     context = {
         "admin": admin_user,
         "is_super_admin": admin_user.account_type == "SuperAdmin" or admin_user.email == "super@gmail.com",
         "pages": pages,
         "stats": {
-            "total_pages": pages.count(),
-            "published_pages": pages.filter(status="published").count(),
-            "draft_pages": pages.filter(status="draft").count(),
-            "header_pages": pages.filter(show_in_header=True).count(),
+            "total_pages": len(pages),
+            "published_pages": sum(1 for p in pages if p.status == "published"),
+            "draft_pages": sum(1 for p in pages if p.status == "draft"),
+            "header_pages": sum(1 for p in pages if p.show_in_header),
         },
     }
 
@@ -2606,18 +2631,26 @@ def seller_enquiry_detail_view(request, enquiry_id):
     from django.db.models import Q
     from .models import Product
     lookup = Q(id=enquiry_id) | Q(product_id=str(enquiry_id))
-    enquiry = Product.objects.select_related("admin", "vendor", "category", "subcategory__main_category").filter(lookup).first()
+    base_product_qs = Product.objects.select_related(
+        "admin", "vendor", "category", "subcategory__main_category"
+    ).prefetch_related("images")
+    enquiry = base_product_qs.filter(lookup).first()
     if not enquiry:
-        enquiry = Product.objects.select_related("admin", "vendor", "category", "subcategory__main_category").first()
+        enquiry = base_product_qs.first()
     if not enquiry:
         return redirect("seller_enquiries")
+
+    # Compute image list and raw_data once from prefetched images to avoid repeated property DB queries
+    product_images = list(enquiry.images.all())
+    first_media = product_images[0] if product_images else None
+    raw_data_dict = enquiry.raw_data if isinstance(enquiry.raw_data, dict) else {}
 
     vendor = enquiry.vendor
     if not vendor and enquiry.vendor_id:
         from .models import VendorDetails
         vendor = VendorDetails.objects.filter(id=enquiry.vendor_id).first()
-    if not vendor and hasattr(enquiry, 'raw_data') and isinstance(enquiry.raw_data, dict):
-        raw_vid = enquiry.raw_data.get('vendor_id') or enquiry.raw_data.get('user_id')
+    if not vendor and raw_data_dict:
+        raw_vid = raw_data_dict.get('vendor_id') or raw_data_dict.get('user_id')
         if raw_vid:
             v_clean = str(raw_vid).strip()
             if v_clean.upper().startswith("USR-"):
@@ -2636,16 +2669,14 @@ def seller_enquiry_detail_view(request, enquiry_id):
     admin_obj = enquiry.admin
     if not admin_obj and vendor and vendor.email:
         admin_obj = AdminDetails.objects.filter(email__iexact=vendor.email).first()
-    if not admin_obj and hasattr(enquiry, 'raw_data') and isinstance(enquiry.raw_data, dict):
-        raw_aid = enquiry.raw_data.get('admin_id') or enquiry.raw_data.get('intake_admin_id')
+    if not admin_obj and raw_data_dict:
+        raw_aid = raw_data_dict.get('admin_id') or raw_data_dict.get('intake_admin_id')
         if raw_aid:
             raw_aid_clean = str(raw_aid).strip().replace("ADM-", "")
             if raw_aid_clean.isdigit():
                 admin_obj = AdminDetails.objects.filter(id=int(raw_aid_clean)).first()
 
-    intake_channel = ""
-    if hasattr(enquiry, 'raw_data') and isinstance(enquiry.raw_data, dict):
-        intake_channel = enquiry.raw_data.get("intake_channel", "")
+    intake_channel = raw_data_dict.get("intake_channel", "") if raw_data_dict else ""
 
     assisted_by_admin = admin_obj if (admin_obj and vendor) else None
 
@@ -2765,7 +2796,7 @@ def seller_enquiry_detail_view(request, enquiry_id):
             required_product_keys.append(dict_key)
             
         found_val = None
-        for r_key, r_val in enquiry.raw_data.items():
+        for r_key, r_val in raw_data_dict.items():
             if r_key in processed_raw_keys:
                 continue
             k_norm_str = str(r_key).lower().replace("_", " ")
@@ -2827,7 +2858,7 @@ def seller_enquiry_detail_view(request, enquiry_id):
         "seller_email", "email", "full_name", "name", "phone", "phone_no",
         "company", "company_name", "business_location", "location", "industry"
     }
-    for r_key, r_val in enquiry.raw_data.items():
+    for r_key, r_val in raw_data_dict.items():
         k_norm = str(r_key).lower().replace(" ", "_").replace("-", "_")
         if k_norm not in excluded_raw_keys and r_key not in processed_raw_keys and r_key not in product_data:
             product_data[r_key] = r_val
@@ -2842,6 +2873,9 @@ def seller_enquiry_detail_view(request, enquiry_id):
         "admin": admin_user,
         "is_super_admin": admin_user.account_type == "SuperAdmin" or admin_user.email == "super@gmail.com",
         "enquiry": enquiry,
+        "product_images": product_images,
+        "first_media": first_media,
+        "raw_data_dict": raw_data_dict,
         "user_data": user_data,
         "vendor_profile": vendor_profile,
         "product_data": product_data,
@@ -3696,7 +3730,10 @@ def lot_enquiry_detail_view(request, enquiry_id):
     if not admin_user:
         return redirect("admin_login_page")
 
-    enquiry = get_object_or_404(Lot, id=enquiry_id)
+    enquiry = get_object_or_404(
+        Lot.objects.select_related("vendor", "admin"),
+        id=enquiry_id,
+    )
 
     # Helper function to sanitize raw values (lists, stringified JSON, tuples, strings)
     def _clean_val(v):
@@ -3789,18 +3826,23 @@ def lot_enquiry_detail_view(request, enquiry_id):
         if clean_l:
             enquiry.inventory_location = clean_l
 
+    categories = cache.get("main_categories_with_subcats")
+    if categories is None:
+        categories = list(MainCategory.objects.prefetch_related("subcategories").all())
+        cache.set("main_categories_with_subcats", categories, timeout=900)
+
     context = {
         "admin": admin_user,
         "is_super_admin": admin_user.account_type == "SuperAdmin" or admin_user.email == "super@gmail.com",
         "enquiry": enquiry,
-        "categories": MainCategory.objects.prefetch_related("subcategories").all(),
+        "categories": categories,
         "current_subcategory_id": enquiry.category_id,
         "current_main_category_id": enquiry.main_category_id,
         "current_category_name": enquiry.category_name,
     }
 
     # Extract Products list (Only load saved products from DB; un-saved file data requires clicking "Parse Spreadsheet Data")
-    db_products = list(LotProduct.objects.filter(lot=enquiry).order_by("id"))
+    db_products = list(LotProduct.objects.filter(lot=enquiry).only("id", "raw_data").order_by("id"))
     is_saved_to_db = len(db_products) > 0 or bool(enquiry.raw_data.get("is_saved_to_db"))
 
     products_list = []
@@ -4285,7 +4327,6 @@ def lot_enquiry_detail_view(request, enquiry_id):
     from .warehouse_explorer import get_lot_warehouse_explorer_data
     explorer_data = get_lot_warehouse_explorer_data(enquiry, items_override=cleaned_products if cleaned_products else None)
     context["explorer_data"] = explorer_data
-    context["explorer_json"] = json.dumps(explorer_data)
 
     return render(request, "lot_enquiry_detail.html", context)
 
@@ -4427,63 +4468,106 @@ def manage_users_view(request):
     from django.db.models import Count
     from AdminApp.models import Lot, Product, RfqEnquiry, VendorDetails
 
-    vendor_queryset = VendorDetails.objects.all().order_by("-created_at")
-
-    product_counts = {
-        row["vendor_id"]: row["c"]
-        for row in Product.objects.filter(vendor_id__isnull=False)
-        .values("vendor_id")
-        .annotate(c=Count("id"))
-    }
-    lot_counts = {
-        row["vendor_id"]: row["c"]
-        for row in Lot.objects.filter(vendor_id__isnull=False)
-        .values("vendor_id")
-        .annotate(c=Count("id"))
-    }
-    rfq_counts_by_vendor_id = {}
-    rfq_unlinked_by_email = {}
-    for buyer_id, rfq_email in RfqEnquiry.objects.values_list("buyer_id", "email"):
-        if buyer_id:
-            rfq_counts_by_vendor_id[buyer_id] = rfq_counts_by_vendor_id.get(buyer_id, 0) + 1
-        elif rfq_email:
-            e_low = rfq_email.strip().lower()
-            if e_low:
-                rfq_unlinked_by_email[e_low] = rfq_unlinked_by_email.get(e_low, 0) + 1
-
     search_query = request.GET.get("q", "").strip()
     type_filter = request.GET.get("type", "").strip()
     status_filter = request.GET.get("status", "").strip()
 
-    users_list = []
-    registered_count = 0
-    sellers_count = 0
-    buyers_count = 0
-    both_count = 0
-    active_count = 0
-    inactive_count = 0
+    # Global KPI stats across all users in a single SQL aggregate query
+    vendor_stats = VendorDetails.objects.aggregate(
+        total_users=Count("id"),
+        sellers_only=Count("id", filter=Q(user_type="SELLER")),
+        buyers_only=Count("id", filter=Q(user_type="BUYER")),
+        both=Count("id", filter=Q(user_type="BOTH")),
+        active=Count("id", filter=Q(status=True)),
+        inactive=Count("id", filter=Q(status=False)),
+    )
 
+    vendor_queryset = VendorDetails.objects.all().order_by("-created_at")
+    if search_query:
+        q_filter = (
+            Q(full_name__icontains=search_query) |
+            Q(email__icontains=search_query) |
+            Q(company_name__icontains=search_query) |
+            Q(mobile_number__icontains=search_query) |
+            Q(country__icontains=search_query) |
+            Q(business_location__icontains=search_query)
+        )
+        sq_upper = search_query.upper()
+        if sq_upper.startswith("USR-") and sq_upper[4:].isdigit():
+            q_filter |= Q(id=int(sq_upper[4:]))
+        elif search_query.isdigit():
+            q_filter |= Q(id=int(search_query))
+        vendor_queryset = vendor_queryset.filter(q_filter)
+
+    if type_filter and type_filter.lower() != "all":
+        vendor_queryset = vendor_queryset.filter(user_type__iexact=type_filter)
+
+    if status_filter and status_filter.lower() != "any":
+        if status_filter.lower() == "active":
+            vendor_queryset = vendor_queryset.filter(status=True)
+        elif status_filter.lower() == "inactive":
+            vendor_queryset = vendor_queryset.filter(status=False)
+
+    is_unfiltered = (
+        not search_query
+        and (not type_filter or type_filter.lower() == "all")
+        and (not status_filter or status_filter.lower() == "any")
+    )
+    paginator = _PrecountedPaginator(
+        vendor_queryset,
+        25,
+        precomputed_count=(vendor_stats["total_users"] or 0) if is_unfiltered else None,
+    )
+    page_number = request.GET.get("page", 1)
+    page_obj = paginator.get_page(page_number)
+    page_vendors = list(page_obj.object_list)
+    page_vendor_ids = [v.id for v in page_vendors]
+    page_vendor_emails = [
+        v.email.strip().lower() for v in page_vendors if getattr(v, "email", None) and v.email.strip()
+    ]
+
+    product_counts = {}
+    lot_counts = {}
+    rfq_counts_by_vendor_id = {}
+    rfq_unlinked_by_email = {}
+    if page_vendor_ids:
+        product_counts = {
+            row["vendor_id"]: row["c"]
+            for row in Product.objects.filter(vendor_id__in=page_vendor_ids)
+            .values("vendor_id")
+            .annotate(c=Count("id"))
+        }
+        lot_counts = {
+            row["vendor_id"]: row["c"]
+            for row in Lot.objects.filter(vendor_id__in=page_vendor_ids)
+            .values("vendor_id")
+            .annotate(c=Count("id"))
+        }
+        rfq_filter = Q(buyer_id__in=page_vendor_ids)
+        if page_vendor_emails:
+            email_q = Q()
+            for em in page_vendor_emails:
+                email_q |= Q(email__iexact=em)
+            rfq_filter |= (Q(buyer_id__isnull=True) & email_q)
+        for buyer_id, rfq_email in RfqEnquiry.objects.filter(rfq_filter).values_list("buyer_id", "email"):
+            if buyer_id:
+                rfq_counts_by_vendor_id[buyer_id] = rfq_counts_by_vendor_id.get(buyer_id, 0) + 1
+            elif rfq_email:
+                e_low = rfq_email.strip().lower()
+                if e_low:
+                    rfq_unlinked_by_email[e_low] = rfq_unlinked_by_email.get(e_low, 0) + 1
+
+    users_list = []
     from .report_analytics import is_valid_company
 
-    for vendor in vendor_queryset:
-        registered_count += 1
-
+    for vendor in page_vendors:
         u_type = "Buyer"
         if vendor.user_type == "SELLER":
             u_type = "Seller"
-            sellers_count += 1
         elif vendor.user_type == "BOTH":
             u_type = "Both"
-            both_count += 1
-        else:
-            buyers_count += 1
 
         is_active = vendor.status
-        if is_active:
-            active_count += 1
-        else:
-            inactive_count += 1
-
         name = vendor.full_name or vendor.email or "-"
         email = vendor.email or ""
         company = vendor.company_name.strip() if is_valid_company(vendor.account_entity_type, vendor.company_name) else "-"
@@ -4491,31 +4575,6 @@ def manage_users_view(request):
         country = getattr(vendor, "country", None) or "-"
         business_location = getattr(vendor, "business_location", None) or "-"
         entity_type = vendor.get_account_entity_type_display() if hasattr(vendor, "get_account_entity_type_display") else vendor.account_entity_type
-
-        # Filter logic
-        if search_query:
-            sq = search_query.lower()
-            vendor_vid = getattr(vendor, "vendor_id", "") or f"USR-{vendor.id:04d}"
-            if not (
-                sq in name.lower()
-                or sq in email.lower()
-                or sq in company.lower()
-                or sq in phone.lower()
-                or sq in vendor_vid.lower()
-                or sq in country.lower()
-                or sq in business_location.lower()
-            ):
-                continue
-
-        if type_filter and type_filter.lower() != "all":
-            if type_filter.lower() != u_type.lower():
-                continue
-
-        if status_filter and status_filter.lower() != "any":
-            if status_filter.lower() == "active" and not is_active:
-                continue
-            if status_filter.lower() == "inactive" and is_active:
-                continue
 
         cat_list = vendor.category_interested_list if hasattr(vendor, "category_interested_list") else []
         cat_display = ", ".join(cat_list) if cat_list else (str(vendor.category_interested) if vendor.category_interested else "-")
@@ -4549,19 +4608,22 @@ def manage_users_view(request):
             "joined": vendor.created_at,
         })
 
+    page_obj.object_list = users_list
+
     context = {
         "admin": admin_user,
-        "users": users_list,
+        "users": page_obj,
+        "page_obj": page_obj,
         "search_query": search_query,
         "type_filter": type_filter,
         "status_filter": status_filter,
         "stats": {
-            "total_users": registered_count,
-            "sellers_only": sellers_count,
-            "buyers_only": buyers_count,
-            "both": both_count,
-            "active": active_count,
-            "inactive": inactive_count,
+            "total_users": vendor_stats["total_users"] or 0,
+            "sellers_only": vendor_stats["sellers_only"] or 0,
+            "buyers_only": vendor_stats["buyers_only"] or 0,
+            "both": vendor_stats["both"] or 0,
+            "active": vendor_stats["active"] or 0,
+            "inactive": vendor_stats["inactive"] or 0,
         }
     }
     return render(request, "users_list.html", context)
@@ -4645,9 +4707,14 @@ def manage_admins_view(request):
     elif status_filter == "inactive":
         admin_qs = admin_qs.filter(status=False)
 
-    total_admins = AdminDetails.objects.count()
-    pending_admins = AdminDetails.objects.filter(status=False).count()
-    active_admins = AdminDetails.objects.filter(status=True).count()
+    admin_agg = AdminDetails.objects.aggregate(
+        total=Count("id"),
+        pending=Count("id", filter=Q(status=False)),
+        active=Count("id", filter=Q(status=True)),
+    )
+    total_admins = admin_agg["total"] or 0
+    pending_admins = admin_agg["pending"] or 0
+    active_admins = admin_agg["active"] or 0
 
     context = {
         "admin": admin_user,
@@ -4748,11 +4815,18 @@ def admin_notifications_page(request):
 
     is_super = getattr(admin_user, "account_type", "") == "SuperAdmin" or getattr(admin_user, "email", "") == "super@gmail.com"
     base_qs = _get_admin_notifications_qs(admin_user)
-    total_count = base_qs.count()
-    unread_count = base_qs.filter(is_read=False).count()
-    listing_count = base_qs.filter(Q(notification_type="LISTING") | Q(title__icontains="Lot")).count()
-    rfq_count = base_qs.filter(Q(notification_type="RFQ") | Q(title__icontains="RFQ")).count()
-    enquiry_count = base_qs.filter(Q(notification_type="ENQUIRY") | Q(title__icontains="Product")).count()
+    notif_agg = base_qs.aggregate(
+        total_count=Count("id"),
+        unread_count=Count("id", filter=Q(is_read=False)),
+        listing_count=Count("id", filter=Q(notification_type="LISTING") | Q(title__icontains="Lot")),
+        rfq_count=Count("id", filter=Q(notification_type="RFQ") | Q(title__icontains="RFQ")),
+        enquiry_count=Count("id", filter=Q(notification_type="ENQUIRY") | Q(title__icontains="Product")),
+    )
+    total_count = notif_agg["total_count"] or 0
+    unread_count = notif_agg["unread_count"] or 0
+    listing_count = notif_agg["listing_count"] or 0
+    rfq_count = notif_agg["rfq_count"] or 0
+    enquiry_count = notif_agg["enquiry_count"] or 0
 
     filter_type = request.GET.get("filter", "all").lower()
     search_q = request.GET.get("q", "").strip()
@@ -5269,15 +5343,22 @@ def newsletter_enquiries_view(request):
         Q(enquiry_type__icontains="Newsletter") | Q(message__icontains="Newsletter")
     )
 
-    # Compute KPI statistics
-    total_count = base_qs.count()
-    active_count = base_qs.filter(is_blocked=False).exclude(status="BLOCKED").count()
-    contacted_count = base_qs.filter(status="CONTACTED", is_blocked=False).count()
+    # Compute KPI statistics in a single aggregate SQL query
     now = timezone.now()
     month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    month_count = base_qs.filter(created_at__gte=month_start).count()
-    today_count = base_qs.filter(created_at__gte=today_start).count()
+    kpi_agg = base_qs.aggregate(
+        total_count=Count("id"),
+        active_count=Count("id", filter=Q(is_blocked=False) & ~Q(status="BLOCKED")),
+        contacted_count=Count("id", filter=Q(status="CONTACTED", is_blocked=False)),
+        month_count=Count("id", filter=Q(created_at__gte=month_start)),
+        today_count=Count("id", filter=Q(created_at__gte=today_start)),
+    )
+    total_count = kpi_agg["total_count"] or 0
+    active_count = kpi_agg["active_count"] or 0
+    contacted_count = kpi_agg["contacted_count"] or 0
+    month_count = kpi_agg["month_count"] or 0
+    today_count = kpi_agg["today_count"] or 0
 
     filtered_qs = base_qs
     if search_query:
@@ -5295,22 +5376,24 @@ def newsletter_enquiries_view(request):
 
     filtered_qs = filtered_qs.order_by("-created_at")
 
-    # Map latest sent issue and total unique blogs sent per subscriber (excluding orphaned logs from deleted signups)
+    # Map latest sent issue and total unique blogs sent per subscriber using lightweight tuples
     dispatch_stats = {}
-    for log_row in NewsletterDispatchLog.objects.filter(status="SENT").order_by("-sent_at"):
-        norm_email = (log_row.email or "").strip().lower()
-        if not norm_email:
+    for sub_id, raw_email, issue_num, issue_month, blog_ids in (
+        NewsletterDispatchLog.objects.filter(status="SENT")
+        .order_by("-sent_at")
+        .values_list("subscriber_id", "email", "issue_number", "issue_month", "blog_ids")
+    ):
+        norm_email = (raw_email or "").strip().lower()
+        if not norm_email or sub_id is None:
             continue
-        if log_row.subscriber_id is None:
-            continue
-        stat_key = (log_row.subscriber_id, norm_email)
+        stat_key = (sub_id, norm_email)
         if stat_key not in dispatch_stats:
             dispatch_stats[stat_key] = {
-                "last_issue": f"Issue {int(log_row.issue_number):03d} · {log_row.issue_month}" if log_row.issue_number else log_row.issue_month,
+                "last_issue": f"Issue {int(issue_num):03d} · {issue_month}" if issue_num else issue_month,
                 "blog_ids": set(),
             }
-        if isinstance(log_row.blog_ids, list):
-            dispatch_stats[stat_key]["blog_ids"].update(log_row.blog_ids)
+        if isinstance(blog_ids, list):
+            dispatch_stats[stat_key]["blog_ids"].update(blog_ids)
 
     subscribers_list = []
     for item in filtered_qs:
@@ -5474,7 +5557,7 @@ def sourcing_enquiries_view(request):
 
         if action == "update_status" and enquiry_id and new_status:
             SourcingEnquiry.objects.filter(id=enquiry_id).update(status=new_status)
-            cache.delete("ctx_pending_counts_v5")
+            cache.delete("ctx_pending_counts_v7")
             if request.headers.get("x-requested-with") == "XMLHttpRequest":
                 return JsonResponse({"success": True, "message": f"Status updated to {new_status}"})
             messages.success(request, f"Enquiry #{enquiry_id} status updated to {new_status}.")
@@ -5482,7 +5565,7 @@ def sourcing_enquiries_view(request):
 
         elif action == "delete" and selected_ids:
             SourcingEnquiry.objects.filter(id__in=selected_ids).delete()
-            cache.delete("ctx_pending_counts_v5")
+            cache.delete("ctx_pending_counts_v7")
             if request.headers.get("x-requested-with") == "XMLHttpRequest":
                 return JsonResponse({"success": True, "message": "Enquiry deleted successfully"})
             messages.success(request, f"Deleted {len(selected_ids)} sourcing enquiries.")
@@ -5517,22 +5600,17 @@ def sourcing_enquiries_view(request):
             Q(source_widget__icontains=search_query)
         )
 
-    # Calculate status counts across full filtered set (before tab-slice)
-    counts = {
-        "ALL": qs.count(),
-        "PENDING": qs.filter(status="PENDING").count(),
-        "IN_PROGRESS": qs.filter(status="IN_PROGRESS").count(),
-        "CONTACTED": qs.filter(status="CONTACTED").count(),
-        "SOURCED": qs.filter(status="SOURCED").count(),
-        "CLOSED": qs.filter(status="CLOSED").count(),
-    }
+    # Calculate status counts across full filtered set in one SQL aggregate query
+    counts = _aggregate_status_counts(qs, ("PENDING", "IN_PROGRESS", "CONTACTED", "SOURCED", "CLOSED"))
 
     # Apply status tab filter
+    precounted = counts["ALL"]
     if status_filter and status_filter != "ALL":
         qs = qs.filter(status=status_filter)
+        precounted = counts.get(status_filter)
 
     # Pagination: 20 per page
-    paginator = Paginator(qs, 20)
+    paginator = _PrecountedPaginator(qs, 20, precomputed_count=precounted)
     page_number = request.GET.get("page", 1)
     page_obj = paginator.get_page(page_number)
 
@@ -5631,25 +5709,40 @@ def assistance_enquiries_view(request):
             Q(description__icontains=search_query)
         )
 
-    counts = {
-        "ALL": qs.count(),
-        "PENDING": qs.filter(status="PENDING").count(),
-        "IN_PROGRESS": qs.filter(status="IN_PROGRESS").count(),
-        "CONTACTED": qs.filter(status="CONTACTED").count(),
-        "RESOLVED": qs.filter(status="RESOLVED").count(),
-        "CLOSED": qs.filter(status="CLOSED").count(),
-        "REQUEST_PRODUCT": qs.filter(request_type="request-product").count(),
-        "REPORT_ISSUE": qs.filter(request_type="report-issue").count(),
-        "SUGGEST_FEATURE": qs.filter(request_type="suggest-feature").count(),
+    counts = _aggregate_status_counts(
+        qs,
+        ("PENDING", "IN_PROGRESS", "CONTACTED", "RESOLVED", "CLOSED"),
+        extra_agg={
+            "REQUEST_PRODUCT": Count("id", filter=Q(request_type="request-product")),
+            "REPORT_ISSUE": Count("id", filter=Q(request_type="report-issue")),
+            "SUGGEST_FEATURE": Count("id", filter=Q(request_type="suggest-feature")),
+        },
+    )
+
+    type_to_count_key = {
+        "request-product": "REQUEST_PRODUCT",
+        "report-issue": "REPORT_ISSUE",
+        "suggest-feature": "SUGGEST_FEATURE",
     }
+    has_type = bool(type_filter and type_filter != "all")
+    has_status = bool(status_filter and status_filter != "ALL")
 
-    if type_filter and type_filter != "all":
+    if has_type:
         qs = qs.filter(request_type=type_filter)
-
-    if status_filter and status_filter != "ALL":
+    if has_status:
         qs = qs.filter(status=status_filter)
 
-    paginator = Paginator(qs, 20)
+    precounted = None
+    if not has_type and not has_status:
+        precounted = counts["ALL"]
+    elif has_status and not has_type:
+        precounted = counts.get(status_filter)
+    elif has_type and not has_status:
+        ck = type_to_count_key.get(type_filter)
+        if ck:
+            precounted = counts.get(ck)
+
+    paginator = _PrecountedPaginator(qs, 20, precomputed_count=precounted)
     page_number = request.GET.get("page", 1)
     page_obj = paginator.get_page(page_number)
 
@@ -5754,29 +5847,27 @@ def regional_enquiries_view(request):
     if country_filter and country_filter != "ALL":
         qs = qs.filter(country__iexact=country_filter)
 
-    # Status counts before status tab filter
-    counts = {
-        "ALL": qs.count(),
-        "PENDING": qs.filter(status="PENDING").count(),
-        "IN_PROGRESS": qs.filter(status="IN_PROGRESS").count(),
-        "CONTACTED": qs.filter(status="CONTACTED").count(),
-        "SOURCED": qs.filter(status="SOURCED").count(),
-        "CLOSED": qs.filter(status="CLOSED").count(),
-    }
+    # Status counts before status tab filter (single SQL aggregate)
+    counts = _aggregate_status_counts(qs, ("PENDING", "IN_PROGRESS", "CONTACTED", "SOURCED", "CLOSED"))
 
-    # Available countries with their counts for quick pill filter
-    country_stats = list(
-        RegionalEnquiry.objects.values("country")
-        .annotate(total=Count("id"))
-        .order_by("-total")
-    )
+    # Available countries with their counts for quick pill filter (cached 5 min)
+    country_stats = cache.get("regional_country_stats_v1")
+    if country_stats is None:
+        country_stats = list(
+            RegionalEnquiry.objects.values("country")
+            .annotate(total=Count("id"))
+            .order_by("-total")
+        )
+        cache.set("regional_country_stats_v1", country_stats, timeout=300)
 
     # Apply status tab filter
+    precounted = counts["ALL"]
     if status_filter and status_filter != "ALL":
         qs = qs.filter(status=status_filter)
+        precounted = counts.get(status_filter)
 
     # Pagination: 20 per page
-    paginator = Paginator(qs, 20)
+    paginator = _PrecountedPaginator(qs, 20, precomputed_count=precounted)
     page_number = request.GET.get("page", 1)
     page_obj = paginator.get_page(page_number)
 
@@ -5837,7 +5928,7 @@ def regional_enquiry_delete_api(request, enquiry_id):
 
     deleted, _ = RegionalEnquiry.objects.filter(id=enquiry_id).delete()
     if deleted:
-        cache.delete("ctx_pending_counts_v7")
+        cache.delete_many(["ctx_pending_counts_v7", "regional_country_stats_v1"])
         return JsonResponse({"success": True, "message": "Enquiry deleted successfully"})
     return JsonResponse({"success": False, "message": "Enquiry not found"}, status=404)
 
@@ -5910,18 +6001,24 @@ def whatsapp_command_center_view(request):
     active_tab = request.GET.get("tab", "broadcast").strip().lower()
     preselected_lot_id = request.GET.get("lot_id", "").strip()
 
-    # Active Lots available for broadcast
-    active_lots = Lot.objects.filter(is_active=True).order_by("-created_at")[:50]
+    # Active Lots available for broadcast (defer massive JSON blobs to avoid multi-MB wire transfers)
+    deferred_lot_fields = ("raw_data", "third_party_documents", "excluded_export_countries")
+    active_lots = list(
+        Lot.objects.filter(is_active=True)
+        .defer(*deferred_lot_fields)
+        .order_by("-created_at")[:50]
+    )
 
-    # Pre-select lot or default to first
+    # Pre-select lot or default to first evaluated item
     selected_lot = None
     if preselected_lot_id:
+        lot_qs = Lot.objects.defer(*deferred_lot_fields)
         if preselected_lot_id.isdigit():
-            selected_lot = Lot.objects.filter(id=int(preselected_lot_id)).first()
+            selected_lot = lot_qs.filter(id=int(preselected_lot_id)).first()
         else:
-            selected_lot = Lot.objects.filter(lot_number=preselected_lot_id).first()
-    if not selected_lot and active_lots.exists():
-        selected_lot = active_lots.first()
+            selected_lot = lot_qs.filter(lot_number=preselected_lot_id).first()
+    if not selected_lot and active_lots:
+        selected_lot = active_lots[0]
 
     initial_broadcast_text = ""
     initial_preview_links = {}
@@ -5959,15 +6056,25 @@ def whatsapp_command_center_view(request):
             Q(phone__icontains=sub_search) |
             Q(company_name__icontains=sub_search)
         )
+    subscribers_list = list(subscribers_qs)
 
-    # Inbound messages
-    inbound_qs = WhatsAppInboundMessage.objects.all().order_by("-created_at")[:60]
-
-    # Recent broadcasts
-    recent_broadcasts = WhatsAppBroadcast.objects.all().order_by("-created_at")[:30]
+    # Evaluate slices once in Python so templates do not re-trigger COUNT(*) queries
+    inbound_qs = list(WhatsAppInboundMessage.objects.all().order_by("-created_at")[:60])
+    recent_broadcasts = list(WhatsAppBroadcast.objects.all().order_by("-created_at")[:30])
 
     # API Configuration
     config = WhatsAppApiConfig.get_config()
+
+    # Consolidate 4 KPI count queries into a single DB roundtrip
+    with connection.cursor() as cur:
+        cur.execute("""
+            SELECT
+                (SELECT COUNT(*) FROM whatsapp_alert_subscribers),
+                (SELECT COUNT(*) FROM whatsapp_alert_subscribers WHERE is_active = true),
+                (SELECT COUNT(*) FROM whatsapp_broadcasts),
+                (SELECT COUNT(*) FROM whatsapp_inbound_messages WHERE status = 'NEW')
+        """)
+        wa_row = cur.fetchone() or (0, 0, 0, 0)
 
     # Standard Categories list
     standard_categories = [
@@ -5992,16 +6099,16 @@ def whatsapp_command_center_view(request):
         "selected_lot_details": selected_lot_details,
         "initial_broadcast_text": initial_broadcast_text,
         "initial_preview_links": initial_preview_links,
-        "subscribers": subscribers_qs,
+        "subscribers": subscribers_list,
         "inbound_messages": inbound_qs,
         "recent_broadcasts": recent_broadcasts,
         "config": config,
         "standard_categories": standard_categories,
         "stats": {
-            "total_subscribers": WhatsAppAlertSubscriber.objects.count(),
-            "active_subscribers": WhatsAppAlertSubscriber.objects.filter(is_active=True).count(),
-            "total_broadcasts": WhatsAppBroadcast.objects.count(),
-            "pending_inbound": WhatsAppInboundMessage.objects.filter(status="NEW").count(),
+            "total_subscribers": wa_row[0] or 0,
+            "active_subscribers": wa_row[1] or 0,
+            "total_broadcasts": wa_row[2] or 0,
+            "pending_inbound": wa_row[3] or 0,
         },
         "page_title": "WhatsApp Liquidation Command Center",
         "page_subtitle": "Two-Way Deal Broadcasts, Assisted Seller Intake & Buyer Alert Dispatcher",
@@ -9791,56 +9898,48 @@ def product_collections_view(request):
         return redirect("admin_login_page")
 
     from .models import Product
-    from django.db.models import Case, When, Value, IntegerField, Q
+    from django.db.models import Case, When, Value, IntegerField
 
-    featured_qs = Product.objects.filter(
-        is_featured=True, 
-        enquiry_status__iexact="APPROVED"
-    ).select_related("category", "vendor").prefetch_related("images").annotate(
-        order_priority=Case(
-            When(featured_order=0, then=Value(999999)),
-            default="featured_order",
-            output_field=IntegerField()
+    deferred_prod_fields = ("description", "dimensions", "warranty_attachment", "third_party_documents")
+    approved_base = (
+        Product.objects.filter(enquiry_status__iexact="APPROVED")
+        .select_related("category")
+        .prefetch_related("images")
+        .defer(*deferred_prod_fields)
+    )
+
+    def _ordered_collection(flag_name, order_field):
+        return list(
+            approved_base.filter(**{flag_name: True}).annotate(
+                order_priority=Case(
+                    When(**{order_field: 0}, then=Value(999999)),
+                    default=order_field,
+                    output_field=IntegerField(),
+                )
+            ).order_by("order_priority", "-created_at")
         )
-    ).order_by("order_priority", "-created_at")
 
-    best_selling_qs = Product.objects.filter(
-        is_best_selling=True, 
-        enquiry_status__iexact="APPROVED"
-    ).select_related("category", "vendor").prefetch_related("images").annotate(
-        order_priority=Case(
-            When(best_selling_order=0, then=Value(999999)),
-            default="best_selling_order",
-            output_field=IntegerField()
-        )
-    ).order_by("order_priority", "-created_at")
-
-    new_arrivals_qs = Product.objects.filter(
-        is_new_arrival=True, 
-        enquiry_status__iexact="APPROVED"
-    ).select_related("category", "vendor").prefetch_related("images").annotate(
-        order_priority=Case(
-            When(new_arrival_order=0, then=Value(999999)),
-            default="new_arrival_order",
-            output_field=IntegerField()
-        )
-    ).order_by("order_priority", "-created_at")
-
-    all_catalog_qs = Product.objects.filter(
-        enquiry_status__iexact="APPROVED"
-    ).select_related("category", "vendor").prefetch_related("images").order_by("-created_at")[:100]
+    featured_list = _ordered_collection("is_featured", "featured_order")
+    best_selling_list = _ordered_collection("is_best_selling", "best_selling_order")
+    new_arrivals_list = _ordered_collection("is_new_arrival", "new_arrival_order")
+    all_catalog_list = list(approved_base.order_by("-created_at")[:100])
+    total_approved_count = (
+        len(all_catalog_list)
+        if len(all_catalog_list) < 100
+        else Product.objects.filter(enquiry_status__iexact="APPROVED").count()
+    )
 
     context = {
         "admin": admin_user,
         "page_title": "Product Collections & Badges",
-        "featured_products": featured_qs,
-        "best_selling_products": best_selling_qs,
-        "new_arrival_products": new_arrivals_qs,
-        "all_catalog_products": all_catalog_qs,
-        "featured_count": featured_qs.count(),
-        "best_selling_count": best_selling_qs.count(),
-        "new_arrivals_count": new_arrivals_qs.count(),
-        "total_approved_count": Product.objects.filter(enquiry_status__iexact="APPROVED").count(),
+        "featured_products": featured_list,
+        "best_selling_products": best_selling_list,
+        "new_arrival_products": new_arrivals_list,
+        "all_catalog_products": all_catalog_list,
+        "featured_count": len(featured_list),
+        "best_selling_count": len(best_selling_list),
+        "new_arrivals_count": len(new_arrivals_list),
+        "total_approved_count": total_approved_count,
     }
     return render(request, "product_collections.html", context)
 

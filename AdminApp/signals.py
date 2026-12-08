@@ -16,15 +16,52 @@ from .typesense_service import index_product, delete_product, index_lot, delete_
 logger = logging.getLogger(__name__)
 
 
+def _invalidate_product_or_lot_caches(kind="all"):
+    """
+    Invalidate only caches affected by Product/Lot mutations instead of nuking all caches globally.
+    """
+    keys = [
+        "ctx_pending_counts_v7",
+        "admin_dashboard_stats_v8",
+        "admin_dashboard_recent_products",
+        "admin_dashboard_charts_v2",
+        "pub_homepage_collections_v3",
+        "admin_auctions_stats_kpi",
+        "report_and_analysis_bundle_v3_all",
+        "report_and_analysis_bundle_v3_today",
+        "report_and_analysis_bundle_v3_7d",
+        "report_and_analysis_bundle_v3_30d",
+        "report_and_analysis_bundle_v3_90d",
+        "report_and_analysis_bundle_v3_mtd",
+        "report_and_analysis_bundle_v3_ytd",
+        "report_and_analysis_bundle_v3_1y",
+    ]
+    if kind in ("product", "all"):
+        keys.extend([
+            "seller_enquiry_counts",
+            "all_products_categories_list",
+            "all_products_countries_list",
+            "price_control_brands",
+            "rpt_prod_cats",
+            "rpt_prod_countries",
+        ])
+    if kind in ("lot", "all"):
+        keys.extend([
+            "lot_enquiry_counts",
+            "rpt_lot_countries",
+        ])
+    try:
+        cache.delete_many(keys)
+    except Exception as e:
+        logger.warning(f"Failed to clear {kind} caches: {e}")
+
+
 @receiver(post_save, sender=Product)
 def product_post_save_sync(sender, instance, **kwargs):
     """
     On product save/update, synchronize document with Typesense after DB transaction commits.
     """
-    try:
-        cache.clear()
-    except Exception as e:
-        logger.warning(f"Failed to clear cache on product save: {e}")
+    _invalidate_product_or_lot_caches("product")
     def _sync():
         try:
             index_product(instance)
@@ -39,10 +76,7 @@ def product_post_delete_sync(sender, instance, **kwargs):
     """
     On product deletion, purge document from Typesense after DB transaction commits.
     """
-    try:
-        cache.clear()
-    except Exception as e:
-        logger.warning(f"Failed to clear cache on product delete: {e}")
+    _invalidate_product_or_lot_caches("product")
     prod_id = instance.id
 
     def _sync():
@@ -59,10 +93,7 @@ def lot_post_save_sync(sender, instance, **kwargs):
     """
     On lot save/update, synchronize document with Typesense after DB transaction commits.
     """
-    try:
-        cache.clear()
-    except Exception as e:
-        logger.warning(f"Failed to clear cache on lot save: {e}")
+    _invalidate_product_or_lot_caches("lot")
     def _sync():
         try:
             index_lot(instance)
@@ -77,10 +108,7 @@ def lot_post_delete_sync(sender, instance, **kwargs):
     """
     On lot deletion, purge document from Typesense after DB transaction commits.
     """
-    try:
-        cache.clear()
-    except Exception as e:
-        logger.warning(f"Failed to clear cache on lot delete: {e}")
+    _invalidate_product_or_lot_caches("lot")
     lot_id = instance.id
 
     def _sync():

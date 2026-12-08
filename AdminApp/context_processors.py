@@ -151,10 +151,7 @@ def maintenance_mode_context(request):
         # 1. System & popup settings (1 hr cache)
         context_data.update(_get_system_and_popup_settings())
 
-        # 2. Sidebar pending counts (5 min cache, single consolidated query)
-        context_data.update(_get_global_pending_counts())
-
-        # 3. Admin session & notifications
+        # 2. Admin session & notifications (skip admin sidebar/notif queries on anonymous routes)
         admin_user = getattr(request, "_cached_admin_user", None)
         if not admin_user:
             admin_id = request.session.get("adminid")
@@ -169,6 +166,7 @@ def maintenance_mode_context(request):
             is_super = (admin_user.account_type == "SuperAdmin" or admin_user.email == "super@gmail.com")
             context_data["current_admin"] = admin_user
             context_data["is_super_admin"] = is_super
+            context_data.update(_get_global_pending_counts())
             context_data.update(_get_admin_notifications_context(admin_user, is_super))
     except Exception:
         pass

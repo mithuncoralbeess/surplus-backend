@@ -554,13 +554,13 @@
 
                         <div class="text-center rounded-3 overflow-hidden bg-light p-2 border mb-3 position-relative" style="min-height: 260px; display: flex; align-items: center; justify-content: center; background: #fafafa;">
                             <!-- Main Image Wrapper -->
-                            <div id="seller-main-image-wrapper" class="w-100 {% if enquiry.images.first and enquiry.images.first.is_video %}d-none{% endif %}">
-                                {% if enquiry.images.first and not enquiry.images.first.is_video %}
-                                <img id="enquiry-main-image" src="{{ enquiry.images.first.url }}" alt="Product Media" class="img-fluid rounded shadow-sm" style="max-height: 400px; object-fit: contain; width: 100%;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&q=80';">
+                            <div id="seller-main-image-wrapper" class="w-100 {% if first_media and first_media.is_video %}d-none{% endif %}">
+                                {% if first_media and not first_media.is_video %}
+                                <img id="enquiry-main-image" src="{{ first_media.url }}" alt="Product Media" class="img-fluid rounded shadow-sm" style="max-height: 400px; object-fit: contain; width: 100%;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&q=80';">
                                 {% elif enquiry.image %}
                                 <img id="enquiry-main-image" src="{{ enquiry.image.url }}" alt="Product Media" class="img-fluid rounded shadow-sm" style="max-height: 400px; object-fit: contain; width: 100%;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&q=80';">
-                                {% elif enquiry.raw_data.featured_image_url %}
-                                <img id="enquiry-main-image" src="{{ enquiry.raw_data.featured_image_url }}" alt="Product Media" class="img-fluid rounded shadow-sm" style="max-height: 400px; object-fit: contain; width: 100%;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&q=80';">
+                                {% elif raw_data_dict.featured_image_url %}
+                                <img id="enquiry-main-image" src="{{ raw_data_dict.featured_image_url }}" alt="Product Media" class="img-fluid rounded shadow-sm" style="max-height: 400px; object-fit: contain; width: 100%;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&q=80';">
                                 {% else %}
                                 <div class="p-4 text-muted fst-italic">
                                     <i class="bi bi-image text-muted opacity-50 mb-2 d-block" style="font-size: 2.5rem;"></i>
@@ -575,17 +575,17 @@
                             </div>
 
                             <!-- Main Video Wrapper -->
-                            <div id="seller-main-video-wrapper" class="w-100 {% if not enquiry.images.first or not enquiry.images.first.is_video %}d-none{% endif %}">
-                                <video id="enquiry-main-video" controls playsinline preload="metadata" class="w-100 rounded shadow-sm" style="max-height: 400px; background: #000;" src="{% if enquiry.images.first and enquiry.images.first.is_video %}{{ enquiry.images.first.url }}{% endif %}">
+                            <div id="seller-main-video-wrapper" class="w-100 {% if not first_media or not first_media.is_video %}d-none{% endif %}">
+                                <video id="enquiry-main-video" controls playsinline preload="metadata" class="w-100 rounded shadow-sm" style="max-height: 400px; background: #000;" src="{% if first_media and first_media.is_video %}{{ first_media.url }}{% endif %}">
                                     Your browser does not support the video tag.
                                 </video>
                             </div>
                         </div>
 
                         <!-- Gallery Thumbnails -->
-                        {% if enquiry.images.all %}
+                        {% if product_images %}
                         <div class="d-flex gap-2 flex-wrap justify-content-center pt-2 border-top">
-                            {% for img_obj in enquiry.images.all %}
+                            {% for img_obj in product_images %}
                             <div class="position-relative d-inline-block media-thumb-box" style="margin-top: 6px;">
                                 {% if img_obj.is_video %}
                                 <div class="rounded border p-1 bg-dark shadow-sm gallery-thumb text-center d-flex flex-column align-items-center justify-content-center"

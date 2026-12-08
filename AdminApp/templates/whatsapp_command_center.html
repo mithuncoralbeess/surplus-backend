@@ -508,7 +508,7 @@
                         <h6 class="fw-bold mb-0 text-dark">Outbound Broadcast Dispatch Log</h6>
                     </div>
                     <span class="badge bg-light text-muted border px-2.5 py-1 rounded-pill small font-monospace">
-                        {{ recent_broadcasts.count }} Records
+                        {{ recent_broadcasts|length }} Records
                     </span>
                 </div>
                 <div class="card-body p-0">
@@ -592,7 +592,7 @@
                         </div>
                     </div>
                     <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-3 py-1.5 rounded-pill fw-bold">
-                        {{ inbound_messages.count }} Total Messages
+                        {{ inbound_messages|length }} Total Messages
                     </span>
                 </div>
                 <div class="card-body p-0">

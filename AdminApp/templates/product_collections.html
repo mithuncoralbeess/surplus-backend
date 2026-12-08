@@ -701,8 +701,8 @@
                                     </td>
                                     <td>
                                         <div class="d-flex align-items-center gap-3">
-                                            {% if p.images.exists %}
-                                            <img src="{{ p.images.first.url }}" alt="{{ p.product_name }}" class="product-cell-thumb" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=100&q=80';">
+                                            {% if p.image %}
+                                            <img src="{{ p.image.url }}" alt="{{ p.product_name }}" class="product-cell-thumb" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=100&q=80';">
                                             {% else %}
                                             <div class="product-cell-thumb d-flex align-items-center justify-content-center text-muted">
                                                 <i class="bi bi-box fs-5"></i>
@@ -794,8 +794,8 @@
                                     </td>
                                     <td>
                                         <div class="d-flex align-items-center gap-3">
-                                            {% if p.images.exists %}
-                                            <img src="{{ p.images.first.url }}" alt="{{ p.product_name }}" class="product-cell-thumb" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=100&q=80';">
+                                            {% if p.image %}
+                                            <img src="{{ p.image.url }}" alt="{{ p.product_name }}" class="product-cell-thumb" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=100&q=80';">
                                             {% else %}
                                             <div class="product-cell-thumb d-flex align-items-center justify-content-center text-muted">
                                                 <i class="bi bi-box fs-5"></i>
@@ -887,8 +887,8 @@
                                     </td>
                                     <td>
                                         <div class="d-flex align-items-center gap-3">
-                                            {% if p.images.exists %}
-                                            <img src="{{ p.images.first.url }}" alt="{{ p.product_name }}" class="product-cell-thumb" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=100&q=80';">
+                                            {% if p.image %}
+                                            <img src="{{ p.image.url }}" alt="{{ p.product_name }}" class="product-cell-thumb" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=100&q=80';">
                                             {% else %}
                                             <div class="product-cell-thumb d-flex align-items-center justify-content-center text-muted">
                                                 <i class="bi bi-box fs-5"></i>
@@ -978,8 +978,8 @@
                                 <tr class="catalog-row" data-search="{{ p.product_name|lower }} {{ p.product_id|lower }} {{ p.model_no|lower }} {{ p.brand_name|lower }}">
                                     <td>
                                         <div class="d-flex align-items-center gap-3">
-                                            {% if p.images.exists %}
-                                            <img src="{{ p.images.first.url }}" alt="{{ p.product_name }}" class="product-cell-thumb" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=100&q=80';">
+                                            {% if p.image %}
+                                            <img src="{{ p.image.url }}" alt="{{ p.product_name }}" class="product-cell-thumb" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=100&q=80';">
                                             {% else %}
                                             <div class="product-cell-thumb d-flex align-items-center justify-content-center text-muted">
                                                 <i class="bi bi-box fs-5"></i>
