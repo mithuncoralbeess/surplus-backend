@@ -2236,10 +2236,10 @@ class EmailService:
             val = str(raw_val or "").strip()
             if not val:
                 return ""
-            if val.startswith(("http://", "https://", "cid:")):
-                return val
+            if val.startswith(("http://", "https://")):
+                return val.replace(" ", "%20")
             clean_p = val if val.startswith("/") else f"/{val}"
-            return f"{backend_base}{clean_p}"
+            return f"{backend_base}{clean_p}".replace(" ", "%20")
 
         img_url = ""
         if getattr(b, "newsletter_image", None):
@@ -2655,14 +2655,12 @@ class EmailService:
                 "message": f"[DRY RUN] Would send Issue {context['issue_number']} ({len(blog_ids)} blogs) to {to_email}.",
             }
 
-        send_context, inline_images = cls._prepare_newsletter_inline_assets(context)
-        html_content = render_to_string("emails/surplus_insider_newsletter.html", send_context)
+        html_content = render_to_string("emails/surplus_insider_newsletter.html", context)
         sent = cls.send_email(
             to_email,
-            send_context["subject"],
+            context["subject"],
             html_content,
             "Newsletter",
-            inline_images=inline_images,
         )
 
         NewsletterDispatchLog.objects.create(
