@@ -5257,5 +5257,67 @@ def typesense_suggestions_view(request):
 semantic_search_products = typesense_search_view
 
 
+def newsletter_blog_image_view(request, blog_id):
+    """
+    Serves an Outlook- and Gmail-compatible JPEG thumbnail for a BlogPost
+    (converts .webp / oversized PNG images into lightweight cached JPEGs).
+    """
+    from django.core.cache import cache
+    from django.http import HttpResponse, HttpResponseNotFound
+    from AdminApp.models import BlogPost
+    from AdminApp.services import EmailService
+
+    cache_key = f"newsletter_blog_jpg_v1_{blog_id}"
+    img_bytes = cache.get(cache_key)
+    if img_bytes is None:
+        blog = BlogPost.objects.filter(id=blog_id).only(
+            "id", "newsletter_image", "image", "featured_image_url"
+        ).first()
+        if not blog:
+            return HttpResponseNotFound("Blog not found")
+
+        backend_base = EmailService.get_backend_url()
+        raw_url = ""
+        for candidate in (
+            getattr(blog, "newsletter_image", None),
+            getattr(blog, "image", None),
+            getattr(blog, "featured_image_url", None),
+        ):
+            if not candidate:
+                continue
+            try:
+                u = candidate.url if hasattr(candidate, "url") else str(candidate)
+            except Exception:
+                u = ""
+            u = str(u or "").strip()
+            if u:
+                if not u.startswith(("http://", "https://")):
+                    u = f"{backend_base}{u if u.startswith('/') else '/' + u}"
+                raw_url = u
+                break
+
+        asset = None
+        if raw_url:
+            asset = EmailService._load_email_image_asset(
+                raw_url, prefer_jpeg=True, max_size=(640, 520)
+            )
+        if not asset:
+            asset = EmailService._load_email_image_asset(
+                f"{backend_base}/static/images/newsletter_hero_bg.jpg",
+                prefer_jpeg=True,
+                max_size=(640, 520),
+            )
+        if not asset:
+            return HttpResponseNotFound("Image unavailable")
+
+        img_bytes = asset[0]
+        cache.set(cache_key, img_bytes, timeout=86400)
+
+    response = HttpResponse(img_bytes, content_type="image/jpeg")
+    response["Cache-Control"] = "public, max-age=86400"
+    response["Access-Control-Allow-Origin"] = "*"
+    return response
+
+
 
 

@@ -46,6 +46,7 @@ from .views import (
     semantic_search_products,
     typesense_search_view,
     typesense_suggestions_view,
+    newsletter_blog_image_view,
 )
 
 router = DefaultRouter()
@@ -98,6 +99,7 @@ urlpatterns = [
     path("partnership-enquiry/", submit_partnership_enquiry, name="public_partnership_enquiry_submit_legacy"),
     path("contact-us/", submit_contact_us_enquiry, name="public_contact_us_enquiry_submit_alt"),
     path("newsletter/subscribe/", subscribe_newsletter, name="public_newsletter_subscribe"),
+    path("newsletter/blog-image/<int:blog_id>.jpg", newsletter_blog_image_view, name="newsletter_blog_image"),
 
     # Public RFQ / Quotation Requests (Frontend Cart & RFQ Basket)
     path("enquiries/rfq/", submit_rfq_enquiry, name="public_rfq_enquiry_submit"),

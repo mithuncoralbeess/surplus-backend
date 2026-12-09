@@ -193,7 +193,7 @@
                     <tr>
                         <td bgcolor="#062d23" background="{{ hero_bg_url|default:'https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg' }}" style="background-color: #062d23; background-image: url('{{ hero_bg_url|default:'https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg' }}'); background-position: center right; background-size: cover; background-repeat: no-repeat; padding: 34px 34px 38px 34px;" class="mobile-pad">
                             <!--[if gte mso 9]>
-                            <v:rect xmlns:v="urn:schemas-microsoft-com:vml" fill="true" stroke="false" style="width:640px;">
+                            <v:rect xmlns:v="urn:schemas-microsoft-com:vml" fill="true" stroke="false" style="width:640px;height:252px;">
                             <v:fill type="frame" src="{{ hero_bg_url|default:'https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg' }}" color="#062d23" />
                             <v:textbox style="mso-fit-shape-to-text:true" inset="0,0,0,0">
                             <![endif]-->
@@ -207,9 +207,9 @@
                                                 <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 10.5px; font-weight: 600; color: #a7f3d0; letter-spacing: 0.6px; text-transform: uppercase; display: block; margin-top: 3px; line-height: 13px;">ISSUE {{ issue_number|default:"001" }} &middot; {{ issue_month|default:"DECEMBER 2026" }}</span>
                                             </td>
                                             <!-- Official Surplus Market Brand Logo (Right) -->
-                                            <td align="right" valign="middle" style="line-height: 0; white-space: nowrap;">
+                                            <td align="right" valign="middle" width="150" style="width: 150px; white-space: nowrap;">
                                                 <a href="https://surplusmarket.com" target="_blank" style="text-decoration: none; display: inline-block;">
-                                                    <img src="{% if logo_url %}{% if 'http' in logo_url %}{{ logo_url }}{% else %}https://dev.surplusmarket.com{{ logo_url }}{% endif %}{% else %}https://dev.surplusmarket.com/static/images/surplus_main_logo.png{% endif %}" alt="Surplus Market" width="165" style="height: 32px; width: auto; max-width: 165px; display: block; object-fit: contain; border: 0; background: transparent;">
+                                                    <img src="{% if logo_url %}{% if 'http' in logo_url %}{{ logo_url }}{% else %}https://dev.surplusmarket.com{{ logo_url }}{% endif %}{% else %}https://dev.surplusmarket.com/static/images/surplus_main_logo.png{% endif %}" alt="Surplus Market" width="140" height="32" border="0" style="width: 140px; height: 32px; max-width: 140px; display: block; border: 0; outline: none; text-decoration: none; background: transparent;">
                                                 </a>
                                             </td>
                                         </tr>
@@ -285,7 +285,7 @@
                                     <!-- Right Image Column -->
                                     <td width="240" height="235" valign="top" align="right" class="sec1-right" style="width: 240px; height: 235px; vertical-align: top;">
                                         <a href="{{ blog.url|default:'https://surplusmarket.com/blog' }}" target="_blank" style="text-decoration: none; display: block;">
-                                            <img class="sec1-img" src="{% if blog.image_url %}{% if 'http' in blog.image_url %}{{ blog.image_url }}{% else %}https://dev.surplusmarket.com{{ blog.image_url }}{% endif %}{% else %}https://dev.surplusmarket.com/media/blog_images/How_to_Solve_Inventory_Ageing.webp{% endif %}" alt="{{ blog.title|default:'Featured Article' }}" width="240" height="235" style="width: 240px; max-width: 240px; height: 235px; max-height: 235px; object-fit: cover; border-radius: 8px; display: block; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);">
+                                            <img class="sec1-img" src="{% if blog.image_url %}{% if 'http' in blog.image_url %}{{ blog.image_url }}{% else %}https://dev.surplusmarket.com{{ blog.image_url }}{% endif %}{% else %}https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg{% endif %}" alt="{{ blog.title|default:'Featured Article' }}" width="240" height="235" border="0" style="width: 240px; max-width: 240px; height: 235px; max-height: 235px; object-fit: cover; border-radius: 8px; display: block; border: 0; outline: none; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);">
                                         </a>
                                     </td>
                                 </tr>
@@ -331,7 +331,7 @@
                                     <!-- Left Thumbnail Image Column -->
                                     <td width="130" valign="top" class="sec-blog-thumb-cell" style="width: 130px; padding-right: 18px; vertical-align: top;">
                                         <a href="{{ blog_2.url|default:'https://surplusmarket.com/blog/top-11-best-wholesale-websites-in-india' }}" target="_blank" style="text-decoration: none; display: block;">
-                                            <img class="sec-blog-thumb" src="{% if blog_2.image_url %}{% if 'http' in blog_2.image_url %}{{ blog_2.image_url }}{% else %}https://dev.surplusmarket.com{{ blog_2.image_url }}{% endif %}{% else %}https://dev.surplusmarket.com/media/blog_images/Best_Wholesale_Websites_in_India.webp{% endif %}" alt="{{ blog_2.title|default:'Top 11 Best Wholesale Websites in India' }}" width="130" height="96" style="width: 130px; max-width: 130px; height: 96px; max-height: 96px; object-fit: cover; border-radius: 8px; display: block; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+                                            <img class="sec-blog-thumb" src="{% if blog_2.image_url %}{% if 'http' in blog_2.image_url %}{{ blog_2.image_url }}{% else %}https://dev.surplusmarket.com{{ blog_2.image_url }}{% endif %}{% else %}https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg{% endif %}" alt="{{ blog_2.title|default:'Top 11 Best Wholesale Websites in India' }}" width="130" height="96" border="0" style="width: 130px; max-width: 130px; height: 96px; max-height: 96px; object-fit: cover; border-radius: 8px; display: block; border: 0; outline: none; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
                                         </a>
                                     </td>
 
@@ -387,7 +387,7 @@
                                     <!-- Left Thumbnail Image Column -->
                                     <td width="130" valign="top" class="sec-blog-thumb-cell" style="width: 130px; padding-right: 18px; vertical-align: top;">
                                         <a href="{{ blog_3.url|default:'https://surplusmarket.com/blog/lot-wholesale-returns-profitable-customer-return-lots' }}" target="_blank" style="text-decoration: none; display: block;">
-                                            <img class="sec-blog-thumb" src="{% if blog_3.image_url %}{% if 'http' in blog_3.image_url %}{{ blog_3.image_url }}{% else %}https://dev.surplusmarket.com{{ blog_3.image_url }}{% endif %}{% else %}https://dev.surplusmarket.com/media/blog_images/blog_banner.webp{% endif %}" alt="{{ blog_3.title|default:'Lot Wholesale Returns' }}" width="130" height="96" style="width: 130px; max-width: 130px; height: 96px; max-height: 96px; object-fit: cover; border-radius: 8px; display: block; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+                                            <img class="sec-blog-thumb" src="{% if blog_3.image_url %}{% if 'http' in blog_3.image_url %}{{ blog_3.image_url }}{% else %}https://dev.surplusmarket.com{{ blog_3.image_url }}{% endif %}{% else %}https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg{% endif %}" alt="{{ blog_3.title|default:'Lot Wholesale Returns' }}" width="130" height="96" border="0" style="width: 130px; max-width: 130px; height: 96px; max-height: 96px; object-fit: cover; border-radius: 8px; display: block; border: 0; outline: none; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
                                         </a>
                                     </td>
 
@@ -443,7 +443,7 @@
                                     <!-- Left Thumbnail Image Column -->
                                     <td width="130" valign="top" class="sec-blog-thumb-cell" style="width: 130px; padding-right: 18px; vertical-align: top;">
                                         <a href="{{ blog_4.url|default:'https://surplusmarket.com/blog/how-to-buy-liquidation-pallets' }}" target="_blank" style="text-decoration: none; display: block;">
-                                            <img class="sec-blog-thumb" src="{% if blog_4.image_url %}{% if 'http' in blog_4.image_url %}{{ blog_4.image_url }}{% else %}https://dev.surplusmarket.com{{ blog_4.image_url }}{% endif %}{% else %}https://dev.surplusmarket.com/media/blog_images/Banner_image.webp{% endif %}" alt="{{ blog_4.title|default:'How to Buy Liquidation Pallets' }}" width="130" height="96" style="width: 130px; max-width: 130px; height: 96px; max-height: 96px; object-fit: cover; border-radius: 8px; display: block; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+                                            <img class="sec-blog-thumb" src="{% if blog_4.image_url %}{% if 'http' in blog_4.image_url %}{{ blog_4.image_url }}{% else %}https://dev.surplusmarket.com{{ blog_4.image_url }}{% endif %}{% else %}https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg{% endif %}" alt="{{ blog_4.title|default:'How to Buy Liquidation Pallets' }}" width="130" height="96" border="0" style="width: 130px; max-width: 130px; height: 96px; max-height: 96px; object-fit: cover; border-radius: 8px; display: block; border: 0; outline: none; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
                                         </a>
                                     </td>
 

@@ -2259,7 +2259,11 @@ class EmailService:
             img_url = _abs_url(b.featured_image_url)
 
         if not img_url:
-            img_url = fallback_img or f"{backend_base}/media/blog_images/How_to_Solve_Inventory_Ageing.webp"
+            img_url = fallback_img or f"{backend_base}/static/images/newsletter_hero_bg.jpg"
+
+        # Serve Outlook-compatible JPEG (avoids WebP failures and multi-MB PNG timeouts in Outlook)
+        if getattr(b, "id", None):
+            img_url = f"{backend_base}/api/newsletter/blog-image/{b.id}.jpg"
 
         return {
             "id": b.id,
@@ -2356,10 +2360,10 @@ class EmailService:
         frontend_base = cls.get_frontend_url()
         fallback_cats = ["Market Insights", "Wholesale Sourcing", "Wholesale Lots", "Liquidation Guides"]
         fallback_imgs = [
-            f"{backend_base}/media/blog_images/How_to_Solve_Inventory_Ageing.webp",
-            f"{backend_base}/media/blog_images/Best_Wholesale_Websites_in_India.webp",
-            f"{backend_base}/media/blog_images/blog_banner.webp",
-            f"{backend_base}/media/blog_images/Banner_image.webp",
+            f"{backend_base}/static/images/newsletter_hero_bg.jpg",
+            f"{backend_base}/static/images/newsletter_hero_bg.jpg",
+            f"{backend_base}/static/images/newsletter_hero_bg.jpg",
+            f"{backend_base}/static/images/newsletter_hero_bg.jpg",
         ]
 
         formatted_blogs = [

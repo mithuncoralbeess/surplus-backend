@@ -164,8 +164,8 @@ class SearchEngineRobotsMiddleware:
         try:
             path = request.path
 
-            # Keep public static/media image assets fetchable by email image proxies
-            if path.startswith("/static/") or path.startswith("/media/"):
+            # Keep public static/media and newsletter JPEG assets fetchable cleanly by email image proxies
+            if path.startswith(("/static/", "/media/", "/api/newsletter/blog-image/")):
                 return response
 
             response["X-Robots-Tag"] = "noindex, nofollow, noarchive, nosnippet"
