@@ -27,6 +27,9 @@ def _invalidate_product_or_lot_caches(kind="all"):
         "admin_dashboard_charts_v2",
         "pub_homepage_collections_v3",
         "admin_auctions_stats_kpi",
+        "report_and_analysis_core_v4",
+        "rpt_enquiries_default_bundle_v1",
+        "rpt_enquiries_default_counts_v2",
         "report_and_analysis_bundle_v3_all",
         "report_and_analysis_bundle_v3_today",
         "report_and_analysis_bundle_v3_7d",
@@ -44,11 +47,13 @@ def _invalidate_product_or_lot_caches(kind="all"):
             "price_control_brands",
             "rpt_prod_cats",
             "rpt_prod_countries",
+            "rpt_tbl_stats_products_v1",
         ])
     if kind in ("lot", "all"):
         keys.extend([
             "lot_enquiry_counts",
             "rpt_lot_countries",
+            "rpt_tbl_stats_lots_v1",
         ])
     try:
         cache.delete_many(keys)

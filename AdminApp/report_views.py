@@ -91,6 +91,18 @@ def _paginate(qs_or_list, page_num, per_page=50, total_count=None):
     return paginator, page_obj
 
 
+def _cached_unfiltered_stats(cache_key, qs, compute_fn, timeout=300):
+    """Cache aggregate KPI stats only when the queryset has no WHERE filters active."""
+    if not qs.query.where:
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return cached
+        val = compute_fn()
+        cache.set(cache_key, val, timeout)
+        return val
+    return compute_fn()
+
+
 def _fmt_dt(dt):
     return dt.strftime("%d %b %Y") if dt else "—"
 
@@ -245,12 +257,16 @@ def _build_products_report(request, for_export=False):
     }
     qs, active_sort = _safe_order_by(qs, request.GET.get("sort"), sort_map, "-created_at")
 
-    stats = qs.aggregate(
-        total=Count("id"),
-        pending=Count("id", filter=Q(enquiry_status__iexact="PENDING")),
-        approved=Count("id", filter=Q(enquiry_status__iexact="APPROVED", is_active=True)),
-        declined=Count("id", filter=Q(enquiry_status__iexact="DECLINED")),
-        avg_price=Avg("current_price"),
+    stats = _cached_unfiltered_stats(
+        "rpt_tbl_stats_products_v1",
+        qs,
+        lambda: qs.aggregate(
+            total=Count("id"),
+            pending=Count("id", filter=Q(enquiry_status__iexact="PENDING")),
+            approved=Count("id", filter=Q(enquiry_status__iexact="APPROVED", is_active=True)),
+            declined=Count("id", filter=Q(enquiry_status__iexact="DECLINED")),
+            avg_price=Avg("current_price"),
+        ),
     )
     kpis = [
         _kpi_card("TOTAL PRODUCTS", f"{stats['total'] or 0:,}"),
@@ -452,12 +468,16 @@ def _build_lots_report(request, for_export=False):
     }
     qs, active_sort = _safe_order_by(qs, request.GET.get("sort"), sort_map, "-created_at")
 
-    stats = qs.aggregate(
-        total=Count("id"),
-        pending=Count("id", filter=Q(enquiry_status__iexact="pending")),
-        live=Count("id", filter=Q(is_active=True)),
-        total_retail=Sum("total_est_retail_value_msrp"),
-        total_ask=Sum("ask_price_surplus_payout"),
+    stats = _cached_unfiltered_stats(
+        "rpt_tbl_stats_lots_v1",
+        qs,
+        lambda: qs.aggregate(
+            total=Count("id"),
+            pending=Count("id", filter=Q(enquiry_status__iexact="pending")),
+            live=Count("id", filter=Q(is_active=True)),
+            total_retail=Sum("total_est_retail_value_msrp"),
+            total_ask=Sum("ask_price_surplus_payout"),
+        ),
     )
     tot_ret = float(stats["total_retail"] or 0)
     tot_ask = float(stats["total_ask"] or 0)
@@ -643,12 +663,16 @@ def _build_users_report(request, for_export=False):
     }
     qs, active_sort = _safe_order_by(qs, request.GET.get("sort"), sort_map, "-created_at")
 
-    stats = qs.aggregate(
-        total=Count("id"),
-        buyers=Count("id", filter=Q(user_type__iexact="BUYER")),
-        sellers=Count("id", filter=Q(user_type__iexact="SELLER")),
-        both=Count("id", filter=Q(user_type__iexact="BOTH")),
-        companies=Count("id", filter=VALID_COMPANY_Q),
+    stats = _cached_unfiltered_stats(
+        "rpt_tbl_stats_users_v1",
+        qs,
+        lambda: qs.aggregate(
+            total=Count("id"),
+            buyers=Count("id", filter=Q(user_type__iexact="BUYER")),
+            sellers=Count("id", filter=Q(user_type__iexact="SELLER")),
+            both=Count("id", filter=Q(user_type__iexact="BOTH")),
+            companies=Count("id", filter=VALID_COMPANY_Q),
+        ),
     )
     kpis = [
         _kpi_card("TOTAL USERS", f"{stats['total'] or 0:,}"),
@@ -819,12 +843,16 @@ def _build_rfqs_report(request, for_export=False):
     }
     qs, active_sort = _safe_order_by(qs, request.GET.get("sort"), sort_map, "-created_at")
 
-    stats = qs.aggregate(
-        total=Count("id", distinct=True),
-        pending=Count("id", filter=Q(status__iexact="PENDING"), distinct=True),
-        quoted=Count("id", filter=Q(status__iexact="QUOTED"), distinct=True),
-        accepted=Count("id", filter=Q(status__iexact="ACCEPTED"), distinct=True),
-        open_val=Sum("estimated_value", filter=Q(status__in=["PENDING", "QUOTED", "pending", "quoted"])),
+    stats = _cached_unfiltered_stats(
+        "rpt_tbl_stats_rfqs_v1",
+        qs,
+        lambda: qs.aggregate(
+            total=Count("id", distinct=True),
+            pending=Count("id", filter=Q(status__iexact="PENDING"), distinct=True),
+            quoted=Count("id", filter=Q(status__iexact="QUOTED"), distinct=True),
+            accepted=Count("id", filter=Q(status__iexact="ACCEPTED"), distinct=True),
+            open_val=Sum("estimated_value", filter=Q(status__in=["PENDING", "QUOTED", "pending", "quoted"])),
+        ),
     )
     kpis = [
         _kpi_card("TOTAL RFQS", f"{stats['total'] or 0:,}"),
@@ -984,179 +1012,215 @@ def _build_enquiries_report(request, for_export=False):
         cont_qs = cont_qs.filter(is_blocked=False)
 
     from concurrent.futures import ThreadPoolExecutor
+    from django.db import close_old_connections, connection
 
-    # Counts per source (applying filters except `type` so KPI breakdown stays clear)
-    if not q and not status_f and not blocked_f and period_f == "all":
-        counts_key = "rpt_enquiries_default_counts_v2"
-        counts = cache.get(counts_key)
-        if counts is None:
-            with ThreadPoolExecutor(max_workers=5) as ex:
-                f1 = ex.submit(prod_qs.count)
-                f2 = ex.submit(lot_qs.count)
-                f3 = ex.submit(part_qs.count)
-                f4 = ex.submit(cont_qs.count)
-                f5 = ex.submit(source_qs.count)
-                counts = (f1.result(), f2.result(), f3.result(), f4.result(), f5.result())
-            cache.set(counts_key, counts, 300)
-        prod_cnt, lot_cnt, part_cnt, cont_cnt, source_cnt = counts
-    else:
-        with ThreadPoolExecutor(max_workers=5) as ex:
-            f1 = ex.submit(prod_qs.count) if not blocked_f else None
-            f2 = ex.submit(lot_qs.count) if not blocked_f else None
-            f3 = ex.submit(part_qs.count) if not blocked_f else None
-            f4 = ex.submit(cont_qs.count)
-            f5 = ex.submit(source_qs.count) if not blocked_f else None
-            prod_cnt = f1.result() if f1 else 0
-            lot_cnt = f2.result() if f2 else 0
-            part_cnt = f3.result() if f3 else 0
-            cont_cnt = f4.result()
-            source_cnt = f5.result() if f5 else 0
-
-    limit_each = 1000 if for_export else 50
-
-    def _fetch_prod():
-        if type_f in ("", "seller_product") and not blocked_f:
-            return list(prod_qs.order_by("-created_at")[:limit_each])
-        return []
-
-    def _fetch_lot():
-        if type_f in ("", "lot") and not blocked_f:
-            return list(lot_qs.order_by("-created_at")[:limit_each])
-        return []
-
-    def _fetch_part():
-        if type_f in ("", "partnership") and not blocked_f:
-            return list(part_qs.order_by("-created_at")[:limit_each])
-        return []
-
-    def _fetch_source():
-        if type_f in ("", "sourcing") and not blocked_f:
-            return list(source_qs.order_by("-created_at")[:limit_each])
-        return []
-
-    def _fetch_cont():
-        if type_f in ("", "contact"):
-            return list(cont_qs.order_by("-created_at")[:limit_each])
-        return []
-
-    with ThreadPoolExecutor(max_workers=5) as executor:
-        f_p = executor.submit(_fetch_prod)
-        f_l = executor.submit(_fetch_lot)
-        f_pa = executor.submit(_fetch_part)
-        f_s = executor.submit(_fetch_source)
-        f_c = executor.submit(_fetch_cont)
-
-        prod_items = f_p.result()
-        lot_items = f_l.result()
-        part_items = f_pa.result()
-        source_items = f_s.result()
-        cont_items = f_c.result()
-
-    rows = []
-
-    for p in prod_items:
-        v_email = p.vendor.email if p.vendor else "—"
-        v_phone = p.vendor.mobile_number if p.vendor else "—"
-        val = (p.liquidating_price or Decimal("0")) * (p.quantity or 0)
-        rows.append({
-            "id": p.id,
-            "drill_kind": "product",
-            "detail_url": f"/admin/enquiries/seller/{p.id}/",
-            "sort_dt": p.created_at,
-            "cells": {
-                "type": "Seller Product",
-                "reference": f"{p.product_name} ({p.product_code or p.product_id})",
-                "email": v_email,
-                "phone": v_phone or "—",
-                "subject": f"{p.category.name if p.category else 'General'} · {p.quantity:,} units",
-                "value": _fmt_money(val, p.currency or "USD"),
-                "status": p.get_enquiry_status_display(),
-                "status_raw": (p.enquiry_status or "").lower(),
-                "created_at": _fmt_dt(p.created_at),
-            },
-        })
-
-    for l in lot_items:
-        v_email = l.vendor.email if l.vendor else "—"
-        v_phone = l.vendor.mobile_number if l.vendor else "—"
-        rows.append({
-            "id": l.id,
-            "drill_kind": "lot",
-            "detail_url": f"/admin/enquiries/lots/{l.id}/",
-            "sort_dt": l.created_at,
-            "cells": {
-                "type": "Lot Submission",
-                "reference": f"{l.lot_number} · {l.title or 'Bulk Lot'}",
-                "email": v_email,
-                "phone": v_phone or "—",
-                "subject": f"{l.number_of_distinct_skus or 0} SKUs · {l.total_units_quantity or 0:,} units",
-                "value": _fmt_money(l.ask_price_surplus_payout, l.currency or "USD") if l.ask_price_surplus_payout else "—",
-                "status": (l.enquiry_status or "pending").replace("_", " ").title(),
-                "status_raw": (l.enquiry_status or "").lower(),
-                "created_at": _fmt_dt(l.created_at),
-            },
-        })
-
-    for pe in part_items:
-        rows.append({
-            "id": pe.id,
-            "drill_kind": "",
-            "detail_url": "/admin/enquiries/partnership/",
-            "sort_dt": pe.created_at,
-            "cells": {
-                "type": "Partnership",
-                "reference": pe.name,
-                "email": pe.email,
-                "phone": "—",
-                "subject": pe.subject or pe.partnership_interest or "Partnership",
-                "value": "—",
-                "status": (pe.status or "PENDING").title(),
-                "status_raw": (pe.status or "").lower(),
-                "created_at": _fmt_dt(pe.created_at),
-            },
-        })
-
-    for se in source_items:
-        rows.append({
-            "id": se.id,
-            "drill_kind": "",
-            "detail_url": "/admin/enquiries/sourcing/",
-            "sort_dt": se.created_at,
-            "cells": {
-                "type": "Sourcing",
-                "reference": se.full_name,
-                "email": se.email,
-                "phone": se.phone or "—",
-                "subject": f"{se.item_name} ({se.quantity or 'Any qty'})" if se.item_name else (se.source_widget or "Sourcing Desk"),
-                "value": str(se.target_price) if se.target_price else "—",
-                "status": (se.status or "PENDING").replace("_", " ").title(),
-                "status_raw": (se.status or "").lower(),
-                "created_at": _fmt_dt(se.created_at),
-            },
-        })
-
-    for ce in cont_items:
-        rows.append({
-            "id": ce.id,
-            "drill_kind": "",
-            "detail_url": "/admin/enquiries/contact-us/",
-            "sort_dt": ce.created_at,
-            "cells": {
-                "type": "Contact",
-                "reference": ce.full_name,
-                "email": ce.email,
-                "phone": ce.phone or "—",
-                "subject": ce.enquiry_type or (ce.message[:45] if ce.message else "General"),
-                "value": "—",
-                "status": "Blocked" if ce.is_blocked else (ce.status or "PENDING").title(),
-                "status_raw": "declined" if ce.is_blocked else (ce.status or "").lower(),
-                "created_at": _fmt_dt(ce.created_at),
-            },
-        })
-
+    is_default_unfiltered = (
+        not q and not type_f and not status_f and not blocked_f and period_f == "all" and not for_export
+    )
     sort_param = request.GET.get("sort", "-created_at")
     reverse = sort_param != "created_at"
-    rows.sort(key=lambda r: r["sort_dt"].timestamp() if r["sort_dt"] else 0, reverse=reverse)
+
+    if is_default_unfiltered and reverse:
+        cached_bundle = cache.get("rpt_enquiries_default_bundle_v1")
+        if cached_bundle is not None:
+            prod_cnt, lot_cnt, part_cnt, cont_cnt, source_cnt, rows = cached_bundle
+        else:
+            cached_bundle = None
+    else:
+        cached_bundle = None
+
+    def _run_thread_db(fn):
+        try:
+            return fn()
+        finally:
+            close_old_connections()
+
+    if cached_bundle is None:
+        # Counts per source (1 consolidated SQL query when unfiltered, parallel fallback when filtered)
+        if not q and not status_f and not blocked_f and period_f == "all":
+            counts_key = "rpt_enquiries_default_counts_v2"
+            counts = cache.get(counts_key)
+            if counts is None:
+                if connection.vendor == "postgresql":
+                    with connection.cursor() as cur:
+                        cur.execute("""
+                            SELECT
+                                (SELECT COUNT(*) FROM products),
+                                (SELECT COUNT(*) FROM lots),
+                                (SELECT COUNT(*) FROM partnership_enquiries),
+                                (SELECT COUNT(*) FROM contact_us_enquiries),
+                                (SELECT COUNT(*) FROM sourcing_enquiries)
+                        """)
+                        row = cur.fetchone() or (0, 0, 0, 0, 0)
+                        counts = tuple(int(row[i] or 0) for i in range(5))
+                else:
+                    counts = (
+                        prod_qs.count(),
+                        lot_qs.count(),
+                        part_qs.count(),
+                        cont_qs.count(),
+                        source_qs.count(),
+                    )
+                cache.set(counts_key, counts, 300)
+            prod_cnt, lot_cnt, part_cnt, cont_cnt, source_cnt = counts
+        else:
+            with ThreadPoolExecutor(max_workers=5) as ex:
+                f1 = ex.submit(_run_thread_db, prod_qs.count) if not blocked_f else None
+                f2 = ex.submit(_run_thread_db, lot_qs.count) if not blocked_f else None
+                f3 = ex.submit(_run_thread_db, part_qs.count) if not blocked_f else None
+                f4 = ex.submit(_run_thread_db, cont_qs.count)
+                f5 = ex.submit(_run_thread_db, source_qs.count) if not blocked_f else None
+                prod_cnt = f1.result() if f1 else 0
+                lot_cnt = f2.result() if f2 else 0
+                part_cnt = f3.result() if f3 else 0
+                cont_cnt = f4.result()
+                source_cnt = f5.result() if f5 else 0
+
+        limit_each = 1000 if for_export else 50
+
+        def _fetch_prod():
+            if type_f in ("", "seller_product") and not blocked_f:
+                return list(prod_qs.order_by("-created_at")[:limit_each])
+            return []
+
+        def _fetch_lot():
+            if type_f in ("", "lot") and not blocked_f:
+                return list(lot_qs.order_by("-created_at")[:limit_each])
+            return []
+
+        def _fetch_part():
+            if type_f in ("", "partnership") and not blocked_f:
+                return list(part_qs.order_by("-created_at")[:limit_each])
+            return []
+
+        def _fetch_source():
+            if type_f in ("", "sourcing") and not blocked_f:
+                return list(source_qs.order_by("-created_at")[:limit_each])
+            return []
+
+        def _fetch_cont():
+            if type_f in ("", "contact"):
+                return list(cont_qs.order_by("-created_at")[:limit_each])
+            return []
+
+        with ThreadPoolExecutor(max_workers=5) as executor:
+            f_p = executor.submit(_run_thread_db, _fetch_prod)
+            f_l = executor.submit(_run_thread_db, _fetch_lot)
+            f_pa = executor.submit(_run_thread_db, _fetch_part)
+            f_s = executor.submit(_run_thread_db, _fetch_source)
+            f_c = executor.submit(_run_thread_db, _fetch_cont)
+
+            prod_items = f_p.result()
+            lot_items = f_l.result()
+            part_items = f_pa.result()
+            source_items = f_s.result()
+            cont_items = f_c.result()
+
+        rows = []
+
+        for p in prod_items:
+            v_email = p.vendor.email if p.vendor else "—"
+            v_phone = p.vendor.mobile_number if p.vendor else "—"
+            val = (p.liquidating_price or Decimal("0")) * (p.quantity or 0)
+            rows.append({
+                "id": p.id,
+                "drill_kind": "product",
+                "detail_url": f"/admin/enquiries/seller/{p.id}/",
+                "sort_dt": p.created_at,
+                "cells": {
+                    "type": "Seller Product",
+                    "reference": f"{p.product_name} ({p.product_code or p.product_id})",
+                    "email": v_email,
+                    "phone": v_phone or "—",
+                    "subject": f"{p.category.name if p.category else 'General'} · {p.quantity:,} units",
+                    "value": _fmt_money(val, p.currency or "USD"),
+                    "status": p.get_enquiry_status_display(),
+                    "status_raw": (p.enquiry_status or "").lower(),
+                    "created_at": _fmt_dt(p.created_at),
+                },
+            })
+
+        for l in lot_items:
+            v_email = l.vendor.email if l.vendor else "—"
+            v_phone = l.vendor.mobile_number if l.vendor else "—"
+            rows.append({
+                "id": l.id,
+                "drill_kind": "lot",
+                "detail_url": f"/admin/enquiries/lots/{l.id}/",
+                "sort_dt": l.created_at,
+                "cells": {
+                    "type": "Lot Submission",
+                    "reference": f"{l.lot_number} · {l.title or 'Bulk Lot'}",
+                    "email": v_email,
+                    "phone": v_phone or "—",
+                    "subject": f"{l.number_of_distinct_skus or 0} SKUs · {l.total_units_quantity or 0:,} units",
+                    "value": _fmt_money(l.ask_price_surplus_payout, l.currency or "USD") if l.ask_price_surplus_payout else "—",
+                    "status": (l.enquiry_status or "pending").replace("_", " ").title(),
+                    "status_raw": (l.enquiry_status or "").lower(),
+                    "created_at": _fmt_dt(l.created_at),
+                },
+            })
+
+        for pe in part_items:
+            rows.append({
+                "id": pe.id,
+                "drill_kind": "",
+                "detail_url": "/admin/enquiries/partnership/",
+                "sort_dt": pe.created_at,
+                "cells": {
+                    "type": "Partnership",
+                    "reference": pe.name,
+                    "email": pe.email,
+                    "phone": "—",
+                    "subject": pe.subject or pe.partnership_interest or "Partnership",
+                    "value": "—",
+                    "status": (pe.status or "PENDING").title(),
+                    "status_raw": (pe.status or "").lower(),
+                    "created_at": _fmt_dt(pe.created_at),
+                },
+            })
+
+        for se in source_items:
+            rows.append({
+                "id": se.id,
+                "drill_kind": "",
+                "detail_url": "/admin/enquiries/sourcing/",
+                "sort_dt": se.created_at,
+                "cells": {
+                    "type": "Sourcing",
+                    "reference": se.full_name,
+                    "email": se.email,
+                    "phone": se.phone or "—",
+                    "subject": f"{se.item_name} ({se.quantity or 'Any qty'})" if se.item_name else (se.source_widget or "Sourcing Desk"),
+                    "value": str(se.target_price) if se.target_price else "—",
+                    "status": (se.status or "PENDING").replace("_", " ").title(),
+                    "status_raw": (se.status or "").lower(),
+                    "created_at": _fmt_dt(se.created_at),
+                },
+            })
+
+        for ce in cont_items:
+            rows.append({
+                "id": ce.id,
+                "drill_kind": "",
+                "detail_url": "/admin/enquiries/contact-us/",
+                "sort_dt": ce.created_at,
+                "cells": {
+                    "type": "Contact",
+                    "reference": ce.full_name,
+                    "email": ce.email,
+                    "phone": ce.phone or "—",
+                    "subject": ce.enquiry_type or (ce.message[:45] if ce.message else "General"),
+                    "value": "—",
+                    "status": "Blocked" if ce.is_blocked else (ce.status or "PENDING").title(),
+                    "status_raw": "declined" if ce.is_blocked else (ce.status or "").lower(),
+                    "created_at": _fmt_dt(ce.created_at),
+                },
+            })
+
+        rows.sort(key=lambda r: r["sort_dt"].timestamp() if r["sort_dt"] else 0, reverse=reverse)
+        if is_default_unfiltered and reverse:
+            cache.set("rpt_enquiries_default_bundle_v1", (prod_cnt, lot_cnt, part_cnt, cont_cnt, source_cnt, rows), 180)
 
     total_all = prod_cnt + lot_cnt + part_cnt + cont_cnt + source_cnt
     kpis = [

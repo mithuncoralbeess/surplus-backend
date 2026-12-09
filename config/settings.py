@@ -52,6 +52,7 @@ MIDDLEWARE = [
     "AdminApp.middleware.SearchEngineRobotsMiddleware",  # Blocks search engines from indexing dev domains & admin
     "whitenoise.middleware.WhiteNoiseMiddleware",  # Must precede GZip and app middleware for static assets
     "django.middleware.gzip.GZipMiddleware",  # High-performance dynamic response compression (Gzip)
+    "AdminApp.middleware.CompactHtmlMiddleware",  # Strips redundant HTML whitespace before GZip compression
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -379,7 +380,7 @@ if USE_R2 or USE_S3:
             "OPTIONS": s3_options,
         },
         "staticfiles": {
-            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+            "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
         },
     }
 

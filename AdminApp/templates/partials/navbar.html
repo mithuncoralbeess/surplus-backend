@@ -1127,10 +1127,23 @@
 
             init() {
                 this.updateSoundIcon();
+                if (this.dom.list) {
+                    this.dom.list.querySelectorAll('.notif-item-card[data-id]').forEach(el => {
+                        const nid = parseInt(el.dataset.id, 10);
+                        if (nid) this.seenIds.add(nid);
+                    });
+                }
+                const initUnread = parseInt(this.dom.countUnread?.textContent || '0', 10);
+                if (!isNaN(initUnread)) this.unreadCount = initUnread;
+                this.isFirstLoad = false;
+                if (this.dom.lastSyncedText) {
+                    this.dom.lastSyncedText.textContent = 'Synced on page load';
+                }
                 this.bindEvents();
-                this.fetchData(true);
-                // Background real-time polling every 30 seconds
-                this.pollInterval = setInterval(() => this.fetchData(false), 30000);
+                // Background real-time polling every 45 seconds (skip hidden tabs & eager initial load)
+                this.pollInterval = setInterval(() => {
+                    if (!document.hidden) this.fetchData(false);
+                }, 45000);
             }
 
             updateSoundIcon() {

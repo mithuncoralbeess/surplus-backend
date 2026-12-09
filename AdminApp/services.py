@@ -2391,7 +2391,7 @@ class EmailService:
             "icon_instagram_url": f"{backend_base}/static/images/icon_instagram.png",
             "icon_facebook_url": f"{backend_base}/static/images/icon_facebook.png",
             "frontend_url": frontend_base,
-            "inventory_url": f"{frontend_base}/lots",
+            "inventory_url": f"{frontend_base}/buy/lot",
             "contact_url": f"{frontend_base}/contact",
             "blog_list_url": f"{frontend_base}/blog",
             "blog": formatted_blogs[0] if len(formatted_blogs) > 0 else {},

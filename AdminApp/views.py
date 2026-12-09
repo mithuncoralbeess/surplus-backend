@@ -738,7 +738,7 @@ def adminDashBoard(request):
         staff_list = cache.get(staff_list_key)
         if staff_list is None:
             staff_list = list(AdminDetails.objects.all().order_by("-created_at"))
-            cache.set(staff_list_key, staff_list, timeout=300)
+            cache.set(staff_list_key, staff_list, timeout=900)
 
     # Cached KPI metrics & stats (300s / 5 minutes)
     stats_cache_key = "admin_dashboard_stats_v8"
@@ -810,7 +810,7 @@ def adminDashBoard(request):
             "sales_invoices": rfq_requests_count,
         }
         if query_success:
-            cache.set(stats_cache_key, stats, timeout=300)
+            cache.set(stats_cache_key, stats, timeout=900)
     else:
         pending_admins = stats.get("pending_admins", 0)
 
@@ -830,12 +830,12 @@ def adminDashBoard(request):
                 )
                 .order_by("-id")[:5]
             )
-            cache.set("admin_dashboard_recent_products", recent_products, timeout=60)
+            cache.set("admin_dashboard_recent_products", recent_products, timeout=300)
         except Exception as e:
             logger.debug("Failed to fetch recent products for dashboard: %s", e)
             recent_products = []
 
-    # Real-Time Chart Analytics (cached for 300s / 5 minutes)
+    # Real-Time Chart Analytics (cached for 900s / 15 minutes; invalidated on Product/Lot mutations)
     chart_cache_key = "admin_dashboard_charts_v2"
     chart_data = cache.get(chart_cache_key)
     if chart_data is None:
@@ -845,68 +845,134 @@ def adminDashBoard(request):
             now = timezone.now()
             six_months_ago = now - timedelta(days=180)
 
-            # 6-Month Inflow Trend
             months_labels = []
             for i in range(5, -1, -1):
                 m_date = now - timedelta(days=i * 30)
                 months_labels.append(m_date.strftime("%b %Y"))
 
-            prod_monthly = {
-                p["month"].strftime("%b %Y"): p["cnt"]
-                for p in Product.objects.filter(created_at__gte=six_months_ago)
-                .annotate(month=TruncMonth("created_at"))
-                .values("month")
-                .annotate(cnt=Count("id"))
-            }
-            lot_monthly = {
-                l["month"].strftime("%b %Y"): l["cnt"]
-                for l in Lot.objects.filter(created_at__gte=six_months_ago)
-                .annotate(month=TruncMonth("created_at"))
-                .values("month")
-                .annotate(cnt=Count("id"))
-            }
+            if connection.vendor == "postgresql":
+                tz_name = str(timezone.get_current_timezone() or "UTC")
+                with connection.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT json_build_object(
+                            'prod_monthly', COALESCE((
+                                SELECT json_object_agg(m_key, cnt) FROM (
+                                    SELECT TO_CHAR(DATE_TRUNC('month', created_at AT TIME ZONE %s), 'FMMon YYYY') AS m_key, COUNT(*) AS cnt
+                                    FROM products WHERE created_at >= %s
+                                    GROUP BY 1
+                                ) pm
+                            ), '{}'::json),
+                            'lot_monthly', COALESCE((
+                                SELECT json_object_agg(m_key, cnt) FROM (
+                                    SELECT TO_CHAR(DATE_TRUNC('month', created_at AT TIME ZONE %s), 'FMMon YYYY') AS m_key, COUNT(*) AS cnt
+                                    FROM lots WHERE created_at >= %s
+                                    GROUP BY 1
+                                ) lm
+                            ), '{}'::json),
+                            'cats', COALESCE((
+                                SELECT json_agg(t) FROM (
+                                    SELECT mc.name AS name, COUNT(*) AS cnt
+                                    FROM products p JOIN main_categories mc ON p.category_id = mc.id
+                                    GROUP BY mc.name ORDER BY cnt DESC LIMIT 6
+                                ) t
+                            ), '[]'::json),
+                            'geos', COALESCE((
+                                SELECT json_agg(t) FROM (
+                                    SELECT inventory_country AS country, COUNT(*) AS cnt
+                                    FROM products
+                                    WHERE inventory_country IS NOT NULL AND inventory_country != ''
+                                    GROUP BY inventory_country ORDER BY cnt DESC LIMIT 6
+                                ) t
+                            ), '[]'::json),
+                            'users', (
+                                SELECT json_build_object(
+                                    'buyers', COUNT(*) FILTER (WHERE UPPER(user_type) = 'BUYER'),
+                                    'sellers', COUNT(*) FILTER (WHERE UPPER(user_type) = 'SELLER'),
+                                    'both', COUNT(*) FILTER (WHERE UPPER(user_type) = 'BOTH'),
+                                    'companies', COUNT(*) FILTER (WHERE company_name IS NOT NULL AND company_name != '')
+                                ) FROM vendor_details
+                            )
+                        )
+                        """,
+                        [tz_name, six_months_ago, tz_name, six_months_ago],
+                    )
+                    payload = cur.fetchone()[0] or {}
+                    if isinstance(payload, str):
+                        import json as _json
+                        payload = _json.loads(payload)
 
-            trend_products = [prod_monthly.get(lbl, 0) for lbl in months_labels]
-            trend_lots = [lot_monthly.get(lbl, 0) for lbl in months_labels]
+                prod_monthly = payload.get("prod_monthly") or {}
+                lot_monthly = payload.get("lot_monthly") or {}
+                cat_list = payload.get("cats") or []
+                geo_list = payload.get("geos") or []
+                user_agg = payload.get("users") or {}
 
-            # Top Categories
-            cat_qs = list(
-                Product.objects.filter(category__isnull=False)
-                .values("category__name")
-                .annotate(cnt=Count("id"))
-                .order_by("-cnt")[:6]
-            )
-
-            # Top Countries
-            geo_qs = list(
-                Product.objects.exclude(inventory_country="")
-                .exclude(inventory_country__isnull=True)
-                .values("inventory_country")
-                .annotate(cnt=Count("id"))
-                .order_by("-cnt")[:6]
-            )
-
-            # User Ecosystem
-            user_agg = VendorDetails.objects.aggregate(
-                buyers=Count("id", filter=Q(user_type__iexact="BUYER")),
-                sellers=Count("id", filter=Q(user_type__iexact="SELLER")),
-                both=Count("id", filter=Q(user_type__iexact="BOTH")),
-                companies=Count("id", filter=~Q(company_name="") & ~Q(company_name__isnull=True)),
-            )
-
-            chart_data = {
-                "trend_labels": months_labels,
-                "trend_products": trend_products,
-                "trend_lots": trend_lots,
-                "cat_labels": [c["category__name"] for c in cat_qs],
-                "cat_counts": [c["cnt"] for c in cat_qs],
-                "geo_labels": [g["inventory_country"] for g in geo_qs],
-                "geo_counts": [g["cnt"] for g in geo_qs],
-                "user_labels": ["Sellers", "Buyers", "Dual (Buyer+Seller)"],
-                "user_counts": [user_agg["sellers"] or 0, user_agg["buyers"] or 0, user_agg["both"] or 0],
-                "user_companies": user_agg["companies"] or 0,
-            }
-            cache.set(chart_cache_key, chart_data, timeout=300)
+                chart_data = {
+                    "trend_labels": months_labels,
+                    "trend_products": [int(prod_monthly.get(lbl, 0) or 0) for lbl in months_labels],
+                    "trend_lots": [int(lot_monthly.get(lbl, 0) or 0) for lbl in months_labels],
+                    "cat_labels": [c["name"] for c in cat_list],
+                    "cat_counts": [int(c["cnt"] or 0) for c in cat_list],
+                    "geo_labels": [g["country"] for g in geo_list],
+                    "geo_counts": [int(g["cnt"] or 0) for g in geo_list],
+                    "user_labels": ["Sellers", "Buyers", "Dual (Buyer+Seller)"],
+                    "user_counts": [
+                        int(user_agg.get("sellers") or 0),
+                        int(user_agg.get("buyers") or 0),
+                        int(user_agg.get("both") or 0),
+                    ],
+                    "user_companies": int(user_agg.get("companies") or 0),
+                }
+            else:
+                prod_monthly = {
+                    p["month"].strftime("%b %Y"): p["cnt"]
+                    for p in Product.objects.filter(created_at__gte=six_months_ago)
+                    .annotate(month=TruncMonth("created_at"))
+                    .values("month")
+                    .annotate(cnt=Count("id"))
+                }
+                lot_monthly = {
+                    l["month"].strftime("%b %Y"): l["cnt"]
+                    for l in Lot.objects.filter(created_at__gte=six_months_ago)
+                    .annotate(month=TruncMonth("created_at"))
+                    .values("month")
+                    .annotate(cnt=Count("id"))
+                }
+                trend_products = [prod_monthly.get(lbl, 0) for lbl in months_labels]
+                trend_lots = [lot_monthly.get(lbl, 0) for lbl in months_labels]
+                cat_qs = list(
+                    Product.objects.filter(category__isnull=False)
+                    .values("category__name")
+                    .annotate(cnt=Count("id"))
+                    .order_by("-cnt")[:6]
+                )
+                geo_qs = list(
+                    Product.objects.exclude(inventory_country="")
+                    .exclude(inventory_country__isnull=True)
+                    .values("inventory_country")
+                    .annotate(cnt=Count("id"))
+                    .order_by("-cnt")[:6]
+                )
+                user_agg = VendorDetails.objects.aggregate(
+                    buyers=Count("id", filter=Q(user_type__iexact="BUYER")),
+                    sellers=Count("id", filter=Q(user_type__iexact="SELLER")),
+                    both=Count("id", filter=Q(user_type__iexact="BOTH")),
+                    companies=Count("id", filter=~Q(company_name="") & ~Q(company_name__isnull=True)),
+                )
+                chart_data = {
+                    "trend_labels": months_labels,
+                    "trend_products": trend_products,
+                    "trend_lots": trend_lots,
+                    "cat_labels": [c["category__name"] for c in cat_qs],
+                    "cat_counts": [c["cnt"] for c in cat_qs],
+                    "geo_labels": [g["inventory_country"] for g in geo_qs],
+                    "geo_counts": [g["cnt"] for g in geo_qs],
+                    "user_labels": ["Sellers", "Buyers", "Dual (Buyer+Seller)"],
+                    "user_counts": [user_agg["sellers"] or 0, user_agg["buyers"] or 0, user_agg["both"] or 0],
+                    "user_companies": user_agg["companies"] or 0,
+                }
+            cache.set(chart_cache_key, chart_data, timeout=900)
         except Exception as e:
             logger.exception("Failed to build dashboard charts data: %s", e)
             chart_data = {
@@ -4869,8 +4935,12 @@ def admin_notifications_api(request):
         return Response({"success": False, "message": "Unauthorized."}, status=status.HTTP_401_UNAUTHORIZED)
 
     notif_qs = _get_admin_notifications_qs(admin_user)
-    unread_count = notif_qs.filter(is_read=False).count()
-    total_count = notif_qs.count()
+    agg_counts = notif_qs.aggregate(
+        unread_count=Count("id", filter=Q(is_read=False)),
+        total_count=Count("id"),
+    )
+    unread_count = agg_counts["unread_count"] or 0
+    total_count = agg_counts["total_count"] or 0
 
     filter_mode = request.GET.get("filter", "all").lower()
     if filter_mode == "unread":

@@ -1,4 +1,5 @@
 import os
+import re
 import socket
 import logging
 import threading
@@ -277,3 +278,59 @@ class MaintenanceModeMiddleware:
             pass
 
         return self.get_response(request)
+
+
+_HTML_PRESERVE_RE = re.compile(
+    r"(<(pre|textarea|script|style)\b[^>]*>.*?</\2>)",
+    re.IGNORECASE | re.DOTALL,
+)
+_HTML_COMMENT_RE = re.compile(r"<!--(?!\s*\[if\b)(?!<!\[endif).*?-->", re.DOTALL)
+_HTML_INTERTAG_SPACE_RE = re.compile(r">\s+<")
+_HTML_MULTI_SPACE_RE = re.compile(r"[ \t\r\n]{2,}")
+
+
+class CompactHtmlMiddleware:
+    """
+    Compacts non-streaming HTML responses by stripping HTML comments and redundant
+    whitespace outside <pre>/<textarea>/<script>/<style> blocks before GZip compression.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if getattr(response, "streaming", False) or response.status_code != 200:
+            return response
+        if response.has_header("Content-Encoding"):
+            return response
+        ctype = response.get("Content-Type", "").lower()
+        if "text/html" not in ctype or not getattr(response, "content", None):
+            return response
+
+        try:
+            html = response.content.decode(getattr(response, "charset", None) or "utf-8")
+            if len(html) < 512:
+                return response
+
+            preserved = []
+
+            def _stash(match):
+                idx = len(preserved)
+                preserved.append(match.group(0))
+                return f"__HTML_BLK_{idx}__"
+
+            compact = _HTML_PRESERVE_RE.sub(_stash, html)
+            compact = _HTML_COMMENT_RE.sub("", compact)
+            compact = _HTML_INTERTAG_SPACE_RE.sub("> <", compact)
+            compact = _HTML_MULTI_SPACE_RE.sub(" ", compact).strip()
+            for idx, block in enumerate(preserved):
+                compact = compact.replace(f"__HTML_BLK_{idx}__", block)
+
+            response.content = compact.encode(getattr(response, "charset", None) or "utf-8")
+            if response.has_header("Content-Length"):
+                response["Content-Length"] = str(len(response.content))
+        except Exception:
+            pass
+
+        return response

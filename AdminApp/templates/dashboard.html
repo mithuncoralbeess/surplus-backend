@@ -1009,10 +1009,12 @@
 </div>
 
 <!-- Chart.js 4.4.4 UMD CDN -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+{{ chart_data|json_script:"dashboard-chart-data" }}
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function() {
-    const rawData = {{ chart_data_json|safe }};
+    const chartDataEl = document.getElementById("dashboard-chart-data");
+    const rawData = chartDataEl ? JSON.parse(chartDataEl.textContent || "null") : null;
     if (!rawData || !window.Chart) return;
 
     // Detect dark mode

@@ -521,24 +521,24 @@ def get_geography_analytics() -> Dict[str, Any]:
     ):
         lot_country_map[lc["inventory_country"]] = lc
 
-    # 3. User distribution (Buyers vs Sellers) by Country
+    # 3. User distribution (Buyers vs Sellers) & category interests by Country in 1 query
     user_country_map = {}
     cat_by_country = {}
-    for uc in (
+    for c, u_type_raw, cats_raw in (
         VendorDetails.objects.exclude(country__isnull=True)
         .exclude(country="")
-        .values("country")
-        .annotate(
-            buyers=Count("id", filter=Q(user_type__in=["BUYER", "BOTH"])),
-            sellers=Count("id", filter=Q(user_type__in=["SELLER", "BOTH"])),
-            total_users=Count("id"),
-        )
+        .values_list("country", "user_type", "category_interested")
     ):
-        user_country_map[uc["country"]] = uc
+        if c not in user_country_map:
+            user_country_map[c] = {"country": c, "buyers": 0, "sellers": 0, "total_users": 0}
+        user_country_map[c]["total_users"] += 1
+        u_type = str(u_type_raw or "").upper()
+        if u_type in ("BUYER", "BOTH"):
+            user_country_map[c]["buyers"] += 1
+        if u_type in ("SELLER", "BOTH"):
+            user_country_map[c]["sellers"] += 1
 
-    for u in VendorDetails.objects.exclude(country__isnull=True).exclude(country="").only("country", "category_interested"):
-        c = u.country
-        cats = u.category_interested or []
+        cats = cats_raw or []
         if isinstance(cats, str):
             cats = [cats]
         if c not in cat_by_country:
@@ -763,33 +763,32 @@ def get_full_report_and_analysis_bundle(period: str = "30d", force_refresh: bool
     for instant dashboard loads.
     """
     from concurrent.futures import ThreadPoolExecutor
+    from django.db import close_old_connections
 
-    cache_key = f"report_and_analysis_bundle_v3_{period}"
-    if not force_refresh:
-        cached = cache.get(cache_key)
-        if cached is not None:
-            return cached
+    cache_key = "report_and_analysis_core_v4"
+    core = None if force_refresh else cache.get(cache_key)
+    if core is None:
+        now = timezone.now()
 
-    now = timezone.now()
-    with ThreadPoolExecutor(max_workers=4) as executor:
-        f_prod = executor.submit(get_products_comparative_analytics, now)
-        f_cat = executor.submit(get_category_rankings_analytics)
-        f_usr = executor.submit(get_users_comparative_analytics, now)
-        f_geo = executor.submit(get_geography_analytics)
+        def _run_db(fn, *fn_args):
+            try:
+                return fn(*fn_args)
+            finally:
+                close_old_connections()
 
-        products_data = f_prod.result()
-        categories_data = f_cat.result()
-        users_data = f_usr.result()
-        geography_data = f_geo.result()
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            f_prod = executor.submit(_run_db, get_products_comparative_analytics, now)
+            f_cat = executor.submit(_run_db, get_category_rankings_analytics)
+            f_usr = executor.submit(_run_db, get_users_comparative_analytics, now)
+            f_geo = executor.submit(_run_db, get_geography_analytics)
 
-    bundle = {
-        "products": products_data,
-        "categories": categories_data,
-        "users": users_data,
-        "geography": geography_data,
-        "period": period,
-        "generated_at": now.strftime("%Y-%m-%d %H:%M:%S UTC"),
-    }
+            core = {
+                "products": f_prod.result(),
+                "categories": f_cat.result(),
+                "users": f_usr.result(),
+                "geography": f_geo.result(),
+                "generated_at": now.strftime("%Y-%m-%d %H:%M:%S UTC"),
+            }
+        cache.set(cache_key, core, timeout=1800)  # 30 minutes cache; invalidated on Product/Lot mutations
 
-    cache.set(cache_key, bundle, timeout=600)  # 10 minutes cache
-    return bundle
+    return {**core, "period": period}
