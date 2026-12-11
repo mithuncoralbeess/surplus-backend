@@ -1256,12 +1256,12 @@
                         <!-- Sort By Selector -->
                         <div class="col-6 col-md-3 col-lg-2">
                             <select id="explorer-sort-select" class="form-select form-select-sm text-dark">
-                                <option value="line_msrp_desc">Sort: Line MSRP (High to Low)</option>
-                                <option value="line_msrp_asc">Sort: Line MSRP (Low to High)</option>
-                                <option value="unit_msrp_desc">Sort: Unit MSRP (High to Low)</option>
-                                <option value="qty_desc">Sort: Quantity (High to Low)</option>
-                                <option value="name_asc">Sort: Product Name (A-Z)</option>
-                                <option value="s_no_asc">Sort: Sheet Order (S.No)</option>
+                                <option value="s_no_asc" selected>Sort: Sheet Order (S.No*)</option>
+                                <option value="unit_msrp_desc">Sort: Original Price (High to Low)</option>
+                                <option value="unit_msrp_asc">Sort: Original Price (Low to High)</option>
+                                <option value="ask_price_desc">Sort: Asking Price (High to Low)</option>
+                                <option value="qty_desc">Sort: Available Quantity* (High to Low)</option>
+                                <option value="name_asc">Sort: Product Name* (A-Z)</option>
                             </select>
                         </div>
 
@@ -1296,36 +1296,35 @@
                                     <th class="ps-4 py-3 fw-semibold text-nowrap" style="min-width: 65px;">S.No*</th>
                                     <th class="py-3 fw-semibold text-nowrap" style="min-width: 220px;">Product Name*</th>
                                     <th class="py-3 fw-semibold text-nowrap" style="min-width: 200px;">Product Description*</th>
-                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 140px;">Category*</th>
+                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 140px;">Product Category*</th>
                                     <th class="py-3 fw-semibold text-nowrap" style="min-width: 140px;">Subcategory*</th>
-                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 150px;">Brand / Mfr</th>
-                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 150px;">Model / Part #</th>
-                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 110px;">Available Qty*</th>
-                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 120px;">Unit MSRP</th>
-                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 130px;">Total Line MSRP</th>
+                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 150px;">Brand / Manufacturer</th>
+                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 150px;">Model / Part Number</th>
+                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 120px;">Available Quantity*</th>
+                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 120px;">Original Price</th>
                                     <th class="py-3 fw-semibold text-nowrap" style="min-width: 120px;">Asking Price</th>
                                     <th class="py-3 fw-semibold text-nowrap" style="min-width: 130px;">Country of Origin</th>
-                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 120px;">Mfg Year</th>
-                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 160px;">Datasheet / Cert</th>
-                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 140px;">Gross Weight</th>
+                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 140px;">Year of Manufacture</th>
+                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 180px;">Datasheet / Certificate Link</th>
+                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 150px;">Gross Weight per Unit</th>
                                     <th class="py-3 fw-semibold text-nowrap" style="min-width: 80px;">Length</th>
                                     <th class="py-3 fw-semibold text-nowrap" style="min-width: 80px;">Width</th>
                                     <th class="py-3 fw-semibold text-nowrap" style="min-width: 80px;">Height</th>
-                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 100px;">UOM</th>
+                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 130px;">Measurement Unit</th>
                                     <th class="py-3 fw-semibold text-nowrap" style="min-width: 110px;">Stock Age</th>
-                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 140px;">Tested & Verified</th>
+                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 140px;">Tested and verified</th>
                                     <th class="py-3 fw-semibold text-nowrap" style="min-width: 130px;">Functional Status</th>
                                     <th class="py-3 fw-semibold text-nowrap" style="min-width: 120px;">Visible Damage?</th>
                                     <th class="py-3 fw-semibold text-nowrap" style="min-width: 120px;">Missing Parts?</th>
-                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 140px;">Warranty?</th>
-                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 160px;">Safety Certificate?</th>
+                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 150px;">Warranty Available?</th>
+                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 190px;">Safety Certificate Available?</th>
                                     <th class="py-3 fw-semibold text-nowrap" style="min-width: 130px;">Certificate Type</th>
                                     <th class="py-3 fw-semibold text-nowrap" style="min-width: 140px;">Regulatory Approval</th>
-                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 130px;">Hazardous?</th>
+                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 150px;">Hazardous Material?</th>
                                     <th class="py-3 fw-semibold text-nowrap" style="min-width: 100px;">Recyclable?</th>
-                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 170px;">Estimated Remaining Life</th>
-                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 150px;">Custom Field 1</th>
-                                    <th class="py-3 fw-semibold text-nowrap pe-4" style="min-width: 150px;">Custom Field 2</th>
+                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 200px;">Estimated Product Life Remaining</th>
+                                    <th class="py-3 fw-semibold text-nowrap" style="min-width: 160px;">Seller Custom Field 1</th>
+                                    <th class="py-3 fw-semibold text-nowrap pe-4" style="min-width: 160px;">Seller Custom Field 2</th>
                                 </tr>
                             </thead>
                             <tbody id="explorer-grid-body">
@@ -1456,7 +1455,7 @@
             selectedBrand: 'all',
             selectedCategory: 'all',
             selectedCondition: 'all',
-            sortBy: 'line_msrp_desc',
+            sortBy: 's_no_asc',
             currentPage: 1,
             pageSize: 25,
         };
@@ -1841,12 +1840,14 @@
 
             const sortBy = explorerState.sortBy;
             filtered.sort((a, b) => {
+                if (sortBy === 's_no_asc') return (Number(a.s_no) || 0) - (Number(b.s_no) || 0);
+                if (sortBy === 'unit_msrp_desc') return (b.orig_price_num || 0) - (a.orig_price_num || 0);
+                if (sortBy === 'unit_msrp_asc') return (a.orig_price_num || 0) - (b.orig_price_num || 0);
+                if (sortBy === 'ask_price_desc') return (b.ask_price_num || 0) - (a.ask_price_num || 0);
                 if (sortBy === 'line_msrp_desc') return (b.line_msrp || 0) - (a.line_msrp || 0);
                 if (sortBy === 'line_msrp_asc') return (a.line_msrp || 0) - (b.line_msrp || 0);
-                if (sortBy === 'unit_msrp_desc') return (b.orig_price_num || 0) - (a.orig_price_num || 0);
                 if (sortBy === 'qty_desc') return (b.qty_num || 0) - (a.qty_num || 0);
                 if (sortBy === 'name_asc') return String(a.product_name || '').localeCompare(String(b.product_name || ''));
-                if (sortBy === 's_no_asc') return (Number(a.s_no) || 0) - (Number(b.s_no) || 0);
                 return 0;
             });
 
@@ -1906,8 +1907,6 @@
                 const qty = prod.available_quantity ?? 1;
                 const origPrice = formatPriceVal(prod.original_price, false, prod.currency);
                 const askPrice = formatPriceVal(prod.asking_price, true, prod.currency);
-                const linePrefix = getExplorerCurrencyPrefix(prod.currency);
-                const lineMsrp = (prod.line_msrp && prod.line_msrp > 0) ? `<span class="fw-bold font-monospace text-dark">${linePrefix}${Number(prod.line_msrp).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>` : '-';
                 const origin = prod.country_of_origin || '-';
                 const yom = prod.year_of_manufacture || '-';
                 const link = formatLinkVal(prod.datasheet_certificate_link);
@@ -1944,7 +1943,6 @@
                         <td class="font-monospace text-secondary text-nowrap">${escapeHtml(model)}</td>
                         <td class="fw-bold text-dark text-nowrap">${qty}</td>
                         <td class="text-secondary text-nowrap">${origPrice}</td>
-                        <td class="text-nowrap">${lineMsrp}</td>
                         <td class="text-nowrap">${askPrice}</td>
                         <td class="text-nowrap">${escapeHtml(origin)}</td>
                         <td class="text-nowrap">${escapeHtml(yom)}</td>
@@ -2201,7 +2199,7 @@
                 explorerState.selectedBrand = 'all';
                 explorerState.selectedCategory = 'all';
                 explorerState.selectedCondition = 'all';
-                explorerState.sortBy = 'line_msrp_desc';
+                explorerState.sortBy = 's_no_asc';
                 explorerState.currentPage = 1;
 
                 if (searchInput) searchInput.value = '';
@@ -2209,7 +2207,7 @@
                 if (brandFilterSelect) brandFilterSelect.value = 'all';
                 if (catFilterSelect) catFilterSelect.value = 'all';
                 if (condFilterSelect) condFilterSelect.value = 'all';
-                if (sortSelect) sortSelect.value = 'line_msrp_desc';
+                if (sortSelect) sortSelect.value = 's_no_asc';
 
                 applyFiltersAndSort();
                 renderBrandAllocation();
