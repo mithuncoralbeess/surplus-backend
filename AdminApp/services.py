@@ -2261,9 +2261,17 @@ class EmailService:
         if not img_url:
             img_url = fallback_img or f"{backend_base}/static/images/newsletter_hero_bg.jpg"
 
+        raw_img_url = img_url
         # Serve Outlook-compatible JPEG (avoids WebP failures and multi-MB PNG timeouts in Outlook)
         if getattr(b, "id", None):
             img_url = f"{backend_base}/api/newsletter/blog-image/{b.id}.jpg"
+
+        featured_w, featured_h = cls._fit_newsletter_image_box(
+            raw_img_url, img_url, max_w=240, max_h=235, blog_id=getattr(b, "id", None)
+        )
+        thumb_w, thumb_h = cls._fit_newsletter_image_box(
+            raw_img_url, img_url, max_w=130, max_h=96, blog_id=getattr(b, "id", None)
+        )
 
         return {
             "id": b.id,
@@ -2273,8 +2281,57 @@ class EmailService:
             "category": b.category_name or fallback_cat,
             "category_name": b.category_name or fallback_cat,
             "image_url": img_url,
+            "featured_width": featured_w,
+            "featured_height": featured_h,
+            "thumb_width": thumb_w,
+            "thumb_height": thumb_h,
             "read_time": getattr(b, "read_time", 4) or 4,
         }
+
+    @classmethod
+    def _fit_newsletter_image_box(
+        cls,
+        raw_img_url: str,
+        served_img_url: str,
+        max_w: int,
+        max_h: int,
+        blog_id=None,
+    ) -> tuple:
+        """
+        Compute exact proportional (width, height) attributes fitting within (max_w, max_h)
+        so email clients that strip `object-fit: contain` (Gmail, Classic Outlook) show the
+        entire image uncropped and undistorted.
+        """
+        import io
+        from django.core.cache import cache
+
+        cache_key = f"newsletter_blog_dims_v1_{blog_id or 'x'}_{raw_img_url or served_img_url}"
+        dims = cache.get(cache_key)
+        if dims is None:
+            asset = None
+            for candidate_url in (raw_img_url, served_img_url):
+                if candidate_url:
+                    asset = cls._load_email_image_asset(
+                        candidate_url, prefer_jpeg=True, max_size=(640, 520)
+                    )
+                    if asset:
+                        break
+            if asset:
+                try:
+                    from PIL import Image
+                    with Image.open(io.BytesIO(asset[0])) as im:
+                        dims = im.size
+                except Exception:
+                    dims = None
+            if dims:
+                cache.set(cache_key, dims, timeout=3600)
+
+        if not dims or not dims[0] or not dims[1]:
+            return (max_w, None)
+
+        src_w, src_h = dims
+        scale = min(max_w / src_w, max_h / src_h)
+        return max(1, round(src_w * scale)), max(1, round(src_h * scale))
 
     @classmethod
     def get_newsletter_sent_blog_ids(cls, to_email: str, subscriber=None) -> set:

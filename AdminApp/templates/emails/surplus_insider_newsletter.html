@@ -119,11 +119,12 @@
                 text-align: center !important;
             }
             .sec1-img {
-                width: 100% !important;
+                width: auto !important;
                 max-width: 100% !important;
                 height: auto !important;
-                max-height: 235px !important;
+                max-height: 260px !important;
                 object-fit: contain !important;
+                margin: 0 auto !important;
             }
             .sec-blog-item-td {
                 padding-left: 20px !important;
@@ -133,14 +134,16 @@
             }
             .sec-blog-thumb-cell {
                 width: 100px !important;
+                height: auto !important;
                 padding-right: 14px !important;
             }
             .sec-blog-thumb {
-                width: 100px !important;
+                width: auto !important;
                 max-width: 100px !important;
                 height: auto !important;
                 max-height: 80px !important;
                 object-fit: contain !important;
+                margin: 0 auto !important;
             }
             .sec-blog-title {
                 font-size: 14px !important;
@@ -286,9 +289,9 @@
                                     </td>
 
                                     <!-- Right Image Column -->
-                                    <td width="240" height="235" valign="middle" align="center" class="sec1-right" style="width: 240px; height: 235px; vertical-align: middle;">
+                                    <td width="240" height="235" valign="middle" align="center" class="sec1-right" style="width: 240px; height: 235px; vertical-align: middle; text-align: center;">
                                         <a href="{{ blog.url|default:'https://surplusmarket.com/blog' }}" target="_blank" style="text-decoration: none; display: block;">
-                                            <img class="sec1-img" src="{% if blog.image_url %}{% if 'http' in blog.image_url %}{{ blog.image_url }}{% else %}https://dev.surplusmarket.com{{ blog.image_url }}{% endif %}{% else %}https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg{% endif %}" alt="{{ blog.title|default:'Featured Article' }}" width="240" border="0" style="width: 100%; max-width: 240px; height: auto; max-height: 235px; object-fit: contain; object-position: center; border-radius: 8px; display: block; margin: 0 auto; border: 0; outline: none; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);">
+                                            <img class="sec1-img" src="{% if blog.image_url %}{% if 'http' in blog.image_url %}{{ blog.image_url }}{% else %}https://dev.surplusmarket.com{{ blog.image_url }}{% endif %}{% else %}https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg{% endif %}" alt="{{ blog.title|default:'Featured Article' }}" width="{{ blog.featured_width|default:240 }}" {% if blog.featured_height %}height="{{ blog.featured_height }}"{% endif %} border="0" style="width: {{ blog.featured_width|default:240 }}px; max-width: 100%; {% if blog.featured_height %}height: {{ blog.featured_height }}px;{% else %}height: auto; max-height: 235px;{% endif %} object-fit: contain; object-position: center; border-radius: 8px; display: block; margin: 0 auto; border: 0; outline: none; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);">
                                         </a>
                                     </td>
                                 </tr>
@@ -332,9 +335,9 @@
                             <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
                                 <tr>
                                     <!-- Left Thumbnail Image Column -->
-                                    <td width="130" valign="top" class="sec-blog-thumb-cell" style="width: 130px; padding-right: 18px; vertical-align: top;">
+                                    <td width="130" height="96" valign="middle" align="center" class="sec-blog-thumb-cell" style="width: 130px; height: 96px; padding-right: 18px; vertical-align: middle; text-align: center;">
                                         <a href="{{ blog_2.url|default:'https://surplusmarket.com/blog/top-11-best-wholesale-websites-in-india' }}" target="_blank" style="text-decoration: none; display: block;">
-                                            <img class="sec-blog-thumb" src="{% if blog_2.image_url %}{% if 'http' in blog_2.image_url %}{{ blog_2.image_url }}{% else %}https://dev.surplusmarket.com{{ blog_2.image_url }}{% endif %}{% else %}https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg{% endif %}" alt="{{ blog_2.title|default:'Top 11 Best Wholesale Websites in India' }}" width="130" border="0" style="width: 100%; max-width: 130px; height: auto; max-height: 96px; object-fit: contain; object-position: center; border-radius: 8px; display: block; border: 0; outline: none; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+                                            <img class="sec-blog-thumb" src="{% if blog_2.image_url %}{% if 'http' in blog_2.image_url %}{{ blog_2.image_url }}{% else %}https://dev.surplusmarket.com{{ blog_2.image_url }}{% endif %}{% else %}https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg{% endif %}" alt="{{ blog_2.title|default:'Top 11 Best Wholesale Websites in India' }}" width="{{ blog_2.thumb_width|default:130 }}" {% if blog_2.thumb_height %}height="{{ blog_2.thumb_height }}"{% endif %} border="0" style="width: {{ blog_2.thumb_width|default:130 }}px; max-width: 100%; {% if blog_2.thumb_height %}height: {{ blog_2.thumb_height }}px;{% else %}height: auto; max-height: 96px;{% endif %} object-fit: contain; object-position: center; border-radius: 8px; display: block; margin: 0 auto; border: 0; outline: none; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
                                         </a>
                                     </td>
 
@@ -388,9 +391,9 @@
                             <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
                                 <tr>
                                     <!-- Left Thumbnail Image Column -->
-                                    <td width="130" valign="top" class="sec-blog-thumb-cell" style="width: 130px; padding-right: 18px; vertical-align: top;">
+                                    <td width="130" height="96" valign="middle" align="center" class="sec-blog-thumb-cell" style="width: 130px; height: 96px; padding-right: 18px; vertical-align: middle; text-align: center;">
                                         <a href="{{ blog_3.url|default:'https://surplusmarket.com/blog/lot-wholesale-returns-profitable-customer-return-lots' }}" target="_blank" style="text-decoration: none; display: block;">
-                                            <img class="sec-blog-thumb" src="{% if blog_3.image_url %}{% if 'http' in blog_3.image_url %}{{ blog_3.image_url }}{% else %}https://dev.surplusmarket.com{{ blog_3.image_url }}{% endif %}{% else %}https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg{% endif %}" alt="{{ blog_3.title|default:'Lot Wholesale Returns' }}" width="130" border="0" style="width: 100%; max-width: 130px; height: auto; max-height: 96px; object-fit: contain; object-position: center; border-radius: 8px; display: block; border: 0; outline: none; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+                                            <img class="sec-blog-thumb" src="{% if blog_3.image_url %}{% if 'http' in blog_3.image_url %}{{ blog_3.image_url }}{% else %}https://dev.surplusmarket.com{{ blog_3.image_url }}{% endif %}{% else %}https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg{% endif %}" alt="{{ blog_3.title|default:'Lot Wholesale Returns' }}" width="{{ blog_3.thumb_width|default:130 }}" {% if blog_3.thumb_height %}height="{{ blog_3.thumb_height }}"{% endif %} border="0" style="width: {{ blog_3.thumb_width|default:130 }}px; max-width: 100%; {% if blog_3.thumb_height %}height: {{ blog_3.thumb_height }}px;{% else %}height: auto; max-height: 96px;{% endif %} object-fit: contain; object-position: center; border-radius: 8px; display: block; margin: 0 auto; border: 0; outline: none; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
                                         </a>
                                     </td>
 
@@ -444,9 +447,9 @@
                             <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
                                 <tr>
                                     <!-- Left Thumbnail Image Column -->
-                                    <td width="130" valign="top" class="sec-blog-thumb-cell" style="width: 130px; padding-right: 18px; vertical-align: top;">
+                                    <td width="130" height="96" valign="middle" align="center" class="sec-blog-thumb-cell" style="width: 130px; height: 96px; padding-right: 18px; vertical-align: middle; text-align: center;">
                                         <a href="{{ blog_4.url|default:'https://surplusmarket.com/blog/how-to-buy-liquidation-pallets' }}" target="_blank" style="text-decoration: none; display: block;">
-                                            <img class="sec-blog-thumb" src="{% if blog_4.image_url %}{% if 'http' in blog_4.image_url %}{{ blog_4.image_url }}{% else %}https://dev.surplusmarket.com{{ blog_4.image_url }}{% endif %}{% else %}https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg{% endif %}" alt="{{ blog_4.title|default:'How to Buy Liquidation Pallets' }}" width="130" border="0" style="width: 100%; max-width: 130px; height: auto; max-height: 96px; object-fit: contain; object-position: center; border-radius: 8px; display: block; border: 0; outline: none; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+                                            <img class="sec-blog-thumb" src="{% if blog_4.image_url %}{% if 'http' in blog_4.image_url %}{{ blog_4.image_url }}{% else %}https://dev.surplusmarket.com{{ blog_4.image_url }}{% endif %}{% else %}https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg{% endif %}" alt="{{ blog_4.title|default:'How to Buy Liquidation Pallets' }}" width="{{ blog_4.thumb_width|default:130 }}" {% if blog_4.thumb_height %}height="{{ blog_4.thumb_height }}"{% endif %} border="0" style="width: {{ blog_4.thumb_width|default:130 }}px; max-width: 100%; {% if blog_4.thumb_height %}height: {{ blog_4.thumb_height }}px;{% else %}height: auto; max-height: 96px;{% endif %} object-fit: contain; object-position: center; border-radius: 8px; display: block; margin: 0 auto; border: 0; outline: none; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
                                         </a>
                                     </td>
 
