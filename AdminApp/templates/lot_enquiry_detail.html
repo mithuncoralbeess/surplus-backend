@@ -1417,15 +1417,27 @@
             return escapeHtml(val);
         }
 
-        function formatPriceVal(val, isSuccess) {
+        function getExplorerCurrencyPrefix(itemCurrency) {
+            const raw = String(
+                itemCurrency
+                || (explorerState && explorerState.data && explorerState.data.currency)
+                || "{{ batch_data.currency|default:'USD'|escapejs }}"
+            ).trim();
+            const code = raw.split('-')[0].trim().toUpperCase();
+            if (!code || code === 'USD') return '$';
+            return `${escapeHtml(code)} `;
+        }
+
+        function formatPriceVal(val, isSuccess, itemCurrency) {
             if (val === null || val === undefined || val === '' || val === '-' || val === 'NIL' || val === '0' || val === 'None') return '-';
-            const s = String(val).trim().replace(/^\$/, '');
-            const num = parseFloat(s);
-            const formatted = !isNaN(num) ? num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : escapeHtml(s);
+            const s = String(val).trim().replace(/^[$\u20AC\u00A3\u20B9]\s*/, '').replace(/^(?:USD|AED|EUR|GBP|SAR|INR|QAR|KWD|OMR|BHD)\s+/i, '');
+            const num = parseFloat(s.replace(/,/g, ''));
+            const prefix = getExplorerCurrencyPrefix(itemCurrency);
+            const formatted = !isNaN(num) ? num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : escapeHtml(String(val).trim());
             if (isSuccess) {
-                return `<span class="fw-bold text-success">$${formatted}</span>`;
+                return `<span class="fw-bold text-success">${prefix}${formatted}</span>`;
             }
-            return `<span class="text-secondary">$${formatted}</span>`;
+            return `<span class="text-secondary">${prefix}${formatted}</span>`;
         }
 
         function formatLinkVal(val) {
@@ -1892,9 +1904,10 @@
                 const brand = prod.brand || '-';
                 const model = prod.model_part_number || '-';
                 const qty = prod.available_quantity ?? 1;
-                const origPrice = formatPriceVal(prod.original_price, false);
-                const askPrice = formatPriceVal(prod.asking_price, true);
-                const lineMsrp = (prod.line_msrp && prod.line_msrp > 0) ? `<span class="fw-bold font-monospace text-dark">$${Number(prod.line_msrp).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>` : '-';
+                const origPrice = formatPriceVal(prod.original_price, false, prod.currency);
+                const askPrice = formatPriceVal(prod.asking_price, true, prod.currency);
+                const linePrefix = getExplorerCurrencyPrefix(prod.currency);
+                const lineMsrp = (prod.line_msrp && prod.line_msrp > 0) ? `<span class="fw-bold font-monospace text-dark">${linePrefix}${Number(prod.line_msrp).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>` : '-';
                 const origin = prod.country_of_origin || '-';
                 const yom = prod.year_of_manufacture || '-';
                 const link = formatLinkVal(prod.datasheet_certificate_link);
@@ -2260,6 +2273,7 @@
         function renderParsedProductsTable(items) {
             window.currentParsedProducts = items;
             const expData = {
+                currency: (explorerState.data && explorerState.data.currency) || "{{ batch_data.currency|default:'USD'|escapejs }}",
                 items: items,
                 summary: {
                     total_skus: items.length,
