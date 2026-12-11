@@ -725,7 +725,7 @@
                             <img id="newsletterPreviewElement" 
                                  src="{% if blog and blog.newsletter_image %}{{ blog.newsletter_image.url }}{% endif %}" 
                                  class="img-fluid w-100" 
-                                 style="max-height: 180px; object-fit: cover; display: block;"
+                                 style="max-height: 180px; object-fit: contain; display: block;"
                                  alt="Newsletter Image Preview">
                             <div id="newsletterPreviewFallbackMsg" class="p-3 text-muted small text-center" style="display: none;">
                                 <i class="bi bi-image text-secondary fs-3 d-block mb-1 opacity-50"></i>
