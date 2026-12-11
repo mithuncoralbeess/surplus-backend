@@ -506,32 +506,49 @@ def parse_spreadsheet(file_obj, manual_mapping=None):
             if sheet_col in raw_columns:
                 mapping[internal_col] = sheet_col
 
-    # Auto-map fields against synonyms
+    used_sheet_cols = set(mapping.values())
+    cleaned_cols = [
+        (sheet_col, re.sub(r'\s+', ' ', sheet_col).strip().lower())
+        for sheet_col in raw_columns
+        if isinstance(sheet_col, str)
+    ]
+
+    # Auto-map in two passes:
+    # 1) Exact header match across ALL columns before any partial match
+    #    (prevents 'asking_price' synonym 'price' from matching 'Original Price' before 'Asking Price')
     for internal_col, spec in FIELD_SPECIFICATIONS.items():
         if internal_col in mapping:
             continue
-
         synonyms = spec['synonyms']
-        for sheet_col in raw_columns:
-            if not isinstance(sheet_col, str):
+        for sheet_col, sheet_col_clean in cleaned_cols:
+            if sheet_col in used_sheet_cols:
                 continue
-
-            sheet_col_clean = re.sub(r'\s+', ' ', sheet_col).strip().lower()
-
-            # 1. Exact match
-            if sheet_col_clean in synonyms or sheet_col_clean == internal_col:
+            sheet_col_base = sheet_col_clean.rstrip('*? ').strip()
+            if (
+                sheet_col_clean in synonyms
+                or sheet_col_base in synonyms
+                or sheet_col_clean == internal_col
+                or sheet_col_base == internal_col
+            ):
                 mapping[internal_col] = sheet_col
+                used_sheet_cols.add(sheet_col)
                 break
 
-            # 2. Word boundary match
-            matched = False
-            for syn in synonyms:
+    # 2) Word-boundary match across unclaimed columns only (longest synonym first)
+    for internal_col, spec in FIELD_SPECIFICATIONS.items():
+        if internal_col in mapping:
+            continue
+        synonyms_sorted = sorted(spec['synonyms'], key=len, reverse=True)
+        for sheet_col, sheet_col_clean in cleaned_cols:
+            if sheet_col in used_sheet_cols:
+                continue
+            for syn in synonyms_sorted:
                 pattern = r'\b' + re.escape(syn) + r'\b'
                 if re.search(pattern, sheet_col_clean):
                     mapping[internal_col] = sheet_col
-                    matched = True
+                    used_sheet_cols.add(sheet_col)
                     break
-            if matched:
+            if internal_col in mapping:
                 break
 
     # Header Validation: Check which mandatory fields are missing from sheet mapping
