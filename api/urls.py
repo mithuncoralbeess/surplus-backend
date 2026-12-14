@@ -1,7 +1,13 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from . import views_auction
+from AdminApp.alert_views import (
+    alert_action_view,
+    alert_click_redirect_view,
+    alert_notify_buyers_view,
+)
 from AdminApp.views import whatsapp_public_subscribe_api
+from .seller_insights import seller_insights_view
 from .views import (
     api_root,
     health_check,
@@ -108,6 +114,12 @@ urlpatterns = [
 
     # Public WhatsApp Liquidation Alert Subscription
     path("whatsapp/subscribe/", whatsapp_public_subscribe_api, name="public_whatsapp_subscribe"),
+
+    # Buyer Alerts (P4) & Seller Insights (P2)
+    path("alerts/action/", alert_action_view, name="buyer_alert_action"),
+    path("alerts/click/", alert_click_redirect_view, name="buyer_alert_click"),
+    path("alerts/notify/", alert_notify_buyers_view, name="buyer_alert_notify"),
+    path("insights/seller/", seller_insights_view, name="seller_insights"),
 
 
 

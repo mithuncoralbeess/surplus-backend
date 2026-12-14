@@ -2435,13 +2435,14 @@ class EmailService:
         issue_meta = cls.get_newsletter_issue_metadata(now=now)
         sub = subject or (
             f"The Surplus Insider · {issue_meta['issue_month_label'].title()} "
-            f"(Issue {issue_meta['issue_number']})"
+            f"(Edition #{issue_meta['issue_number_int']})"
         )
 
         return {
             "email": to_email or "subscriber@example.com",
             "subject": sub,
             "issue_number": issue_meta["issue_number"],
+            "issue_number_int": issue_meta["issue_number_int"],
             "issue_month": issue_meta["issue_month_label"],
             "issue_month_key": issue_meta["issue_month_key"],
             "logo_url": f"{backend_base}/static/images/surplus_main_logo.png",

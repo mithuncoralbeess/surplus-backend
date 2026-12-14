@@ -13,6 +13,7 @@ Routes (with or without trailing slash):
 """
 
 from django.urls import re_path
+from .insights import AdminInsightsReportView
 from .views import (
     AuctionsReportView,
     EnquiriesReportView,
@@ -38,6 +39,7 @@ urlpatterns = [
     re_path(r"^lots/(?P<pk>[^/]+)/items/?$", LotItemsDrilldownView.as_view(), name="report_lot_items"),
     re_path(r"^rfqs/(?P<pk>[^/]+)/items/?$", RfqItemsDrilldownView.as_view(), name="report_rfq_items"),
 
-    # Command Center Summary Endpoint
+    # Command Center Summary & Insights Endpoints
     re_path(r"^summary/?$", SummaryReportView.as_view(), name="report_summary"),
+    re_path(r"^insights/?$", AdminInsightsReportView.as_view(), name="report_insights"),
 ]

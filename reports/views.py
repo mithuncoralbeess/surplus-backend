@@ -43,7 +43,13 @@ from AdminApp.models import (
     SellerProductEnquiry,
     VendorDetails,
 )
-from .base import IsReportsAdminUser, ReportListView, parse_report_date_bound, since
+from .base import (
+    IsReportsAdminUser,
+    ReportListView,
+    ReportsPagination,
+    parse_report_date_bound,
+    since,
+)
 from .serializers import (
     AuctionReportSerializer,
     LotProductDrilldownSerializer,
@@ -215,16 +221,17 @@ class LotsReportView(ReportListView):
     ]
 
     def base_qs(self):
-        return Lot.objects.select_related("vendor")
+        return Lot.objects.select_related("vendor").defer("raw_data", "category_allocations")
 
 
 class LotItemsDrilldownView(ListAPIView):
     """
     Manifest Drill-down: GET /api/reports/lots/<id>/items
-    Returns all items within a lot.
+    Returns paginated items within a lot.
     """
 
     permission_classes = [IsReportsAdminUser]
+    pagination_class = ReportsPagination
     serializer_class = LotProductDrilldownSerializer
 
     def get_queryset(self):
@@ -380,10 +387,11 @@ class RfqsReportView(ReportListView):
 class RfqItemsDrilldownView(ListAPIView):
     """
     Items Drill-down: GET /api/reports/rfqs/<id>/items
-    Returns all items associated with an RFQ request.
+    Returns paginated items associated with an RFQ request.
     """
 
     permission_classes = [IsReportsAdminUser]
+    pagination_class = ReportsPagination
     serializer_class = RfqEnquiryItemSerializer
 
     def get_queryset(self):

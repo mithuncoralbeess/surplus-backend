@@ -7,5 +7,6 @@ class AdminappConfig(AppConfig):
     def ready(self):
         try:
             import AdminApp.signals  # noqa: F401
+            import AdminApp.alert_signals  # noqa: F401
         except Exception:
             pass

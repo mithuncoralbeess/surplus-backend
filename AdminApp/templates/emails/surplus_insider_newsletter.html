@@ -7,7 +7,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="x-apple-disable-message-reformatting">
     <meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
-    <title>The Surplus Insider · Issue 001</title>
+    <title>The Surplus Insider · Edition #{{ issue_number_int|default:"1" }}</title>
     <!--[if mso]>
     <noscript>
         <xml>
@@ -197,20 +197,22 @@
                     <!-- 1. HERO HEADER                                                 -->
                     <!-- ============================================================== -->
                     <tr>
-                        <td bgcolor="#062d23" background="{{ hero_bg_url|default:'https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg' }}" style="background-color: #062d23; background-image: url('{{ hero_bg_url|default:'https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg' }}'); background-position: center right; background-size: cover; background-repeat: no-repeat; padding: 34px 34px 38px 34px;" class="mobile-pad">
+                        <td bgcolor="#062d23" background="{{ hero_bg_url|default:'https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg' }}" style="background-color: #062d23; background-image: url('{{ hero_bg_url|default:'https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg' }}'); background-position: center right; background-size: cover; background-repeat: no-repeat; padding: 0;">
                             <!--[if gte mso 9]>
-                            <v:rect xmlns:v="urn:schemas-microsoft-com:vml" fill="true" stroke="false" style="width:640px;height:252px;">
-                            <v:fill type="frame" src="{{ hero_bg_url|default:'https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg' }}" color="#062d23" />
+                            <v:rect xmlns:v="urn:schemas-microsoft-com:vml" fill="true" fillcolor="#000000" stroke="false" style="width:640px;height:252px;">
+                            <v:fill type="frame" src="{{ hero_bg_url|default:'https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg' }}" color="#000000" opacity="0.45" />
                             <v:textbox style="mso-fit-shape-to-text:true" inset="0,0,0,0">
                             <![endif]-->
-                            <div>
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+                                <tr>
+                                    <td style="background-color: rgba(0, 0, 0, 0.55); padding: 34px 34px 38px 34px;" class="mobile-pad">
                                     <!-- Brand Row -->
                                     <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
                                         <tr>
                                             <!-- Newsletter Title & Issue Subtitle (Left) -->
                                             <td align="left" valign="middle" style="padding-right: 12px;">
                                                 <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 13px; font-weight: 800; color: #ffffff; letter-spacing: 0.8px; text-transform: uppercase; display: block; line-height: 16px;">THE SURPLUS INSIDER</span>
-                                                <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 10.5px; font-weight: 600; color: #a7f3d0; letter-spacing: 0.6px; text-transform: uppercase; display: block; margin-top: 3px; line-height: 13px;">ISSUE {{ issue_number|default:"001" }} &middot; {{ issue_month|default:"DECEMBER 2026" }}</span>
+                                                <span style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 10.5px; font-weight: 600; color: #a7f3d0; letter-spacing: 0.6px; text-transform: uppercase; display: block; margin-top: 3px; line-height: 13px;">Edition #{{ issue_number_int|default:"1" }} &middot; {{ issue_month|default:"DECEMBER 2026" }}</span>
                                             </td>
                                             <!-- Official Surplus Market Brand Logo (Right) -->
                                             <td align="right" valign="middle" width="150" style="width: 150px; white-space: nowrap;">
@@ -238,7 +240,9 @@
                                             </td>
                                         </tr>
                                     </table>
-                            </div>
+                                    </td>
+                                </tr>
+                            </table>
                             <!--[if gte mso 9]>
                             </v:textbox>
                             </v:rect>
@@ -603,7 +607,7 @@
                                 <tr>
                                     <!-- YouTube -->
                                     <td align="center" valign="middle" style="padding: 0 10px;">
-                                        <a href="https://www.youtube.com/@surplusmarket" target="_blank" rel="noopener noreferrer" style="text-decoration: none; display: inline-block;">
+                                        <a href="https://www.youtube.com/@surplusmarket_com" target="_blank" rel="noopener noreferrer" style="text-decoration: none; display: inline-block;">
                                             <img src="{{ icon_youtube_url|default:'https://dev.surplusmarket.com/static/images/icon_youtube.png' }}" alt="YouTube" width="22" height="22" style="display: block; width: 22px; height: 22px; border: 0; outline: none;" />
                                         </a>
                                     </td>
@@ -615,13 +619,13 @@
                                     </td>
                                     <!-- Instagram -->
                                     <td align="center" valign="middle" style="padding: 0 10px;">
-                                        <a href="https://www.instagram.com/surplusmarket" target="_blank" rel="noopener noreferrer" style="text-decoration: none; display: inline-block;">
+                                        <a href="https://www.instagram.com/surplusmarket_com/" target="_blank" rel="noopener noreferrer" style="text-decoration: none; display: inline-block;">
                                             <img src="{{ icon_instagram_url|default:'https://dev.surplusmarket.com/static/images/icon_instagram.png' }}" alt="Instagram" width="22" height="22" style="display: block; width: 22px; height: 22px; border: 0; outline: none;" />
                                         </a>
                                     </td>
                                     <!-- Facebook -->
                                     <td align="center" valign="middle" style="padding: 0 10px;">
-                                        <a href="https://www.facebook.com/surplusmarket" target="_blank" rel="noopener noreferrer" style="text-decoration: none; display: inline-block;">
+                                        <a href="https://www.facebook.com/hellosurplusmarket/" target="_blank" rel="noopener noreferrer" style="text-decoration: none; display: inline-block;">
                                             <img src="{{ icon_facebook_url|default:'https://dev.surplusmarket.com/static/images/icon_facebook.png' }}" alt="Facebook" width="22" height="22" style="display: block; width: 22px; height: 22px; border: 0; outline: none;" />
                                         </a>
                                     </td>

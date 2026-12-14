@@ -48,6 +48,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",  # High-priority CORS handling (must be first)
+    "config.perf_middleware.RequestTimingMiddleware",  # Server-Timing & slow-request telemetry
     "django.middleware.security.SecurityMiddleware",
     "AdminApp.middleware.SearchEngineRobotsMiddleware",  # Blocks search engines from indexing dev domains & admin
     "whitenoise.middleware.WhiteNoiseMiddleware",  # Must precede GZip and app middleware for static assets

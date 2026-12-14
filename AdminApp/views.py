@@ -6617,6 +6617,17 @@ def whatsapp_webhook_view(request):
 
                         if msg_type == "text":
                             text_body = m.get("text", {}).get("body", "")
+                        elif msg_type == "interactive":
+                            btn_reply = m.get("interactive", {}).get("button_reply", {})
+                            btn_id = str(btn_reply.get("id") or "")
+                            text_body = btn_reply.get("title", "")
+                            if ":" in btn_id:
+                                act_prefix, tok = btn_id.split(":", 1)
+                                try:
+                                    from AdminApp.buyer_alerts import handle_alert_action
+                                    handle_alert_action(tok, act_prefix.lower())
+                                except Exception:
+                                    pass
                         elif msg_type in ("image", "document", "video"):
                             media_url = m.get(msg_type, {}).get("id", "")
                             text_body = m.get(msg_type, {}).get("caption", f"[{msg_type.upper()} Attachment]")
