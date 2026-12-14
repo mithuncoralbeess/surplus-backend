@@ -374,13 +374,16 @@ class AdminAppAuthTests(TestCase):
         import pandas as pd
         from lots.importer import parse_spreadsheet
 
-        # Case 1: Missing Mandatory Header (e.g. missing 'Subcategory*')
+        # Case 1: Missing Mandatory Header (e.g. missing 'Asking Price*') and Extended Value must NOT mis-map
         invalid_header_df = pd.DataFrame([{
             'S.No*': 1,
             'Product Name*': 'Test Widget',
             'Product Description*': 'Widget Description',
             'Product Category*': 'Electronics',
             'Available Quantity*': 100,
+            'RetailPrice': 25.00,
+            'Extended Value': 2500.00,
+            'Ext Price': 2500.00,
         }])
         buf_inv_h = io.BytesIO()
         invalid_header_df.to_excel(buf_inv_h, sheet_name='Inventory', index=False)
@@ -388,17 +391,19 @@ class AdminAppAuthTests(TestCase):
         buf_inv_h.seek(0)
         res_inv_h = parse_spreadsheet(buf_inv_h)
         self.assertFalse(res_inv_h['is_valid'])
-        self.assertTrue(len(res_inv_h['missing_mandatory_columns']) > 0)
-        self.assertTrue(any(c['key'] == 'subcategory' for c in res_inv_h['missing_mandatory_columns']))
+        self.assertEqual(res_inv_h['mapping'].get('original_price'), 'RetailPrice')
+        self.assertNotIn('asking_price', res_inv_h['mapping'])
+        self.assertTrue(any(c['key'] == 'asking_price' for c in res_inv_h['missing_mandatory_columns']))
 
-        # Case 2: Missing Mandatory Data in Row (e.g. empty Product Description*)
+        # Case 2: Missing / Zero Mandatory Data in Row (empty Product Description* or $0 Asking Price)
         invalid_row_df = pd.DataFrame([{
             'S.No*': 1,
             'Product Name*': 'Test Widget',
             'Product Description*': '',
             'Product Category*': 'Electronics',
-            'Subcategory*': 'Gadgets',
             'Available Quantity*': 100,
+            'Original Price': 50.00,
+            'Asking Price': 0,
         }])
         buf_inv_r = io.BytesIO()
         invalid_row_df.to_excel(buf_inv_r, sheet_name='Inventory', index=False)
@@ -408,15 +413,18 @@ class AdminAppAuthTests(TestCase):
         self.assertFalse(res_inv_r['is_valid'])
         self.assertTrue(len(res_inv_r['row_errors']) > 0)
         self.assertIn("Product Description*", res_inv_r['row_errors'][0]['message'])
+        self.assertIn("Asking Price*", res_inv_r['row_errors'][0]['message'])
 
-        # Case 3: Fully Valid Excel File
+        # Case 3: Fully Valid Excel File without Subcategory (Walmart/DL style using RetailPrice)
         valid_df = pd.DataFrame([{
             'S.No*': 1,
             'Product Name*': 'Valid Widget',
             'Product Description*': 'Valid Description',
             'Product Category*': 'Industrial',
-            'Subcategory*': 'Tools',
             'Available Quantity*': 50,
+            'RetailPrice': 120.00,
+            'Asking Price': 45.00,
+            'Extended Value': 6000.00,
         }])
         buf_valid = io.BytesIO()
         valid_df.to_excel(buf_valid, sheet_name='Inventory', index=False)
@@ -426,6 +434,10 @@ class AdminAppAuthTests(TestCase):
         self.assertTrue(res_valid['is_valid'])
         self.assertEqual(len(res_valid['missing_mandatory_columns']), 0)
         self.assertEqual(len(res_valid['row_errors']), 0)
+        self.assertEqual(res_valid['mapping'].get('original_price'), 'RetailPrice')
+        self.assertEqual(res_valid['mapping'].get('asking_price'), 'Asking Price')
+        self.assertEqual(float(res_valid['all_items'][0]['original_price']), 120.0)
+        self.assertEqual(float(res_valid['all_items'][0]['asking_price']), 45.0)
 
         # Case 4: Missing 'Inventory' tab in Excel file
         missing_tab_df = pd.DataFrame([{'Product Name*': 'Widget'}])

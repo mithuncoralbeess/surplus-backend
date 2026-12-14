@@ -890,15 +890,16 @@ textarea.form-control-custom {
                                             1. Excel files (<strong>.XLSX</strong>) must contain an <strong><code>Inventory</code></strong> tab.
                                         </div>
                                         <div class="text-secondary mb-2">
-                                            2. All 6 mandatory headers marked with <strong>*</strong> must be present and filled:
+                                            2. All 7 mandatory headers marked with <strong>*</strong> must be present and filled:
                                         </div>
                                         <div class="d-flex flex-wrap gap-1.5 font-monospace" style="font-size: 0.78rem;">
                                             <span class="badge bg-danger-subtle text-danger border border-danger-subtle">S.No*</span>
                                             <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Product Name*</span>
                                             <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Product Description*</span>
                                             <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Product Category*</span>
-                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Subcategory*</span>
                                             <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Available Quantity*</span>
+                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Original Price*</span>
+                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Asking Price*</span>
                                         </div>
                                         <div class="mt-2 text-muted" style="font-size: 0.75rem;">
                                             Need the standard template? <a href="/admin/lots/template/download/?format=xlsx" class="fw-bold text-primary">Download Surplus Market XLSX Format.xlsx</a> to get started.
@@ -948,7 +949,7 @@ textarea.form-control-custom {
                         </div>
 
                         <div class="d-flex align-items-center justify-content-between text-muted small mt-2">
-                            <span><i class="bi bi-info-circle me-1"></i>Mandatory headers with *: <code>S.No*, Product Name*, Product Description*, Product Category*, Subcategory*, Available Quantity*</code></span>
+                            <span><i class="bi bi-info-circle me-1"></i>Mandatory headers with *: <code>S.No*, Product Name*, Product Description*, Product Category*, Available Quantity*, Original Price*, Asking Price*</code></span>
                             <span class="badge bg-light text-secondary border px-2.5 py-1 rounded-pill">32 Columns Structure</span>
                         </div>
 
@@ -2626,12 +2627,12 @@ document.addEventListener('DOMContentLoaded', function () {
         { key: 'productName', label: 'Product Name*', mandatory: true, matches: ['product name', 'title', 'item name', 'name', 'product title'] },
         { key: 'productDescription', label: 'Product Description*', mandatory: true, matches: ['product description', 'description', 'notes', 'item description', 'details', 'product details'] },
         { key: 'productCategory', label: 'Product Category*', mandatory: true, matches: ['product category', 'category', 'main category', 'dept', 'department'] },
-        { key: 'subcategory', label: 'Subcategory*', mandatory: true, matches: ['subcategory', 'sub category', 'sub-category', 'subcat'] },
+        { key: 'subcategory', label: 'Subcategory', mandatory: false, matches: ['subcategory*', 'subcategory', 'sub category', 'sub-category', 'subcat'] },
         { key: 'brand', label: 'Brand / Manufacturer', mandatory: false, matches: ['brand / manufacturer', 'brand', 'manufacturer', 'mfg', 'make', 'brand name'] },
         { key: 'model', label: 'Model / Part Number', mandatory: false, matches: ['model / part number', 'model', 'part number', 'model no', 'part no', 'sku', 'mpn'] },
-        { key: 'quantity', label: 'Available Quantity*', mandatory: true, matches: ['available quantity', 'quantity', 'qty', 'available qty', 'units', 'count', 'total quantity'] },
-        { key: 'msrp', label: 'Original Price', mandatory: false, matches: ['original price', 'original msrp', 'msrp', 'retail price', 'original / retail msrp price', 'unit price'] },
-        { key: 'askPrice', label: 'Asking Price', mandatory: false, matches: ['asking price', 'surplus price', 'ask price', 'target price', 'unit price', 'price'] },
+        { key: 'quantity', label: 'Available Quantity*', mandatory: true, matches: ['available quantity*', 'available quantity', 'quantity', 'qty', 'available qty', 'units', 'count', 'total quantity'] },
+        { key: 'msrp', label: 'Original Price*', mandatory: true, matches: ['original price*', 'original price', 'original msrp', 'msrp*', 'msrp', 'unit msrp', 'retail price', 'retailprice', 'unit retail', 'original / retail msrp price'] },
+        { key: 'askPrice', label: 'Asking Price*', mandatory: true, matches: ['asking price*', 'asking price', 'surplus price', 'ask price', 'target price', 'offer price', 'selling price', 'our price', 'price'] },
         { key: 'country', label: 'Country of Origin', mandatory: false, matches: ['country of origin', 'country', 'origin', 'manufacturing country', 'made in', 'coo'] },
         { key: 'year', label: 'Year of Manufacture', mandatory: false, matches: ['year of manufacture', 'year', 'mfg year', 'manufacturing year', 'yom'] },
         { key: 'datasheet', label: 'Datasheet / Certificate Link', mandatory: false, matches: ['datasheet / certificate link', 'datasheet', 'certificate link', 'link', 'doc link', 'datasheet link'] },
@@ -2766,25 +2767,52 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     const rawHeaders = rawRows[headerIndex].map(h => String(h || '').trim());
                     const columnMap = {};
+                    const usedCols = new Set();
                     const matchedDefinitions = [];
+                    const normalizeHeader = (val) => String(val || '')
+                        .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+                        .toLowerCase()
+                        .replace(/[\*\_\-]/g, ' ')
+                        .replace(/\s+/g, ' ')
+                        .trim();
 
-                    rawHeaders.forEach((rawH, colIdx) => {
-                        const norm = rawH.toLowerCase().replace(/[\*\_\-]/g, ' ').replace(/\s+/g, ' ').trim();
-                        for (const def of TEMPLATE_HEADER_DEFINITIONS) {
-                            if (columnMap[def.key] !== undefined) continue;
-                            const matches = def.matches.some(m => {
-                                const normM = m.toLowerCase().replace(/[\*\_\-]/g, ' ').replace(/\s+/g, ' ').trim();
-                                return norm === normM || norm.includes(normM);
-                            });
-                            if (matches) {
+                    // Pass 1: exact match across all columns
+                    TEMPLATE_HEADER_DEFINITIONS.forEach(def => {
+                        if (columnMap[def.key] !== undefined) return;
+                        const normMatches = def.matches.map(m => normalizeHeader(m));
+                        for (let colIdx = 0; colIdx < rawHeaders.length; colIdx++) {
+                            if (usedCols.has(colIdx)) continue;
+                            const norm = normalizeHeader(rawHeaders[colIdx]);
+                            if (normMatches.includes(norm)) {
                                 columnMap[def.key] = colIdx;
+                                usedCols.add(colIdx);
                                 matchedDefinitions.push(def.key);
                                 break;
                             }
                         }
                     });
 
-                    // 3. Strict Check: Are all 6 mandatory headers present?
+                    // Pass 2: word-boundary match across unclaimed columns (never map Extended/Total columns to unit prices)
+                    TEMPLATE_HEADER_DEFINITIONS.forEach(def => {
+                        if (columnMap[def.key] !== undefined) return;
+                        const sortedMatches = [...def.matches].map(m => normalizeHeader(m)).sort((a, b) => b.length - a.length);
+                        for (let colIdx = 0; colIdx < rawHeaders.length; colIdx++) {
+                            if (usedCols.has(colIdx)) continue;
+                            const norm = normalizeHeader(rawHeaders[colIdx]);
+                            if ((def.key === 'msrp' || def.key === 'askPrice') && /\b(ext|extended|total|line)\b/.test(norm)) {
+                                continue;
+                            }
+                            const hit = sortedMatches.some(normM => new RegExp('\\b' + normM.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(norm));
+                            if (hit) {
+                                columnMap[def.key] = colIdx;
+                                usedCols.add(colIdx);
+                                matchedDefinitions.push(def.key);
+                                break;
+                            }
+                        }
+                    });
+
+                    // 3. Strict Check: Are all mandatory headers present?
                     const missingMandatory = TEMPLATE_HEADER_DEFINITIONS.filter(def => def.mandatory && columnMap[def.key] === undefined);
                     if (missingMandatory.length > 0) {
                         const missingLabels = missingMandatory.map(m => `<code>${m.label}</code>`).join(', ');
@@ -2821,16 +2849,19 @@ document.addEventListener('DOMContentLoaded', function () {
                         const pName = String(row[columnMap['productName']] || '').trim();
                         const pDesc = String(row[columnMap['productDescription']] || '').trim();
                         const pCat = String(row[columnMap['productCategory']] || '').trim();
-                        const pSub = String(row[columnMap['subcategory']] || '').trim();
+                        const pSub = columnMap['subcategory'] !== undefined ? String(row[columnMap['subcategory']] || '').trim() : '';
                         const pQtyRaw = row[columnMap['quantity']];
                         const pQty = parseFloat(String(pQtyRaw || '').replace(/[^0-9.]/g, '')) || 0;
+                        const unitMsrp = parseFloat(String(row[columnMap['msrp']] || '').replace(/[^0-9.]/g, '')) || 0;
+                        const unitAsk = parseFloat(String(row[columnMap['askPrice']] || '').replace(/[^0-9.]/g, '')) || 0;
 
                         const missingFields = [];
                         if (!pName) missingFields.push('Product Name*');
                         if (!pDesc) missingFields.push('Product Description*');
                         if (!pCat) missingFields.push('Product Category*');
-                        if (!pSub) missingFields.push('Subcategory*');
                         if (pQty <= 0) missingFields.push('Available Quantity* (must be > 0)');
+                        if (unitMsrp <= 0) missingFields.push('Original Price* (must be > 0)');
+                        if (unitAsk <= 0) missingFields.push('Asking Price* (must be > 0)');
 
                         if (missingFields.length > 0) {
                             rowErrors.push(`Row ${actualRowNum}: Missing [${missingFields.join(', ')}]`);
@@ -2856,15 +2887,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         categoryStatsMap[detectedCat].units += (pQty > 0 ? pQty : 1);
                         categoryStatsMap[detectedCat].skus += 1;
 
-                        // Optional financial columns
-                        if (columnMap['msrp'] !== undefined) {
-                            const unitMsrp = parseFloat(String(row[columnMap['msrp']] || '').replace(/[^0-9.]/g, '')) || 0;
-                            totalMsrp += (unitMsrp * pQty);
-                        }
-                        if (columnMap['askPrice'] !== undefined) {
-                            const unitAsk = parseFloat(String(row[columnMap['askPrice']] || '').replace(/[^0-9.]/g, '')) || 0;
-                            totalAsk += (unitAsk * pQty);
-                        }
+                        // Financial columns
+                        totalMsrp += (unitMsrp * pQty);
+                        totalAsk += (unitAsk * pQty);
                     });
 
                     // 6. Check if data rows have row errors

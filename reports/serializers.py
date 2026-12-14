@@ -72,6 +72,8 @@ class ProductReportSerializer(serializers.ModelSerializer):
         return max(0, diff.days)
 
     def get_images(self, obj):
+        if self.context.get("export"):
+            return []
         images_rel = getattr(obj, "images", None)
         if not images_rel:
             return []

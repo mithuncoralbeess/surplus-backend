@@ -27,8 +27,8 @@ FIELD_SPECIFICATIONS = {
         'synonyms': ['product category*', 'product category', 'category', 'main category', 'dept', 'department', 'cat']
     },
     'subcategory': {
-        'label': 'Subcategory*',
-        'mandatory': True,
+        'label': 'Subcategory',
+        'mandatory': False,
         'synonyms': ['subcategory*', 'subcategory', 'sub-category', 'sub category', 'subcat', 'sub category name']
     },
     'available_quantity': {
@@ -59,14 +59,21 @@ FIELD_SPECIFICATIONS = {
         'synonyms': ['model / part number', 'model', 'part number', 'model no', 'part no', 'model / part no', 'sku', 'mpn', 'part #']
     },
     'original_price': {
-        'label': 'Original Price',
-        'mandatory': False,
-        'synonyms': ['original price', 'msrp', 'retail price', 'original cost', 'unit price', 'list price']
+        'label': 'Original Price*',
+        'mandatory': True,
+        'synonyms': [
+            'original price*', 'original price', 'msrp*', 'msrp', 'unit msrp',
+            'retail price', 'retailprice', 'unit retail', 'original cost',
+            'unit price', 'list price'
+        ]
     },
     'asking_price': {
-        'label': 'Asking Price',
-        'mandatory': False,
-        'synonyms': ['asking price', 'target price', 'offer price', 'price', 'selling price', 'ext price', 'extended value', 'our price']
+        'label': 'Asking Price*',
+        'mandatory': True,
+        'synonyms': [
+            'asking price*', 'asking price', 'target price', 'offer price',
+            'ask price', 'surplus price', 'selling price', 'our price', 'price'
+        ]
     },
     'price_negotiable': {
         'label': 'Price Negotiable?',
@@ -507,8 +514,18 @@ def parse_spreadsheet(file_obj, manual_mapping=None):
                 mapping[internal_col] = sheet_col
 
     used_sheet_cols = set(mapping.values())
+
+    def _normalize_header_text(val):
+        spaced = re.sub(r'([a-z0-9])([A-Z])', r'\1 \2', str(val))
+        spaced = re.sub(r'[_\-]+', ' ', spaced)
+        return re.sub(r'\s+', ' ', spaced).strip().lower()
+
     cleaned_cols = [
-        (sheet_col, re.sub(r'\s+', ' ', sheet_col).strip().lower())
+        (
+            sheet_col,
+            _normalize_header_text(sheet_col),
+            re.sub(r'\s+', ' ', sheet_col).strip().lower(),
+        )
         for sheet_col in raw_columns
         if isinstance(sheet_col, str)
     ]
@@ -520,13 +537,16 @@ def parse_spreadsheet(file_obj, manual_mapping=None):
         if internal_col in mapping:
             continue
         synonyms = spec['synonyms']
-        for sheet_col, sheet_col_clean in cleaned_cols:
+        for sheet_col, sheet_col_clean, sheet_col_raw in cleaned_cols:
             if sheet_col in used_sheet_cols:
                 continue
             sheet_col_base = sheet_col_clean.rstrip('*? ').strip()
+            sheet_raw_base = sheet_col_raw.rstrip('*? ').strip()
             if (
                 sheet_col_clean in synonyms
                 or sheet_col_base in synonyms
+                or sheet_col_raw in synonyms
+                or sheet_raw_base in synonyms
                 or sheet_col_clean == internal_col
                 or sheet_col_base == internal_col
             ):
@@ -539,8 +559,12 @@ def parse_spreadsheet(file_obj, manual_mapping=None):
         if internal_col in mapping:
             continue
         synonyms_sorted = sorted(spec['synonyms'], key=len, reverse=True)
-        for sheet_col, sheet_col_clean in cleaned_cols:
+        for sheet_col, sheet_col_clean, _sheet_col_raw in cleaned_cols:
             if sheet_col in used_sheet_cols:
+                continue
+            if internal_col in ('asking_price', 'original_price') and re.search(
+                r'\b(ext|extended|total|line)\b', sheet_col_clean
+            ):
                 continue
             for syn in synonyms_sorted:
                 pattern = r'\b' + re.escape(syn) + r'\b'
@@ -552,6 +576,9 @@ def parse_spreadsheet(file_obj, manual_mapping=None):
                 break
 
     # Header Validation: Check which mandatory fields are missing from sheet mapping
+    mandatory_keys = [k for k, s in FIELD_SPECIFICATIONS.items() if s['mandatory']]
+    mandatory_labels_text = ", ".join(FIELD_SPECIFICATIONS[k]['label'] for k in mandatory_keys)
+
     missing_mandatory_headers = []
     header_errors = []
     for internal_col, spec in FIELD_SPECIFICATIONS.items():
@@ -565,11 +592,11 @@ def parse_spreadsheet(file_obj, manual_mapping=None):
         missing_labels_str = ", ".join([d['label'] for d in missing_mandatory_headers])
         header_errors.append(
             f"Header Validation Error: Missing mandatory column header(s) with * in manifest: [{missing_labels_str}]. "
-            f"Required mandatory headers: S.No*, Product Name*, Product Description*, Product Category*, Subcategory*, Available Quantity*."
+            f"Required mandatory headers: {mandatory_labels_text}."
         )
 
     # Structure check: Check if other format sheet was added
-    matched_mandatory_count = len([k for k in ['s_no', 'product_name', 'product_description', 'product_category', 'subcategory', 'available_quantity'] if k in mapping])
+    matched_mandatory_count = len([k for k in mandatory_keys if k in mapping])
     if matched_mandatory_count == 0 or len(mapping) < 2:
         header_errors.append(
             "Invalid Sheet Structure: The uploaded spreadsheet does not match our Surplus Manifest template. "
@@ -633,7 +660,16 @@ def parse_spreadsheet(file_obj, manual_mapping=None):
 
             # Check mandatory vs optional field validation
             if spec['mandatory']:
-                is_empty = (val is None or val == "") or (internal_col in ['available_quantity', 'moq'] and val == 0)
+                if internal_col in ('available_quantity', 'moq', 'original_price', 'asking_price'):
+                    is_empty = (
+                        val is None
+                        or val == ""
+                        or isinstance(val, bool)
+                        or not isinstance(val, (int, float))
+                        or val <= 0
+                    )
+                else:
+                    is_empty = val is None or val == ""
                 if is_empty:
                     missing_row_fields.append(spec['label'])
                     item[internal_col] = None
@@ -707,7 +743,7 @@ def parse_spreadsheet(file_obj, manual_mapping=None):
         )
         header_errors.append(
             f"Data Validation Failed in 'Inventory' sheet: {summary_text} All mandatory fields with * "
-            "(S.No*, Product Name*, Product Description*, Product Category*, Subcategory*, Available Quantity*) "
+            f"({mandatory_labels_text}) "
             "must be filled in with valid data for every row."
         )
 
@@ -757,7 +793,7 @@ def _find_header_row(df_raw):
 
         header_matches = 0
         for val in non_null_vals:
-            val_clean = re.sub(r'\s+', ' ', val).strip()
+            val_clean = re.sub(r'\s+', ' ', re.sub(r'([a-z0-9])([A-Z])', r'\1 \2', str(val))).strip().lower()
             if val_clean in all_known_synonyms or any(syn in val_clean for syn in all_known_synonyms if len(syn) > 2):
                 header_matches += 1
 
@@ -776,7 +812,8 @@ def _clean_numeric(val):
             return 0.0
         return val
     if isinstance(val, str):
-        clean_str = re.sub(r'[$,\s]', '', val)
+        clean_str = re.sub(r'^(?:USD|AED|EUR|GBP|SAR|INR|QAR|KWD|OMR|BHD)\s*', '', val.strip(), flags=re.IGNORECASE)
+        clean_str = re.sub(r'[$€£₹,\s]', '', clean_str)
         try:
             val_num = float(clean_str)
             if math.isnan(val_num):

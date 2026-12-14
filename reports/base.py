@@ -13,20 +13,54 @@ Implements:
 import csv
 import io
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from typing import Any, Dict, List, Optional
 
 from django.core.cache import cache
 from django.db.models import Count, Q
 from django.http import HttpResponse, StreamingHttpResponse
 from django.utils import timezone
+from django.utils.dateparse import parse_date, parse_datetime
 from rest_framework import permissions, status
+from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.generics import ListAPIView
 
 logger = logging.getLogger(__name__)
+
+
+def parse_report_date_bound(raw_val: Optional[str], is_end: bool = False, field_name: str = "date"):
+    """
+    Parse a date or ISO-8601 datetime query param into a timezone-aware datetime.
+    Raises DRF ValidationError (HTTP 400) for malformed strings instead of letting
+    raw strings trigger an uncaught Django ValidationError (HTTP 500) in ORM filters.
+    """
+    if raw_val is None:
+        return None
+    s = str(raw_val).strip()
+    if not s:
+        return None
+
+    try:
+        dt = parse_datetime(s)
+    except ValueError:
+        dt = None
+    if dt is None:
+        try:
+            d = parse_date(s)
+        except ValueError:
+            d = None
+        if d is None:
+            raise DRFValidationError({
+                field_name: f"Invalid date '{s}'. Expected YYYY-MM-DD or ISO-8601 datetime."
+            })
+        dt = datetime.combine(d, time.max if is_end else time.min)
+
+    if timezone.is_naive(dt):
+        dt = timezone.make_aware(dt, timezone.get_current_timezone())
+    return dt
 
 
 def since(days: int):
@@ -143,17 +177,17 @@ class ReportListView(ListAPIView):
         if field not in self.DATE_FIELDS:
             field = self.DATE_FIELDS[0]
 
-        frm = self.request.query_params.get("date_from")
-        to = self.request.query_params.get("date_to")
+        frm = parse_report_date_bound(
+            self.request.query_params.get("date_from"), is_end=False, field_name="date_from"
+        )
+        to = parse_report_date_bound(
+            self.request.query_params.get("date_to"), is_end=True, field_name="date_to"
+        )
 
-        if frm:
+        if frm is not None:
             qs = qs.filter(**{f"{field}__gte": frm})
-        if to:
-            to_val = to.strip()
-            if len(to_val) == 10:
-                qs = qs.filter(**{f"{field}__lte": f"{to_val} 23:59:59"})
-            else:
-                qs = qs.filter(**{f"{field}__lte": to_val})
+        if to is not None:
+            qs = qs.filter(**{f"{field}__lte": to})
         return qs
 
     def segment_counts(self):
@@ -209,34 +243,83 @@ class ReportListView(ListAPIView):
             "segment_counts": self.segment_counts(),
         })
 
+    def get_export_queryset(self):
+        """
+        Build the filtered export queryset with deterministic tie-breaker ordering
+        and redundant prefetches stripped so chunked streaming avoids memory spikes and N+1.
+        """
+        qs = self.filter_queryset(self.get_queryset())
+        if getattr(qs, "_prefetch_related_lookups", None):
+            qs = qs.prefetch_related(None)
+        order_by = tuple(qs.query.order_by)
+        if not order_by:
+            qs = qs.order_by("-id")
+        elif "id" not in order_by and "-id" not in order_by:
+            qs = qs.order_by(*order_by, "-id")
+        return qs
+
+    def _iter_export_rows(self, qs, chunk_size: int = 1000):
+        """
+        Yield serialized row dicts in bounded chunks up to MAX_EXPORT_ROWS so exports
+        stream incrementally with O(chunk_size) memory instead of materializing all 50k rows.
+        """
+        ctx = {**self.get_serializer_context(), "export": True}
+        offset = 0
+        while offset < self.MAX_EXPORT_ROWS:
+            end = min(offset + chunk_size, self.MAX_EXPORT_ROWS)
+            batch = list(qs[offset:end])
+            if not batch:
+                break
+            serializer = self.serializer_class(batch, many=True, context=ctx)
+            for row in serializer.data:
+                yield row
+            if len(batch) < (end - offset):
+                break
+            offset = end
+
     def export_response(self, request, export_type: str):
         """
-        Streams full filtered queryset without pagination up to MAX_EXPORT_ROWS.
+        Streams filtered queryset up to MAX_EXPORT_ROWS in bounded chunks.
         """
-        queryset = self.get_queryset()[:self.MAX_EXPORT_ROWS]
-        serializer = self.get_serializer(queryset, many=True)
-        rows_data = serializer.data
+        qs = self.get_export_queryset()
+        rows_iter = self._iter_export_rows(qs)
 
         report_name = (self.__class__.__name__.lower().replace("reportview", "").replace("report", "")) or "report"
         timestamp = timezone.now().strftime("%Y%m%d_%H%M")
 
         if export_type == "csv":
-            return self._stream_csv(rows_data, f"{report_name}_report_{timestamp}.csv")
-        else:
-            return self._export_xlsx(rows_data, f"{report_name}_report_{timestamp}.xlsx")
+            return self._stream_csv(rows_iter, f"{report_name}_report_{timestamp}.csv")
+        return self._export_xlsx(rows_iter, f"{report_name}_report_{timestamp}.xlsx")
 
-    def _stream_csv(self, rows_data: List[dict], filename: str):
-        if not rows_data:
+    def _extract_export_row_values(self, row: dict, keys: List[Any], stringify: bool = True):
+        row_vals = []
+        for k in keys:
+            if callable(k):
+                val = k(row)
+            elif isinstance(k, str):
+                val = row.get(k, "")
+            else:
+                val = ""
+            if stringify:
+                row_vals.append(str(val) if val is not None else "")
+            else:
+                if isinstance(val, (dict, list)):
+                    val = str(val)
+                row_vals.append(val)
+        return row_vals
+
+    def _stream_csv(self, rows_iter, filename: str):
+        iterator = iter(rows_iter)
+        first_row = next(iterator, None)
+        if first_row is None:
             response = HttpResponse("No data available for export\n", content_type="text/csv")
             response["Content-Disposition"] = f'attachment; filename="{filename}"'
             return response
 
-        # Determine columns
         if self.export_fields:
             headers = [col[0] for col in self.export_fields]
             keys = [col[1] for col in self.export_fields]
         else:
-            first_row = rows_data[0]
             headers = list(first_row.keys())
             keys = headers
 
@@ -248,17 +331,13 @@ class ReportListView(ListAPIView):
             buffer.seek(0)
             buffer.truncate(0)
 
-            for row in rows_data:
-                row_vals = []
-                for k in keys:
-                    if callable(k):
-                        val = k(row)
-                    elif isinstance(k, str):
-                        val = row.get(k, "")
-                    else:
-                        val = ""
-                    row_vals.append(str(val) if val is not None else "")
-                writer.writerow(row_vals)
+            writer.writerow(self._extract_export_row_values(first_row, keys, stringify=True))
+            yield buffer.getvalue()
+            buffer.seek(0)
+            buffer.truncate(0)
+
+            for row in iterator:
+                writer.writerow(self._extract_export_row_values(row, keys, stringify=True))
                 yield buffer.getvalue()
                 buffer.seek(0)
                 buffer.truncate(0)
@@ -267,12 +346,14 @@ class ReportListView(ListAPIView):
         response["Content-Disposition"] = f'attachment; filename="{filename}"'
         return response
 
-    def _export_xlsx(self, rows_data: List[dict], filename: str):
+    def _export_xlsx(self, rows_iter, filename: str):
         try:
             import openpyxl
         except ImportError:
-            # Fallback to CSV if openpyxl is not installed
-            return self._stream_csv(rows_data, filename.replace(".xlsx", ".csv"))
+            return self._stream_csv(rows_iter, filename.replace(".xlsx", ".csv"))
+
+        iterator = iter(rows_iter)
+        first_row = next(iterator, None)
 
         wb = openpyxl.Workbook(write_only=True)
         ws = wb.create_sheet(title="Report")
@@ -280,8 +361,8 @@ class ReportListView(ListAPIView):
         if self.export_fields:
             headers = [col[0] for col in self.export_fields]
             keys = [col[1] for col in self.export_fields]
-        elif rows_data:
-            headers = list(rows_data[0].keys())
+        elif first_row is not None:
+            headers = list(first_row.keys())
             keys = headers
         else:
             headers = ["No data"]
@@ -289,20 +370,10 @@ class ReportListView(ListAPIView):
 
         ws.append(headers)
 
-        for row in rows_data:
-            row_vals = []
-            for k in keys:
-                if callable(k):
-                    val = k(row)
-                elif isinstance(k, str):
-                    val = row.get(k, "")
-                else:
-                    val = ""
-                # Ensure complex objects (dict/list) convert to string for openpyxl
-                if isinstance(val, (dict, list)):
-                    val = str(val)
-                row_vals.append(val)
-            ws.append(row_vals)
+        if first_row is not None:
+            ws.append(self._extract_export_row_values(first_row, keys, stringify=False))
+            for row in iterator:
+                ws.append(self._extract_export_row_values(row, keys, stringify=False))
 
         output = io.BytesIO()
         wb.save(output)
