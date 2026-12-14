@@ -477,9 +477,9 @@
         <div class="d-flex align-items-center gap-2">
             <button type="button" id="sendMonthlyBtn" onclick="sendMonthlyNewsletter()"
                     class="btn btn-success btn-sm rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2"
-                    title="Send Issue {{ current_issue_meta.issue_number|default:'001' }} ({{ current_issue_meta.issue_month_label|default:'' }}) with 4 latest unsent blogs to all Contacted subscribers">
+                    title="Send Edition #{{ current_issue_meta.issue_number_int|default:'1' }} ({{ current_issue_meta.issue_month_label|default:'' }}) with 4 latest unsent blogs to all Contacted subscribers">
                 <i class="bi bi-send-check"></i>
-                <span>Send Issue {{ current_issue_meta.issue_number|default:"001" }} ({{ contacted_count|default:0 }})</span>
+                <span>Send Edition #{{ current_issue_meta.issue_number_int|default:"1" }} ({{ contacted_count|default:0 }})</span>
             </button>
             <a href="{% url 'newsletter_export_csv' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2">
                 <i class="bi bi-download"></i>

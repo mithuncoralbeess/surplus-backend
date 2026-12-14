@@ -5381,13 +5381,15 @@ def newsletter_enquiries_view(request):
                     ok, dispatch_info = EmailService.dispatch_newsletter_to_subscriber(sub)
                     d_status = (dispatch_info or {}).get("status")
                     if ok:
+                        ed_num = dispatch_info.get("issue_number_int") or int(dispatch_info["issue_number"])
                         msg = (
-                            f"Marked as Contacted & sent Issue {dispatch_info['issue_number']} "
+                            f"Marked as Contacted & sent Edition #{ed_num} "
                             f"({len(dispatch_info['blog_ids'])} latest blogs) to {sub.email}."
                         )
                     elif d_status == "already_sent_this_month":
+                        ed_num = dispatch_info.get("issue_number_int") or int(dispatch_info["issue_number"])
                         msg = (
-                            f"Marked as Contacted. Issue {dispatch_info['issue_number']} "
+                            f"Marked as Contacted. Edition #{ed_num} "
                             f"was already sent to {sub.email} this month."
                         )
                     elif d_status == "no_unsent_blogs":
@@ -5459,7 +5461,7 @@ def newsletter_enquiries_view(request):
         stat_key = (sub_id, norm_email)
         if stat_key not in dispatch_stats:
             dispatch_stats[stat_key] = {
-                "last_issue": f"Issue {int(issue_num):03d} · {issue_month}" if issue_num else issue_month,
+                "last_issue": f"Edition #{int(issue_num)} · {issue_month}" if issue_num else issue_month,
                 "blog_ids": set(),
             }
         if isinstance(blog_ids, list):
@@ -5564,8 +5566,9 @@ def newsletter_send_monthly_api(request):
         return JsonResponse({"success": False, "message": "Unauthorized"}, status=401)
 
     summary = EmailService.send_monthly_newsletter_batch()
+    ed_num = summary.get("issue_number_int") or int(summary["issue_number"])
     msg = (
-        f"Issue {summary['issue_number']} ({summary['issue_month']}): "
+        f"Edition #{ed_num} ({summary['issue_month']}): "
         f"{summary['sent_count']} sent, "
         f"{summary['skipped_already_sent']} already sent this month, "
         f"{summary['skipped_no_blogs']} out of unsent blogs, "
@@ -9394,11 +9397,11 @@ def toggle_maintenance_mode_api(request):
 EMAIL_TEMPLATES_CATALOG = [
     {
         "id": "surplus-insider-001",
-        "name": "The Surplus Insider (Issue 001)",
+        "name": "The Surplus Insider (Edition #1)",
         "category": "newsletter",
         "category_label": "Marketing & Newsletter",
         "badge_color": "emerald",
-        "subject": "The Surplus Insider · Turn Excess Inventory Into Opportunity (Issue 001)",
+        "subject": "The Surplus Insider · Turn Excess Inventory Into Opportunity (Edition #1)",
         "recipient": "Subscribers & Registered Partners",
         "description": "Monthly executive market briefing spotlighting active liquidation inventory, hidden holding costs, industry updates, and ageing stock tips.",
         "template_path": "emails/surplus_insider_newsletter.html",

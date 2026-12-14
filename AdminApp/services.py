@@ -2687,8 +2687,9 @@ class EmailService:
             return False, {
                 "status": "already_sent_this_month",
                 "issue_number": issue_meta["issue_number"],
+                "issue_number_int": issue_meta["issue_number_int"],
                 "issue_month": issue_month_key,
-                "message": f"Issue {issue_meta['issue_number']} ({issue_month_key}) already sent to {to_email}.",
+                "message": f"Edition #{issue_meta['issue_number_int']} ({issue_month_key}) already sent to {to_email}.",
             }
 
         sent_blog_ids = cls.get_newsletter_sent_blog_ids(to_email, subscriber=subscriber)
@@ -2700,6 +2701,7 @@ class EmailService:
             return False, {
                 "status": "no_unsent_blogs",
                 "issue_number": context["issue_number"],
+                "issue_number_int": context["issue_number_int"],
                 "issue_month": issue_month_key,
                 "message": f"All published blogs have already been sent to {to_email}.",
             }
@@ -2711,10 +2713,11 @@ class EmailService:
             return True, {
                 "status": "dry_run",
                 "issue_number": context["issue_number"],
+                "issue_number_int": context["issue_number_int"],
                 "issue_month": issue_month_key,
                 "blog_ids": blog_ids,
                 "blog_titles": blog_titles,
-                "message": f"[DRY RUN] Would send Issue {context['issue_number']} ({len(blog_ids)} blogs) to {to_email}.",
+                "message": f"[DRY RUN] Would send Edition #{context['issue_number_int']} ({len(blog_ids)} blogs) to {to_email}.",
             }
 
         html_content = render_to_string("emails/surplus_insider_newsletter.html", context)
@@ -2739,18 +2742,20 @@ class EmailService:
             return True, {
                 "status": "sent",
                 "issue_number": context["issue_number"],
+                "issue_number_int": context["issue_number_int"],
                 "issue_month": issue_month_key,
                 "blog_ids": blog_ids,
                 "blog_titles": blog_titles,
-                "message": f"Issue {context['issue_number']} sent to {to_email} ({len(blog_ids)} latest unsent blog(s)).",
+                "message": f"Edition #{context['issue_number_int']} sent to {to_email} ({len(blog_ids)} latest unsent blog(s)).",
             }
 
         return False, {
             "status": "failed",
             "issue_number": context["issue_number"],
+            "issue_number_int": context["issue_number_int"],
             "issue_month": issue_month_key,
             "blog_ids": blog_ids,
-            "message": f"SMTP delivery failed while sending Issue {context['issue_number']} to {to_email}.",
+            "message": f"SMTP delivery failed while sending Edition #{context['issue_number_int']} to {to_email}.",
         }
 
     @classmethod
@@ -2796,6 +2801,7 @@ class EmailService:
         issue_meta = cls.get_newsletter_issue_metadata(now=now)
         summary = {
             "issue_number": issue_meta["issue_number"],
+            "issue_number_int": issue_meta["issue_number_int"],
             "issue_month": issue_meta["issue_month_key"],
             "issue_month_label": issue_meta["issue_month_label"],
             "total_eligible": len(unique_subs),

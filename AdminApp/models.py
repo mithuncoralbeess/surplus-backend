@@ -3233,7 +3233,7 @@ class NewsletterDispatchLog(models.Model):
         ]
 
     def __str__(self):
-        return f"Issue {self.issue_number:03d} ({self.issue_month}) -> {self.email} [{self.status}]"
+        return f"Edition #{self.issue_number} ({self.issue_month}) -> {self.email} [{self.status}]"
 
 
 class AdminPasswordActivityLog(models.Model):
