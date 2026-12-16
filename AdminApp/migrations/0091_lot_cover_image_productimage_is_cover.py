@@ -41,16 +41,17 @@ def _flatten_images(raw):
 
 
 def backfill_cover_images(apps, schema_editor):
+    db_alias = schema_editor.connection.alias
     ProductImage = apps.get_model("AdminApp", "ProductImage")
     Lot = apps.get_model("AdminApp", "Lot")
 
     # 1. Backfill ProductImage.is_cover: one cover image per product (preferring non-video)
     product_ids = (
-        ProductImage.objects.values_list("product_id", flat=True).distinct()
+        ProductImage.objects.using(db_alias).values_list("product_id", flat=True).distinct()
     )
     for pid in product_ids:
         imgs = list(
-            ProductImage.objects.filter(product_id=pid).order_by(
+            ProductImage.objects.using(db_alias).filter(product_id=pid).order_by(
                 "-is_cover", "-is_real_photo", "-uploaded_at", "id"
             )
         )
@@ -65,10 +66,10 @@ def backfill_cover_images(apps, schema_editor):
                 chosen = img
                 break
         if chosen is not None:
-            ProductImage.objects.filter(pk=chosen.pk).update(is_cover=True)
+            ProductImage.objects.using(db_alias).filter(pk=chosen.pk).update(is_cover=True)
 
     # 2. Backfill Lot.cover_image and ensure cover image is index 0 of warehouse_images
-    for lot in Lot.objects.all().iterator():
+    for lot in Lot.objects.using(db_alias).all().iterator():
         imgs = _flatten_images(lot.warehouse_images)
         if not imgs:
             continue
@@ -87,7 +88,7 @@ def backfill_cover_images(apps, schema_editor):
         raw_data = lot.raw_data if isinstance(lot.raw_data, dict) else {}
         raw_data["warehouse_images"] = imgs
         raw_data["cover_image"] = chosen
-        Lot.objects.filter(pk=lot.pk).update(
+        Lot.objects.using(db_alias).filter(pk=lot.pk).update(
             cover_image=chosen,
             warehouse_images=imgs,
             raw_data=raw_data,
