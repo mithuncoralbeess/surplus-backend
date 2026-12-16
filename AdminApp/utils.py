@@ -93,10 +93,10 @@ def get_catalog_cache_version() -> str:
 
 def bump_catalog_cache_version() -> str:
     """
-    Bumps the shared cross-worker catalog cache version file and clears local cache.
+    Bumps the shared cross-worker catalog cache version file so all Passenger/Gunicorn
+    workers invalidate catalog API caches without clearing session or unrelated caches.
     """
     import time
-    from django.core.cache import cache
 
     ver_path = _catalog_cache_ver_path()
     try:
@@ -105,11 +105,6 @@ def bump_catalog_cache_version() -> str:
         with open(ver_path, "w", encoding="utf-8") as fh:
             fh.write(now_ns)
         os.utime(ver_path, None)
-    except Exception:
-        pass
-
-    try:
-        cache.clear()
     except Exception:
         pass
 
