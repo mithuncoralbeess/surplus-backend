@@ -29,6 +29,7 @@ from .views import (
     submit_regional_enquiry,
     submit_assistance_enquiry,
     subscribe_newsletter,
+    unsubscribe_newsletter,
     submit_rfq_enquiry,
     send_registration_otp,
     verify_registration_otp,
@@ -105,6 +106,7 @@ urlpatterns = [
     path("partnership-enquiry/", submit_partnership_enquiry, name="public_partnership_enquiry_submit_legacy"),
     path("contact-us/", submit_contact_us_enquiry, name="public_contact_us_enquiry_submit_alt"),
     path("newsletter/subscribe/", subscribe_newsletter, name="public_newsletter_subscribe"),
+    path("newsletter/unsubscribe/", unsubscribe_newsletter, name="public_newsletter_unsubscribe"),
     path("newsletter/blog-image/<int:blog_id>.jpg", newsletter_blog_image_view, name="newsletter_blog_image"),
 
     # Public RFQ / Quotation Requests (Frontend Cart & RFQ Basket)

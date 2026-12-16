@@ -2397,6 +2397,21 @@ class EmailService:
         }
 
     @classmethod
+    def build_newsletter_unsubscribe_url(cls, to_email=None) -> str:
+        """
+        Builds a tamper-proof signed unsubscribe URL pointing to the backend unsubscribe endpoint.
+        """
+        from urllib.parse import quote
+        from django.core.signing import Signer
+
+        backend_base = cls.get_backend_url().rstrip("/")
+        clean_email = (to_email or "").strip().lower()
+        if not clean_email or clean_email == "subscriber@example.com":
+            return f"{backend_base}/api/newsletter/unsubscribe/"
+        token = Signer(salt="newsletter-unsubscribe-v1").sign(clean_email)
+        return f"{backend_base}/api/newsletter/unsubscribe/?token={quote(token, safe='')}"
+
+    @classmethod
     def get_newsletter_context(cls, to_email=None, subject=None, now=None, exclude_blog_ids=None) -> dict:
         """
         Build the Surplus Insider newsletter template context using the latest 4 active
@@ -2456,6 +2471,7 @@ class EmailService:
             "inventory_url": f"{frontend_base}/buy/lot",
             "contact_url": f"{frontend_base}/contact",
             "blog_list_url": f"{frontend_base}/blog",
+            "unsubscribe_url": cls.build_newsletter_unsubscribe_url(to_email),
             "blog": formatted_blogs[0] if len(formatted_blogs) > 0 else {},
             "blog_1": formatted_blogs[0] if len(formatted_blogs) > 0 else {},
             "featured_blog": formatted_blogs[0] if len(formatted_blogs) > 0 else {},

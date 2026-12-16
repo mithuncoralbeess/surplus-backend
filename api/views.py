@@ -2152,6 +2152,16 @@ def subscribe_newsletter(request):
     ).first()
 
     if existing:
+        if existing.is_blocked or (existing.status or "").upper() == "BLOCKED":
+            existing.is_blocked = False
+            existing.status = "CONTACTED"
+            existing.message = f"Re-subscribed to Surplus Market Newsletter via {source}."
+            existing.save(update_fields=["is_blocked", "status", "message", "updated_at"])
+            return Response({
+                "success": True,
+                "resubscribed": True,
+                "message": "Welcome back! You have been re-subscribed to the Surplus Market newsletter."
+            }, status=status.HTTP_200_OK)
         return Response({
             "success": True,
             "already_subscribed": True,
@@ -2204,6 +2214,189 @@ def subscribe_newsletter(request):
             "createdAt": enquiry.created_at.isoformat() if enquiry.created_at else None
         }
     }, status=status.HTTP_201_CREATED)
+
+
+@csrf_exempt
+@api_view(["GET", "POST"])
+@permission_classes([AllowAny])
+def unsubscribe_newsletter(request):
+    """
+    Public endpoint to unsubscribe an email address from The Surplus Insider newsletter.
+    Supports:
+      - Signed 1-click links: GET/POST /api/newsletter/unsubscribe/?token=<signed_email>
+      - Direct email param/body: POST /api/newsletter/unsubscribe/ {"email": "..."} or form submission
+    Marks matching newsletter ContactUsEnquiry rows as is_blocked=True, status='BLOCKED'.
+    Returns JSON for API clients or a branded HTML confirmation page for browser clicks.
+    """
+    import html as html_lib
+    from django.core.cache import cache
+    from django.core.signing import Signer, BadSignature
+    from django.db.models import Q
+    from django.http import HttpResponse
+    from AdminApp.models import ContactUsEnquiry
+
+    accept_hdr = str(request.headers.get("Accept") or "").lower()
+    wants_json = (
+        request.GET.get("format") == "json"
+        or ("application/json" in accept_hdr and "text/html" not in accept_hdr)
+        or (request.method == "POST" and "application/json" in str(request.content_type or "").lower())
+    )
+
+    action = (
+        request.GET.get("action")
+        or (request.data.get("action") if hasattr(request, "data") and isinstance(request.data, dict) else "")
+        or request.POST.get("action")
+        or "unsubscribe"
+    ).strip().lower()
+
+    raw_token = (
+        request.GET.get("token")
+        or (request.data.get("token") if hasattr(request, "data") and isinstance(request.data, dict) else "")
+        or request.POST.get("token")
+        or ""
+    ).strip()
+
+    raw_email = (
+        request.GET.get("email")
+        or (request.data.get("email") if hasattr(request, "data") and isinstance(request.data, dict) else "")
+        or request.POST.get("email")
+        or ""
+    ).strip().lower()
+
+    target_email = ""
+    invalid_token = False
+    if raw_token:
+        try:
+            target_email = Signer(salt="newsletter-unsubscribe-v1").unsign(raw_token).strip().lower()
+        except BadSignature:
+            invalid_token = True
+    elif raw_email and re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", raw_email):
+        target_email = raw_email
+
+    def _render_html(title, heading, body_html, badge_text="NEWSLETTER PREFERENCES", badge_color="#0a5c48", status_code=200):
+        page = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{html_lib.escape(title)} · Surplus Market</title>
+<style>
+  body {{ margin:0; padding:24px; background:#f0f2f5; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; color:#0b1a2b; display:flex; align-items:center; justify-content:center; min-height:100vh; box-sizing:border-box; }}
+  .card {{ max-width:480px; width:100%; background:#fff; border-radius:16px; box-shadow:0 12px 32px rgba(11,26,43,0.1); overflow:hidden; }}
+  .hdr {{ background:#062d23; padding:26px 28px; display:flex; align-items:center; justify-content:space-between; }}
+  .logo-box {{ background:#fff; border-radius:8px; padding:7px 12px; display:inline-block; }}
+  .logo-box img {{ display:block; height:26px; width:auto; }}
+  .bdy {{ padding:30px 28px; text-align:center; }}
+  .pill {{ display:inline-block; background:#e8f5f1; color:{badge_color}; font-size:11px; font-weight:700; letter-spacing:0.7px; padding:5px 12px; border-radius:999px; margin-bottom:14px; }}
+  h1 {{ margin:0 0 12px; font-size:22px; line-height:1.3; color:#0b1a2b; }}
+  p {{ margin:0 0 18px; font-size:14px; line-height:1.6; color:#475569; }}
+  .btn {{ display:inline-block; padding:11px 22px; border-radius:8px; font-size:13px; font-weight:600; text-decoration:none; border:none; cursor:pointer; }}
+  .btn-primary {{ background:#0a5c48; color:#fff; }}
+  .btn-outline {{ background:#fff; color:#0a5c48; border:1px solid #0a5c48; margin-left:8px; }}
+  input[type=email] {{ width:100%; box-sizing:border-box; padding:11px 14px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; margin-bottom:12px; }}
+  .ftr {{ padding:16px 28px; background:#f8fafc; border-top:1px solid #e2e8f0; text-align:center; font-size:12px; color:#64748b; }}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="hdr">
+      <div style="color:#a7f3d0; font-size:12px; font-weight:800; letter-spacing:0.8px; text-transform:uppercase;">The Surplus Insider</div>
+      <div class="logo-box"><img src="https://dev.surplusmarket.com/static/images/surplus_main_logo.png" alt="Surplus Market"></div>
+    </div>
+    <div class="bdy">
+      <div class="pill">{html_lib.escape(badge_text)}</div>
+      <h1>{html_lib.escape(heading)}</h1>
+      {body_html}
+    </div>
+    <div class="ftr">&copy; Surplus Market &middot; Where inventory meets opportunity.</div>
+  </div>
+</body>
+</html>"""
+        return HttpResponse(page, content_type="text/html; charset=utf-8", status=status_code)
+
+    if invalid_token:
+        if wants_json:
+            return Response({"success": False, "message": "Invalid unsubscribe link."}, status=status.HTTP_400_BAD_REQUEST)
+        return _render_html(
+            "Invalid Link",
+            "Invalid Unsubscribe Link",
+            '<p>This unsubscribe link appears to be invalid or corrupted. Enter your email below to unsubscribe manually.</p>'
+            '<form method="POST"><input type="email" name="email" placeholder="you@company.com" required>'
+            '<button type="submit" class="btn btn-primary">Unsubscribe</button></form>',
+            badge_text="INVALID LINK",
+            badge_color="#b91c1c",
+            status_code=400,
+        )
+
+    if not target_email:
+        if wants_json:
+            return Response({"success": False, "message": "Valid email or unsubscribe token is required."}, status=status.HTTP_400_BAD_REQUEST)
+        return _render_html(
+            "Unsubscribe",
+            "Unsubscribe from The Surplus Insider",
+            '<p>Enter the email address you would like to remove from our monthly newsletter.</p>'
+            '<form method="POST"><input type="email" name="email" placeholder="you@company.com" required>'
+            '<button type="submit" class="btn btn-primary">Unsubscribe</button></form>',
+        )
+
+    sub_qs = ContactUsEnquiry.objects.filter(email__iexact=target_email).filter(
+        Q(enquiry_type__icontains="Newsletter") | Q(message__icontains="Newsletter")
+    )
+
+    if action == "resubscribe":
+        updated = sub_qs.update(is_blocked=False, status="CONTACTED")
+        if updated == 0:
+            ContactUsEnquiry.objects.create(
+                full_name=target_email.split("@")[0].replace(".", " ").title() or "Newsletter Subscriber",
+                email=target_email,
+                phone="",
+                enquiry_type="Newsletter Subscription",
+                message="Re-subscribed via newsletter preferences page.",
+                status="CONTACTED",
+                is_blocked=False,
+            )
+        cache.delete("ctx_pending_counts_v7")
+        if wants_json:
+            return Response({
+                "success": True,
+                "resubscribed": True,
+                "email": target_email,
+                "message": "You have been re-subscribed to The Surplus Insider newsletter.",
+            }, status=status.HTTP_200_OK)
+        safe_email = html_lib.escape(target_email)
+        return _render_html(
+            "Re-subscribed",
+            "You're back on the list!",
+            f'<p><strong>{safe_email}</strong> has been re-subscribed to The Surplus Insider monthly briefing.</p>'
+            '<a href="https://surplusmarket.com" class="btn btn-primary">Visit Surplus Market</a>',
+            badge_text="SUBSCRIPTION ACTIVE",
+        )
+
+    # Unsubscribe: mark all newsletter subscriptions for this email as BLOCKED so future batches skip them
+    updated_count = sub_qs.update(is_blocked=True, status="BLOCKED")
+    cache.delete("ctx_pending_counts_v7")
+
+    if wants_json:
+        return Response({
+            "success": True,
+            "unsubscribed": True,
+            "email": target_email,
+            "updated_count": updated_count,
+            "message": "You have been unsubscribed from The Surplus Insider newsletter.",
+        }, status=status.HTTP_200_OK)
+
+    safe_email = html_lib.escape(target_email)
+    resub_token = Signer(salt="newsletter-unsubscribe-v1").sign(target_email)
+    from urllib.parse import quote as _url_quote
+    resub_url = f"/api/newsletter/unsubscribe/?action=resubscribe&token={_url_quote(resub_token, safe='')}"
+    return _render_html(
+        "Unsubscribed",
+        "You have been unsubscribed",
+        f'<p><strong>{safe_email}</strong> has been removed from The Surplus Insider monthly newsletter and will no longer receive newsletter emails.</p>'
+        f'<div><a href="https://surplusmarket.com" class="btn btn-primary">Visit Surplus Market</a>'
+        f'<a href="{resub_url}" class="btn btn-outline">Re-subscribe</a></div>',
+        badge_text="UNSUBSCRIBED",
+    )
 
 
 @api_view(["POST", "GET"])
@@ -3454,6 +3647,18 @@ def submit_product_request(request):
     return response_obj
 
 
+def _no_cache_response(data, status_code=status.HTTP_200_OK):
+    """
+    Returns a DRF Response with explicit no-store/no-cache headers so proxies, CDNs,
+    and browsers always pick up cover-image or catalog updates immediately.
+    """
+    resp = Response(data, status=status_code)
+    resp["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    resp["Pragma"] = "no-cache"
+    resp["Expires"] = "0"
+    return resp
+
+
 @api_view(["GET", "POST"])
 @permission_classes([AllowAny])
 def submit_lot_request(request):
@@ -3474,14 +3679,16 @@ def submit_lot_request(request):
         vendor_param = request.GET.get("vendor_id") or request.GET.get("vendor") or request.GET.get("user_id")
         email_param = (request.GET.get("email") or request.GET.get("user_email") or "").strip()
 
-        # Cache public lot queries (45s TTL)
+        # Cache public lot queries (45s TTL, versioned across all workers via tmp/catalog_cache_ver)
+        from AdminApp.utils import get_catalog_cache_version
         cache_key = None
         if not vendor_param and not email_param:
+            cache_ver = get_catalog_cache_version()
             path_hash = hashlib.md5(request.get_full_path().encode("utf-8")).hexdigest()
-            cache_key = f"api_pub_lots_v2_{path_hash}"
+            cache_key = f"api_pub_lots_v3_{cache_ver}_{path_hash}"
             cached_resp = cache.get(cache_key)
             if cached_resp is not None:
-                return Response(cached_resp, status=status.HTTP_200_OK)
+                return _no_cache_response(cached_resp, status.HTTP_200_OK)
 
         qs = Lot.objects.defer("raw_data").select_related("vendor").order_by("-created_at")
         vendor_obj = None
@@ -3552,7 +3759,7 @@ def submit_lot_request(request):
         }
         if cache_key:
             cache.set(cache_key, resp_data, timeout=45)
-        return Response(resp_data, status=status.HTTP_200_OK)
+        return _no_cache_response(resp_data, status.HTTP_200_OK)
 
     # POST request processing
     try:
@@ -3891,11 +4098,11 @@ def public_lot_detail_api(request, lot_id):
     serializer = LotSerializer(lot, context={"request": request})
     lot_data = serializer.data
 
-    return Response({
+    return _no_cache_response({
         "success": True,
         "lot": lot_data,
         "data": lot_data
-    }, status=status.HTTP_200_OK)
+    }, status.HTTP_200_OK)
 
 
 @api_view(["GET"])
@@ -4284,8 +4491,9 @@ def get_public_products_list(request):
       ?search=query
       ?limit=12&page=1
     """
-    from AdminApp.models import Product
-    from django.db.models import Case, When, Value, IntegerField, Q
+    from AdminApp.models import Product, ProductImage
+    from AdminApp.utils import get_catalog_cache_version
+    from django.db.models import Case, When, Value, IntegerField, Q, Prefetch
     from django.core.paginator import Paginator
     from django.core.cache import cache
 
@@ -4293,20 +4501,26 @@ def get_public_products_list(request):
     status_param = (request.GET.get("status") or "").strip()
     active_param = request.GET.get("active") or request.GET.get("is_active")
 
-    # In-memory query caching for public catalog views (45s TTL)
+    # In-memory query caching for public catalog views (45s TTL, versioned across all workers)
     import hashlib
     cache_key = None
     if not vendor_param:
+        cache_ver = get_catalog_cache_version()
         path_hash = hashlib.md5(request.get_full_path().encode("utf-8")).hexdigest()
-        cache_key = f"api_pub_prods_v4_{path_hash}"
+        cache_key = f"api_pub_prods_v5_{cache_ver}_{path_hash}"
         cached_resp = cache.get(cache_key)
         if cached_resp is not None:
-            return Response(cached_resp, status=status.HTTP_200_OK)
+            return _no_cache_response(cached_resp, status.HTTP_200_OK)
+
+    ordered_images_prefetch = Prefetch(
+        "images",
+        queryset=ProductImage.objects.order_by("-is_cover", "-is_real_photo", "-uploaded_at", "id"),
+    )
 
     if vendor_param:
         vendor_obj = _resolve_vendor_from_param(vendor_param)
         if vendor_obj:
-            qs = Product.objects.filter(vendor=vendor_obj).select_related("category", "subcategory").prefetch_related("images")
+            qs = Product.objects.filter(vendor=vendor_obj).select_related("category", "subcategory").prefetch_related(ordered_images_prefetch)
             if status_param and status_param.lower() != "all":
                 qs = qs.filter(enquiry_status__iexact=status_param)
             elif not status_param:
@@ -4315,7 +4529,7 @@ def get_public_products_list(request):
         else:
             qs = Product.objects.none()
     else:
-        qs = Product.objects.filter(is_active=True, enquiry_status__iexact="APPROVED").select_related("category", "subcategory").prefetch_related("images")
+        qs = Product.objects.filter(is_active=True, enquiry_status__iexact="APPROVED").select_related("category", "subcategory").prefetch_related(ordered_images_prefetch)
 
     if active_param is not None:
         if str(active_param).lower() in ("true", "1", "yes", "active"):
@@ -4429,7 +4643,7 @@ def get_public_products_list(request):
     }
     if cache_key:
         cache.set(cache_key, resp_data, timeout=45)
-    return Response(resp_data, status=status.HTTP_200_OK)
+    return _no_cache_response(resp_data, status.HTTP_200_OK)
 
 
 @api_view(["GET"])
@@ -4441,16 +4655,21 @@ def get_homepage_collections(request):
     Cached in-memory for 60 seconds.
     """
     from django.core.cache import cache
-    cache_key = "api_pub_homepage_collections_v4"
+    from AdminApp.utils import get_catalog_cache_version
+    cache_key = f"api_pub_homepage_collections_v5_{get_catalog_cache_version()}"
     cached = cache.get(cache_key)
     if cached is not None:
-        return Response(cached, status=status.HTTP_200_OK)
+        return _no_cache_response(cached, status.HTTP_200_OK)
 
-    from AdminApp.models import Product
-    from django.db.models import Case, When, Value, IntegerField
+    from AdminApp.models import Product, ProductImage
+    from django.db.models import Case, When, Value, IntegerField, Prefetch
     from django.db.models.functions import Coalesce
 
-    base_qs = Product.objects.filter(is_active=True, enquiry_status__iexact="APPROVED").select_related("category", "subcategory").prefetch_related("images")
+    ordered_images_prefetch = Prefetch(
+        "images",
+        queryset=ProductImage.objects.order_by("-is_cover", "-is_real_photo", "-uploaded_at", "id"),
+    )
+    base_qs = Product.objects.filter(is_active=True, enquiry_status__iexact="APPROVED").select_related("category", "subcategory").prefetch_related(ordered_images_prefetch)
 
     feat_qs = base_qs.filter(is_featured=True).annotate(
         p=Case(When(featured_order=0, then=Value(999999)), default="featured_order", output_field=IntegerField())
@@ -4469,7 +4688,7 @@ def get_homepage_collections(request):
         "new_arrivals": [_serialize_product_summary(p) for p in new_qs],
     }
     cache.set(cache_key, resp_data, timeout=60)
-    return Response(resp_data, status=status.HTTP_200_OK)
+    return _no_cache_response(resp_data, status.HTTP_200_OK)
 
 
 def _format_typesense_hit(hit):
@@ -5079,7 +5298,7 @@ def typesense_search_view(request):
                 counts = [{"value": c.get("value"), "count": c.get("count")} for c in fc.get("counts", [])]
                 facets_dict[fname] = counts
 
-            return Response({
+            return _no_cache_response({
                 "success": True,
                 "engine": "typesense",
                 "query": raw_query,
@@ -5092,7 +5311,7 @@ def typesense_search_view(request):
                 "facets": facets_dict,
                 "results": results,
                 "products": results,  # Backwards compatibility
-            }, status=status.HTTP_200_OK)
+            }, status.HTTP_200_OK)
 
         except Exception as e:
             logger.warning(f"Typesense query execution failed: {e}. Falling back to PostgreSQL.")
@@ -5114,7 +5333,7 @@ def typesense_search_view(request):
     )
     total_pages = max(1, (total_count + limit - 1) // limit)
 
-    return Response({
+    return _no_cache_response({
         "success": True,
         "engine": "postgresql_fallback",
         "query": raw_query,
@@ -5127,7 +5346,7 @@ def typesense_search_view(request):
         "facets": {},
         "results": results,
         "products": results,
-    }, status=status.HTTP_200_OK)
+    }, status.HTTP_200_OK)
 
 
 @api_view(["GET"])
@@ -5154,10 +5373,11 @@ def typesense_suggestions_view(request):
         return Response({"success": True, "suggestions": []}, status=status.HTTP_200_OK)
 
     from django.core.cache import cache
-    cache_key = f"api_sugg_{q.lower()}_{limit}"
+    from AdminApp.utils import get_catalog_cache_version
+    cache_key = f"api_sugg_v2_{get_catalog_cache_version()}_{q.lower()}_{limit}"
     cached_sugg = cache.get(cache_key)
     if cached_sugg is not None:
-        return Response(cached_sugg, status=status.HTTP_200_OK)
+        return _no_cache_response(cached_sugg, status.HTTP_200_OK)
 
     is_healthy, _ = is_typesense_available()
     if is_healthy:
@@ -5196,7 +5416,7 @@ def typesense_suggestions_view(request):
                 "suggestions": suggestions,
             }
             cache.set(cache_key, resp_data, timeout=60)
-            return Response(resp_data, status=status.HTTP_200_OK)
+            return _no_cache_response(resp_data, status.HTTP_200_OK)
 
         except Exception as e:
             logger.warning(f"Typesense suggestions failed: {e}. Falling back to PostgreSQL.")
@@ -5277,7 +5497,7 @@ def typesense_suggestions_view(request):
         "suggestions": suggestions,
     }
     cache.set(cache_key, resp_data, timeout=60)
-    return Response(resp_data, status=status.HTTP_200_OK)
+    return _no_cache_response(resp_data, status.HTTP_200_OK)
 
 
 # Backwards compatibility alias

@@ -26,6 +26,7 @@ def _invalidate_product_or_lot_caches(kind="all"):
         "admin_dashboard_recent_products",
         "admin_dashboard_charts_v2",
         "pub_homepage_collections_v3",
+        "api_pub_homepage_collections_v4",
         "admin_auctions_stats_kpi",
         "report_and_analysis_core_v4",
         "rpt_enquiries_default_bundle_v1",
@@ -59,6 +60,11 @@ def _invalidate_product_or_lot_caches(kind="all"):
         cache.delete_many(keys)
     except Exception as e:
         logger.warning(f"Failed to clear {kind} caches: {e}")
+    try:
+        from .utils import bump_catalog_cache_version
+        bump_catalog_cache_version()
+    except Exception as e:
+        logger.warning(f"Failed to bump cross-worker catalog cache version: {e}")
 
 
 @receiver(post_save, sender=Product)

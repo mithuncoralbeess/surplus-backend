@@ -70,3 +70,48 @@ def resolve_media_url(img_val):
     from django.utils.encoding import filepath_to_uri
     return f"{settings.MEDIA_URL}{filepath_to_uri(fallback_rel.lstrip('/'))}"
 
+
+def _catalog_cache_ver_path():
+    base_dir = getattr(settings, "BASE_DIR", None)
+    if base_dir:
+        return os.path.join(str(base_dir), "tmp", "catalog_cache_ver")
+    return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tmp", "catalog_cache_ver")
+
+
+def get_catalog_cache_version() -> str:
+    """
+    Returns a cross-worker cache version token backed by the mtime of tmp/catalog_cache_ver.
+    Ensures all Passenger/Gunicorn workers invalidate LocMemCache immediately when products/lots
+    or their cover images change.
+    """
+    try:
+        st = os.stat(_catalog_cache_ver_path())
+        return str(st.st_mtime_ns)
+    except OSError:
+        return "0"
+
+
+def bump_catalog_cache_version() -> str:
+    """
+    Bumps the shared cross-worker catalog cache version file and clears local cache.
+    """
+    import time
+    from django.core.cache import cache
+
+    ver_path = _catalog_cache_ver_path()
+    try:
+        os.makedirs(os.path.dirname(ver_path), exist_ok=True)
+        now_ns = str(time.time_ns())
+        with open(ver_path, "w", encoding="utf-8") as fh:
+            fh.write(now_ns)
+        os.utime(ver_path, None)
+    except Exception:
+        pass
+
+    try:
+        cache.clear()
+    except Exception:
+        pass
+
+    return get_catalog_cache_version()
+

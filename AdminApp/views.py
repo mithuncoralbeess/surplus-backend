@@ -3354,7 +3354,8 @@ def remove_lot_image_api(request, enquiry_id):
             lot.raw_data = {}
         lot.raw_data["warehouse_images"] = raw_wh
         lot.save(update_fields=["warehouse_images", "cover_image", "raw_data"])
-        cache.clear()
+        from .utils import bump_catalog_cache_version
+        bump_catalog_cache_version()
         try:
             from .typesense_service import index_lot
             index_lot(lot)
@@ -3395,8 +3396,10 @@ def set_lot_cover_image_api(request, enquiry_id):
     if not ok:
         return Response({"success": False, "message": msg}, status=status.HTTP_400_BAD_REQUEST)
 
-    cache.clear()
+    from .utils import bump_catalog_cache_version
+    bump_catalog_cache_version()
     try:
+        lot.refresh_from_db()
         from .typesense_service import index_lot
         index_lot(lot)
     except Exception:
@@ -3477,7 +3480,8 @@ def upload_seller_enquiry_media_api(request, enquiry_id):
                 set_as_cover = False
             created_count += 1
 
-    cache.clear()
+    from .utils import bump_catalog_cache_version
+    bump_catalog_cache_version()
     try:
         from .typesense_service import index_product
         index_product(product)
@@ -3533,7 +3537,8 @@ def remove_seller_enquiry_media_api(request, enquiry_id):
             if next_cover:
                 next_cover.is_cover = True
                 next_cover.save(update_fields=["is_cover"])
-        cache.clear()
+        from .utils import bump_catalog_cache_version
+        bump_catalog_cache_version()
         try:
             from .typesense_service import index_product
             index_product(product)
@@ -3589,15 +3594,19 @@ def set_product_cover_image_api(request, enquiry_id):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
+    from django.utils import timezone
     with transaction.atomic():
         ProductImage.objects.filter(product=product, is_cover=True).exclude(pk=target.pk).update(is_cover=False)
         target.is_cover = True
         target.save(update_fields=["is_cover"])
+        Product.objects.filter(pk=product.pk).update(updated_at=timezone.now())
 
-    cache.clear()
+    from .utils import bump_catalog_cache_version
+    bump_catalog_cache_version()
     try:
+        fresh_product = Product.objects.select_related("category", "subcategory").prefetch_related("images").get(pk=product.pk)
         from .typesense_service import index_product
-        index_product(product)
+        index_product(fresh_product)
     except Exception:
         pass
 
@@ -3668,7 +3677,8 @@ def upload_lot_enquiry_media_api(request, enquiry_id):
     lot.raw_data["warehouse_images"] = lot.warehouse_images
     lot.save(update_fields=["warehouse_images", "cover_image", "raw_data"])
 
-    cache.clear()
+    from .utils import bump_catalog_cache_version
+    bump_catalog_cache_version()
     try:
         from .typesense_service import index_lot
         index_lot(lot)
@@ -4428,6 +4438,7 @@ def lot_enquiry_detail_view(request, enquiry_id):
                 break
 
     context["warehouse_images"] = normalized_warehouse_images
+    context["first_lot_media"] = normalized_warehouse_images[0] if normalized_warehouse_images else None
 
     # Every field on the Lot model, rendered generically for the detail page
     all_lot_fields = []

@@ -946,66 +946,75 @@
                 </div>
                 <div class="text-center rounded-3 overflow-hidden bg-light p-3 border">
                     {% if warehouse_images and warehouse_images|length > 0 %}
-                        <div class="d-flex flex-column gap-3">
+                        <!-- Single Large Main Showcase (Cover Image First) -->
+                        <div class="position-relative rounded-3 overflow-hidden bg-white border mb-3 d-flex align-items-center justify-content-center" style="min-height: 260px;">
+                            <span id="lot-cover-badge" class="badge bg-warning text-dark position-absolute top-0 start-0 m-2 shadow-sm {% if not first_lot_media or not first_lot_media.is_cover %}d-none{% endif %}" style="z-index: 5; font-size: 0.72rem;" title="Shown first on frontend">
+                                <i class="bi bi-star-fill me-1"></i>Cover Image
+                            </span>
+
+                            <!-- Main Image Wrapper -->
+                            <div id="lot-main-image-wrapper" class="w-100 {% if first_lot_media and first_lot_media.is_video %}d-none{% endif %}">
+                                <img id="lot-main-image"
+                                     src="{% if first_lot_media and not first_lot_media.is_video %}{{ first_lot_media.url }}{% endif %}"
+                                     alt="{{ first_lot_media.name|default:'Warehouse Image' }}"
+                                     class="img-fluid rounded"
+                                     style="max-height: 360px; object-fit: contain; width: 100%; background: #fff;"
+                                     onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&q=80';">
+                            </div>
+
+                            <!-- Main Video Wrapper -->
+                            <div id="lot-main-video-wrapper" class="w-100 {% if not first_lot_media or not first_lot_media.is_video %}d-none{% endif %}">
+                                <video id="lot-main-video" controls playsinline preload="metadata" class="w-100 rounded" style="max-height: 360px; background: #000;" src="{% if first_lot_media and first_lot_media.is_video %}{{ first_lot_media.url }}{% endif %}">
+                                    Your browser does not support the video tag.
+                                </video>
+                            </div>
+                        </div>
+
+                        <!-- Compact Small Gallery Thumbnails -->
+                        <div class="d-flex gap-2 flex-wrap justify-content-center pt-2 border-top">
                             {% for img in warehouse_images %}
+                            <div class="position-relative d-inline-flex flex-column align-items-center lot-thumb-box" style="width: 68px; margin-top: 6px;">
                                 {% if img.is_video %}
-                                <div class="position-relative media-video-container border rounded bg-dark overflow-hidden shadow-xs">
-                                    <div class="position-absolute top-0 start-0 m-2" style="z-index: 5;">
-                                        <span class="badge bg-danger shadow-xs"><i class="bi bi-play-circle-fill me-1"></i> Video</span>
-                                    </div>
-                                    <div class="position-absolute top-0 end-0 m-2" style="z-index: 5;">
-                                        <button type="button" class="btn btn-sm btn-light border text-danger shadow-xs btn-remove-image px-2 py-1 rounded-2"
-                                                title="Remove this video" data-index="{{ forloop.counter0 }}" data-url="{{ img.raw }}">
-                                            <i class="bi bi-trash" style="font-size: 13px;"></i>
-                                        </button>
-                                    </div>
-                                    <video controls playsinline preload="metadata" class="w-100 rounded" style="max-height: 400px; background: #000;" src="{{ img.url }}">
-                                        <source src="{{ img.url }}">
-                                        Your browser does not support the video tag.
-                                    </video>
-                                    <div class="p-2 bg-light text-truncate small text-muted text-start border-top">
-                                        <i class="bi bi-camera-video me-1"></i> {{ img.name|default:"Warehouse Video" }}
-                                    </div>
+                                <div class="rounded border p-1 bg-dark shadow-sm text-center d-flex flex-column align-items-center justify-content-center"
+                                     style="width: 64px; height: 64px; cursor: pointer;"
+                                     onclick="selectLotMedia('video', '{{ img.url|escapejs }}', false)"
+                                     title="Click to play video">
+                                    <i class="bi bi-play-circle-fill text-danger fs-5"></i>
+                                    <span class="text-white fw-bold" style="font-size: 8px; line-height: 1;">VIDEO</span>
                                 </div>
+                                <span class="badge bg-secondary-subtle text-secondary w-100 mt-1" style="font-size: 9px;">Video</span>
                                 {% else %}
-                                <div class="position-relative media-image-container border rounded bg-white overflow-hidden shadow-xs {% if img.is_cover %}border-warning border-2{% endif %}">
-                                    <div class="position-absolute top-0 start-0 m-2" style="z-index: 5;">
-                                        {% if img.is_cover %}
-                                        <span class="badge bg-warning text-dark shadow-xs" title="Shown first on frontend">
-                                            <i class="bi bi-star-fill me-1"></i> Cover Image
-                                        </span>
-                                        {% else %}
-                                        <span class="badge bg-secondary-subtle text-secondary shadow-xs"><i class="bi bi-image me-1"></i> Image</span>
-                                        {% endif %}
-                                    </div>
-                                    <div class="position-absolute top-0 end-0 m-2 d-flex gap-1 align-items-center" style="z-index: 5;">
-                                        {% if not img.is_cover %}
-                                        <button type="button" class="btn btn-sm btn-warning text-dark fw-semibold shadow-xs btn-set-lot-cover px-2 py-1 rounded-2"
-                                                title="Set as cover image (shown first on frontend)" data-index="{{ forloop.counter0 }}" data-url="{{ img.raw }}">
-                                            <i class="bi bi-star-fill me-1" style="font-size: 11px;"></i><span style="font-size: 11px;">Set Cover</span>
-                                        </button>
-                                        {% endif %}
-                                        <button type="button" class="btn btn-sm btn-light border text-danger shadow-xs btn-remove-image px-2 py-1 rounded-2"
-                                                title="Remove this image" data-index="{{ forloop.counter0 }}" data-url="{{ img.raw }}">
-                                            <i class="bi bi-trash" style="font-size: 13px;"></i>
-                                        </button>
-                                    </div>
-                                    <img src="{{ img.url }}" alt="{{ img.name|default:'Warehouse Image' }}"
-                                         class="img-fluid rounded shadow-sm border"
-                                         style="max-height: 400px; object-fit: contain; width: 100%; background: #fff;"
-                                         onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('d-none');">
-                                    <div class="d-none p-4 text-center text-muted bg-white border rounded">
-                                        <i class="bi bi-image text-muted opacity-50 mb-2 d-block" style="font-size: 2.5rem;"></i>
-                                        <p class="small fw-semibold mb-1 text-dark text-truncate" title="{{ img.name }}">{{ img.name|default:'Warehouse Image' }}</p>
-                                        <p class="text-muted small mb-3" style="font-size: 11px;">Image file preview unavailable or expired.</p>
-                                        <div class="d-flex justify-content-center gap-2">
-                                            <button type="button" class="btn btn-sm btn-outline-danger btn-remove-image" data-index="{{ forloop.counter0 }}" data-url="{{ img.raw }}">
-                                                <i class="bi bi-trash me-1"></i>Remove
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
+                                <img src="{{ img.url }}"
+                                     alt="{{ img.name|default:'Warehouse Image' }}"
+                                     onclick="selectLotMedia('image', '{{ img.url|escapejs }}', {% if img.is_cover %}true{% else %}false{% endif %})"
+                                     onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=200&q=80';"
+                                     class="rounded border p-1 bg-white shadow-sm {% if img.is_cover %}border-warning border-2{% else %}opacity-75{% endif %}"
+                                     style="width: 64px; height: 64px; object-fit: cover; cursor: pointer;"
+                                     title="{% if img.is_cover %}Cover Image (Shown first on frontend){% else %}Click to preview{% endif %}">
+                                {% if img.is_cover %}
+                                <span class="badge bg-warning text-dark w-100 mt-1" style="font-size: 9px;" title="Shown first on frontend">
+                                    <i class="bi bi-star-fill me-1"></i>Cover
+                                </span>
+                                {% else %}
+                                <button type="button"
+                                        class="btn btn-outline-warning text-dark fw-semibold w-100 mt-1 py-0 px-1 btn-set-lot-cover"
+                                        data-index="{{ forloop.counter0 }}"
+                                        data-url="{{ img.raw }}"
+                                        style="font-size: 9px; line-height: 1.5;"
+                                        title="Set as cover image (shown first on frontend)">
+                                    <i class="bi bi-star me-1"></i>Cover
+                                </button>
                                 {% endif %}
+                                {% endif %}
+                                <button type="button"
+                                        class="btn btn-sm btn-danger p-0 position-absolute top-0 end-0 rounded-circle btn-remove-image shadow-xs"
+                                        data-index="{{ forloop.counter0 }}"
+                                        data-url="{{ img.raw }}"
+                                        style="width: 18px; height: 18px; font-size: 11px; line-height: 1; transform: translate(25%, -25%);"
+                                        title="Remove this media">
+                                    &times;
+                                </button>
+                            </div>
                             {% endfor %}
                         </div>
                     {% elif batch_data.media %}
@@ -2604,12 +2613,13 @@
             const btn = e.target.closest('.btn-set-lot-cover');
             if (!btn) return;
             e.preventDefault();
+            e.stopPropagation();
 
             const index = btn.dataset.index;
             const url = btn.dataset.url;
             const origHtml = btn.innerHTML;
             btn.disabled = true;
-            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span>';
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm" style="width:10px;height:10px;" role="status"></span>';
 
             try {
                 const formData = new FormData();
@@ -2681,6 +2691,33 @@
             }
         });
     });
+
+    function selectLotMedia(type, url, isCover) {
+        const imgWrapper = document.getElementById('lot-main-image-wrapper');
+        const vidWrapper = document.getElementById('lot-main-video-wrapper');
+        const mainImg = document.getElementById('lot-main-image');
+        const mainVid = document.getElementById('lot-main-video');
+        const coverBadge = document.getElementById('lot-cover-badge');
+
+        if (type === 'video') {
+            if (imgWrapper) imgWrapper.classList.add('d-none');
+            if (coverBadge) coverBadge.classList.add('d-none');
+            if (vidWrapper) vidWrapper.classList.remove('d-none');
+            if (mainVid) {
+                mainVid.src = url;
+                mainVid.load();
+                mainVid.play().catch(() => {});
+            }
+        } else {
+            if (vidWrapper) {
+                vidWrapper.classList.add('d-none');
+                if (mainVid) mainVid.pause();
+            }
+            if (imgWrapper) imgWrapper.classList.remove('d-none');
+            if (mainImg) mainImg.src = url;
+            if (coverBadge) coverBadge.classList.toggle('d-none', !isCover);
+        }
+    }
 </script>
 
 <!-- Edit Lot Enquiry Modal -->

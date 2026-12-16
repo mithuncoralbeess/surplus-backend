@@ -63,6 +63,7 @@ urlpatterns = [
     
     path("submit-product-request/", api_views.submit_product_request),
     path("submit-lot-request/", api_views.submit_lot_request),
+    path("unsubscribe/", api_views.unsubscribe_newsletter, name="root_newsletter_unsubscribe"),
     
     # Lots App
     path("", include("lots.urls")),
