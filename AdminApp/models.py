@@ -878,6 +878,12 @@ class Lot(models.Model):
     source_type = models.CharField(max_length=255, blank=True, default="")
     inventory_stock_age = models.CharField(max_length=255, blank=True, default="")
     warehouse_images = models.JSONField(default=list, blank=True, help_text="List of Warehouse image URLs")
+    cover_image = models.CharField(
+        max_length=1000,
+        blank=True,
+        default="",
+        help_text="Designated cover image URL/path shown first on the frontend.",
+    )
     third_party_certificate_available = models.BooleanField(default=False)
     third_party_documents = models.JSONField(default=list, blank=True)
     number_of_distinct_skus = models.PositiveIntegerField(default=0, null=True, blank=True)
@@ -961,6 +967,16 @@ class Lot(models.Model):
         elif self.open_for_offers or (self.sale_method == "offer" and (not self.ask_price_surplus_payout or self.ask_price_surplus_payout == Decimal("0.00"))):
             if not self.offer:
                 self.offer = "Open for Offers"
+
+        update_fields = kwargs.get("update_fields")
+        if update_fields is None or any(f in update_fields for f in ("warehouse_images", "cover_image")):
+            self._sync_cover_and_warehouse_images()
+            if update_fields is not None:
+                uf_set = set(update_fields)
+                uf_set.update({"warehouse_images", "cover_image"})
+                if isinstance(self.raw_data, dict):
+                    uf_set.add("raw_data")
+                kwargs["update_fields"] = list(uf_set)
 
         super().save(*args, **kwargs)
 
@@ -1306,6 +1322,154 @@ class Lot(models.Model):
     @property
     def vendor_user_id(self):
         return self.formatted_vendor_id
+
+    @staticmethod
+    def _is_video_url(url_val) -> bool:
+        if not url_val:
+            return False
+        clean = str(url_val).strip().lower().split("?")[0]
+        return any(clean.endswith(ext) for ext in (".mp4", ".webm", ".ogg", ".mov", ".mkv", ".avi", ".m4v"))
+
+    @staticmethod
+    def _flatten_warehouse_images(raw_imgs):
+        import json
+        if isinstance(raw_imgs, str):
+            try:
+                raw_imgs = json.loads(raw_imgs)
+            except Exception:
+                raw_imgs = [raw_imgs] if raw_imgs.strip() else []
+        if not isinstance(raw_imgs, list):
+            raw_imgs = [raw_imgs] if raw_imgs else []
+
+        expanded = []
+        for item in raw_imgs:
+            if not item:
+                continue
+            if isinstance(item, str) and item.strip().startswith("[") and item.strip().endswith("]"):
+                try:
+                    parsed = json.loads(item)
+                    if isinstance(parsed, list):
+                        for sub in parsed:
+                            if sub and str(sub).strip():
+                                expanded.append(str(sub).strip())
+                        continue
+                except Exception:
+                    pass
+            s = str(item).strip()
+            if s:
+                expanded.append(s)
+        return expanded
+
+    def get_ordered_warehouse_images(self):
+        """
+        Returns warehouse_images as a clean list of URLs/paths with the designated cover_image first.
+        """
+        import urllib.parse
+        imgs = self._flatten_warehouse_images(self.warehouse_images)
+        if not imgs:
+            return []
+
+        cover = str(self.cover_image or "").strip()
+        if cover:
+            cover_unquoted = urllib.parse.unquote(cover)
+            match_idx = None
+            for idx, item in enumerate(imgs):
+                if item == cover or urllib.parse.unquote(item) == cover_unquoted:
+                    match_idx = idx
+                    break
+            if match_idx is not None and match_idx > 0:
+                chosen = imgs.pop(match_idx)
+                imgs.insert(0, chosen)
+        return imgs
+
+    def _sync_cover_and_warehouse_images(self):
+        """
+        Keeps Lot.cover_image and Lot.warehouse_images[0] synchronized on save.
+        """
+        import urllib.parse
+        imgs = self._flatten_warehouse_images(self.warehouse_images)
+        if not imgs:
+            self.warehouse_images = []
+            self.cover_image = ""
+        else:
+            cover = str(self.cover_image or "").strip()
+            match_idx = None
+            if cover:
+                cover_unquoted = urllib.parse.unquote(cover)
+                for idx, item in enumerate(imgs):
+                    if item == cover or urllib.parse.unquote(item) == cover_unquoted:
+                        match_idx = idx
+                        break
+
+            if match_idx is not None:
+                if match_idx > 0:
+                    chosen = imgs.pop(match_idx)
+                    imgs.insert(0, chosen)
+                self.cover_image = imgs[0]
+            else:
+                # Default cover: first non-video image (or first media item if only videos exist)
+                first_img_idx = next(
+                    (i for i, item in enumerate(imgs) if not self._is_video_url(item)),
+                    0,
+                )
+                if first_img_idx > 0:
+                    chosen = imgs.pop(first_img_idx)
+                    imgs.insert(0, chosen)
+                self.cover_image = imgs[0] if not self._is_video_url(imgs[0]) else ""
+            self.warehouse_images = imgs
+
+        if isinstance(self.raw_data, dict):
+            self.raw_data["warehouse_images"] = self.warehouse_images
+            self.raw_data["cover_image"] = self.cover_image
+
+    def set_cover_image(self, image_val=None, index=None):
+        """
+        Designates an existing warehouse image as the lot's cover image and moves it to index 0.
+        Returns (success: bool, message: str, chosen_raw: str).
+        """
+        import urllib.parse
+        from .utils import resolve_media_url
+
+        imgs = self.get_ordered_warehouse_images()
+        if not imgs:
+            return False, "No warehouse images available for this lot.", ""
+
+        chosen_idx = None
+        if index is not None and str(index).isdigit():
+            i = int(index)
+            if 0 <= i < len(imgs):
+                chosen_idx = i
+
+        if chosen_idx is None and image_val:
+            target_str = str(image_val).strip()
+            target_unquoted = urllib.parse.unquote(target_str)
+            target_resolved = resolve_media_url(target_str)
+            for idx, item in enumerate(imgs):
+                if (
+                    item == target_str
+                    or urllib.parse.unquote(item) == target_unquoted
+                    or (target_resolved and resolve_media_url(item) == target_resolved)
+                ):
+                    chosen_idx = idx
+                    break
+
+        if chosen_idx is None:
+            return False, "Target image not found in this lot.", ""
+
+        if self._is_video_url(imgs[chosen_idx]):
+            return False, "Videos cannot be set as the cover image. Please select an image.", ""
+
+        chosen = imgs.pop(chosen_idx)
+        imgs.insert(0, chosen)
+
+        self.warehouse_images = imgs
+        self.cover_image = chosen
+        if not isinstance(self.raw_data, dict):
+            self.raw_data = {}
+        self.raw_data["warehouse_images"] = imgs
+        self.raw_data["cover_image"] = chosen
+        self.save(update_fields=["warehouse_images", "cover_image", "raw_data", "updated_at"])
+        return True, "Cover image updated successfully.", chosen
 
     def __str__(self):
         return f"{self.title or self.lot_number} ({self.lot_number}) - {self.enquiry_status}"
@@ -1983,27 +2147,36 @@ class Product(models.Model):
     def discount_price(self):
         return self.msrp
 
+    def get_ordered_images(self):
+        """
+        Returns ProductImage instances with the designated cover image (is_cover=True) guaranteed first.
+        """
+        if hasattr(self, "_prefetched_objects_cache") and "images" in self._prefetched_objects_cache:
+            images = list(self._prefetched_objects_cache["images"])
+            images.sort(key=lambda img: (not getattr(img, "is_cover", False),))
+            return images
+        try:
+            return list(self.images.all())
+        except Exception:
+            return []
+
+    @property
+    def cover_image(self):
+        images = self.get_ordered_images()
+        return images[0] if images else None
+
+    @property
+    def cover_image_url(self):
+        img = self.cover_image
+        return img.url if img else ""
+
     @property
     def image(self):
-        if hasattr(self, "_prefetched_objects_cache") and "images" in self._prefetched_objects_cache:
-            images = self._prefetched_objects_cache["images"]
-            return images[0] if images else None
-        try:
-            return self.images.first()
-        except Exception:
-            return None
+        return self.cover_image
 
     @property
     def raw_data(self):
-        if hasattr(self, "_prefetched_objects_cache") and "images" in self._prefetched_objects_cache:
-            images = self._prefetched_objects_cache["images"]
-            first_url = images[0].url if images else ""
-        else:
-            try:
-                first_img = self.images.first()
-                first_url = first_img.url if first_img else ""
-            except Exception:
-                first_url = ""
+        first_url = self.cover_image_url
         data = {
             "product_id": self.product_id,
             "product_code": self.product_code or self.product_id,
@@ -2021,6 +2194,7 @@ class Product(models.Model):
             "third_party_documents": self.third_party_documents,
             "certificate_document": self.third_party_documents,
             "image": first_url,
+            "cover_image": first_url,
             "featured_image_url": first_url,
             "product_image": first_url,
             "intake_channel": getattr(self, "intake_channel", "") or "",
@@ -2140,6 +2314,11 @@ class ProductImage(models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="images")
     image = models.ImageField(upload_to="products/images/gallery/", null=True, blank=True)
     image_url = models.CharField(max_length=1000, blank=True, default="", help_text="Direct Cloudflare S3/R2 image link")
+    is_cover = models.BooleanField(
+        default=False,
+        db_index=True,
+        help_text="True = designated cover image shown first on the frontend."
+    )
     is_real_photo = models.BooleanField(
         default=False,
         db_index=True,
@@ -2150,11 +2329,21 @@ class ProductImage(models.Model):
     class Meta:
         verbose_name = "Product Image"
         verbose_name_plural = "Product Images"
-        ordering = ["-is_real_photo", "-uploaded_at"]
+        ordering = ["-is_cover", "-is_real_photo", "-uploaded_at", "id"]
+
+    def save(self, *args, **kwargs):
+        if self.is_cover and self.is_video:
+            self.is_cover = False
+        super().save(*args, **kwargs)
+        if self.is_cover and self.product_id:
+            ProductImage.objects.filter(
+                product_id=self.product_id, is_cover=True
+            ).exclude(pk=self.pk).update(is_cover=False)
 
     def __str__(self):
         photo_type = "Real Photo" if self.is_real_photo else "Stock/Catalog"
-        return f"{photo_type} for {self.product.product_name}"
+        cover_tag = " [Cover]" if self.is_cover else ""
+        return f"{photo_type}{cover_tag} for {self.product.product_name}"
 
     @property
     def name(self):
@@ -2178,7 +2367,7 @@ class ProductImage(models.Model):
 
     @property
     def is_video(self):
-        u = str(self.url or "").lower().split("?")[0]
+        u = str(self.url or self.name or "").lower().split("?")[0]
         return any(u.endswith(ext) for ext in [".mp4", ".webm", ".ogg", ".mov", ".mkv", ".avi", ".m4v"])
 
 

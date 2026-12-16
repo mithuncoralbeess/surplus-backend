@@ -2707,8 +2707,13 @@ def seller_enquiry_detail_view(request, enquiry_id):
         return redirect("seller_enquiries")
 
     # Compute image list and raw_data once from prefetched images to avoid repeated property DB queries
-    product_images = list(enquiry.images.all())
+    product_images = enquiry.get_ordered_images()
     first_media = product_images[0] if product_images else None
+    has_explicit_cover = any(getattr(img, "is_cover", False) for img in product_images)
+    cover_media_id = (
+        next((img.id for img in product_images if getattr(img, "is_cover", False)), None)
+        or next((img.id for img in product_images if not getattr(img, "is_video", False)), None)
+    )
     raw_data_dict = enquiry.raw_data if isinstance(enquiry.raw_data, dict) else {}
 
     vendor = enquiry.vendor
@@ -2956,6 +2961,8 @@ def seller_enquiry_detail_view(request, enquiry_id):
         ],
         "assisted_by_admin": assisted_by_admin,
         "intake_channel": intake_channel,
+        "cover_media_id": cover_media_id,
+        "has_explicit_cover": has_explicit_cover,
     }
     return render(request, "seller_enquiry_detail.html", context)
 
@@ -3021,8 +3028,9 @@ def lot_enquiry_edit_api(request, enquiry_id):
     if new_wh_images:
         if replace_all:
             lot.warehouse_images = new_wh_images
+            lot.cover_image = ""
         else:
-            existing_wh = lot.warehouse_images if isinstance(lot.warehouse_images, list) else []
+            existing_wh = lot.get_ordered_warehouse_images()
             lot.warehouse_images = existing_wh + new_wh_images
         if not isinstance(lot.raw_data, dict):
             lot.raw_data = {}
@@ -3305,16 +3313,19 @@ def remove_lot_image_api(request, enquiry_id):
     Admin API to remove a single warehouse image from a lot by index or raw URL/path.
     """
     admin_user = _get_authenticated_admin(request)
+    if not admin_user and getattr(request, "user", None) and request.user.is_authenticated and (request.user.is_staff or request.user.is_superuser):
+        admin_user = request.user
     if not admin_user:
         return Response({"success": False, "message": "Unauthorized admin session."}, status=status.HTTP_401_UNAUTHORIZED)
 
     from .models import Lot
+    from django.core.cache import cache
     try:
         lot = Lot.objects.get(id=enquiry_id)
     except Lot.DoesNotExist:
         return Response({"success": False, "message": "Lot not found."}, status=status.HTTP_404_NOT_FOUND)
 
-    raw_wh = lot.warehouse_images if isinstance(lot.warehouse_images, list) else []
+    raw_wh = lot.get_ordered_warehouse_images()
     data = request.data or request.POST
     idx = data.get("index")
     img_val = data.get("image_val") or data.get("url")
@@ -3342,10 +3353,62 @@ def remove_lot_image_api(request, enquiry_id):
         if not isinstance(lot.raw_data, dict):
             lot.raw_data = {}
         lot.raw_data["warehouse_images"] = raw_wh
-        lot.save(update_fields=["warehouse_images", "raw_data"])
-        return Response({"success": True, "message": "Image removed successfully."})
+        lot.save(update_fields=["warehouse_images", "cover_image", "raw_data"])
+        cache.clear()
+        try:
+            from .typesense_service import index_lot
+            index_lot(lot)
+        except Exception:
+            pass
+        return Response({
+            "success": True,
+            "message": "Image removed successfully.",
+            "cover_image": resolve_media_url(lot.cover_image) if lot.cover_image else "",
+        })
 
     return Response({"success": False, "message": "Target image not found."}, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(["POST"])
+def set_lot_cover_image_api(request, enquiry_id):
+    """
+    Admin API to designate one of a Lot's warehouse images as the cover image (shown first on frontend).
+    """
+    admin_user = _get_authenticated_admin(request)
+    if not admin_user and getattr(request, "user", None) and request.user.is_authenticated and (request.user.is_staff or request.user.is_superuser):
+        admin_user = request.user
+    if not admin_user:
+        return Response({"success": False, "message": "Unauthorized admin session."}, status=status.HTTP_401_UNAUTHORIZED)
+
+    from .models import Lot
+    from django.core.cache import cache
+    try:
+        lot = Lot.objects.get(id=enquiry_id)
+    except Lot.DoesNotExist:
+        return Response({"success": False, "message": "Lot not found."}, status=status.HTTP_404_NOT_FOUND)
+
+    data = request.data or request.POST
+    idx = data.get("index")
+    img_val = data.get("image_val") or data.get("url") or data.get("image_url") or data.get("cover_image")
+
+    ok, msg, chosen_raw = lot.set_cover_image(image_val=img_val, index=idx)
+    if not ok:
+        return Response({"success": False, "message": msg}, status=status.HTTP_400_BAD_REQUEST)
+
+    cache.clear()
+    try:
+        from .typesense_service import index_lot
+        index_lot(lot)
+    except Exception:
+        pass
+
+    return Response({
+        "success": True,
+        "message": msg,
+        "cover_image": resolve_media_url(chosen_raw),
+        "raw_cover_image": chosen_raw,
+        "warehouse_images": lot.warehouse_images,
+    })
 
 
 @api_view(["POST"])
@@ -3380,6 +3443,8 @@ def upload_seller_enquiry_media_api(request, enquiry_id):
 
     video_extensions = (".mp4", ".webm", ".ogg", ".mov", ".mkv", ".avi", ".m4v")
     created_count = 0
+    has_cover = product.images.filter(is_cover=True).exists()
+    set_as_cover = str((request.data or request.POST).get("set_as_cover", "")).lower() in ("true", "1", "on", "yes")
 
     for f in uploaded_files:
         fname = getattr(f, "name", "")
@@ -3395,15 +3460,21 @@ def upload_seller_enquiry_media_api(request, enquiry_id):
                 product=product,
                 image=None,
                 image_url=media_url,
-                is_real_photo=True
+                is_real_photo=True,
+                is_cover=False,
             )
             created_count += 1
         else:
+            make_cover = (not has_cover) or set_as_cover
             ProductImage.objects.create(
                 product=product,
                 image=f,
-                is_real_photo=True
+                is_real_photo=True,
+                is_cover=make_cover,
             )
+            if make_cover:
+                has_cover = True
+                set_as_cover = False
             created_count += 1
 
     cache.clear()
@@ -3455,7 +3526,13 @@ def remove_seller_enquiry_media_api(request, enquiry_id):
                     break
 
     if target:
+        was_cover = bool(target.is_cover)
         target.delete()
+        if was_cover or not product.images.filter(is_cover=True).exists():
+            next_cover = next((pi for pi in product.images.all() if not pi.is_video), None)
+            if next_cover:
+                next_cover.is_cover = True
+                next_cover.save(update_fields=["is_cover"])
         cache.clear()
         try:
             from .typesense_service import index_product
@@ -3468,12 +3545,79 @@ def remove_seller_enquiry_media_api(request, enquiry_id):
 
 
 @api_view(["POST"])
+def set_product_cover_image_api(request, enquiry_id):
+    """
+    Admin API to designate a ProductImage as the cover image (shown first on frontend).
+    """
+    admin_user = _get_authenticated_admin(request)
+    if not admin_user and getattr(request, "user", None) and request.user.is_authenticated and (request.user.is_staff or request.user.is_superuser):
+        admin_user = request.user
+    if not admin_user:
+        return Response({"success": False, "message": "Unauthorized admin session."}, status=status.HTTP_401_UNAUTHORIZED)
+
+    from .models import Product, ProductImage
+    from django.core.cache import cache
+    from django.db import transaction
+
+    try:
+        product = Product.objects.get(id=enquiry_id)
+    except Product.DoesNotExist:
+        return Response({"success": False, "message": "Product not found."}, status=status.HTTP_404_NOT_FOUND)
+
+    data = request.data or request.POST
+    img_id = data.get("image_id") or data.get("id")
+    img_url = data.get("url") or data.get("image_url") or data.get("cover_image")
+
+    target = None
+    if img_id and str(img_id).isdigit():
+        target = ProductImage.objects.filter(id=int(img_id), product=product).first()
+    elif img_url:
+        target_str = str(img_url).strip()
+        target = ProductImage.objects.filter(product=product, image_url=target_str).first()
+        if not target:
+            for pi in product.images.all():
+                if pi.url == target_str or (pi.image and str(pi.image) in target_str):
+                    target = pi
+                    break
+
+    if not target:
+        return Response({"success": False, "message": "Image not found for this product."}, status=status.HTTP_404_NOT_FOUND)
+
+    if target.is_video:
+        return Response(
+            {"success": False, "message": "Videos cannot be set as the cover image. Please select an image."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    with transaction.atomic():
+        ProductImage.objects.filter(product=product, is_cover=True).exclude(pk=target.pk).update(is_cover=False)
+        target.is_cover = True
+        target.save(update_fields=["is_cover"])
+
+    cache.clear()
+    try:
+        from .typesense_service import index_product
+        index_product(product)
+    except Exception:
+        pass
+
+    return Response({
+        "success": True,
+        "message": "Cover image updated successfully.",
+        "cover_image_id": target.id,
+        "cover_image_url": target.url,
+    })
+
+
+@api_view(["POST"])
 def upload_lot_enquiry_media_api(request, enquiry_id):
     """
     Admin API to upload images and videos for a Lot enquiry.
     Supports multiple files with .png, .jpg, .jpeg, .webp, .gif, .mp4, .webm, .mov, .mkv, .avi, etc.
     """
     admin_user = _get_authenticated_admin(request)
+    if not admin_user and getattr(request, "user", None) and request.user.is_authenticated and (request.user.is_staff or request.user.is_superuser):
+        admin_user = request.user
     if not admin_user:
         return Response({"success": False, "message": "Unauthorized admin session."}, status=status.HTTP_401_UNAUTHORIZED)
 
@@ -3512,16 +3656,17 @@ def upload_lot_enquiry_media_api(request, enquiry_id):
         new_urls.append(default_storage.url(saved_path))
 
     replace_all = str(request.data.get("replace_all_images", "")).lower() in ("true", "1", "on")
-    existing_wh = lot.warehouse_images if isinstance(lot.warehouse_images, list) else []
+    existing_wh = lot.get_ordered_warehouse_images()
     if replace_all:
         lot.warehouse_images = new_urls
+        lot.cover_image = ""
     else:
         lot.warehouse_images = existing_wh + new_urls
 
     if not isinstance(lot.raw_data, dict):
         lot.raw_data = {}
     lot.raw_data["warehouse_images"] = lot.warehouse_images
-    lot.save(update_fields=["warehouse_images", "raw_data"])
+    lot.save(update_fields=["warehouse_images", "cover_image", "raw_data"])
 
     cache.clear()
     try:
@@ -4240,54 +4385,47 @@ def lot_enquiry_detail_view(request, enquiry_id):
 
     context["batch_data"] = batch_data
 
-    # Normalize and resolve warehouse images URLs
-    from django.conf import settings
-    raw_wh_imgs = enquiry.warehouse_images
-    if isinstance(raw_wh_imgs, str):
-        try:
-            raw_wh_imgs = json.loads(raw_wh_imgs)
-        except Exception:
-            raw_wh_imgs = [raw_wh_imgs] if raw_wh_imgs.strip() else []
-    if not isinstance(raw_wh_imgs, list):
-        raw_wh_imgs = []
-
-    expanded_imgs = []
-    for item in raw_wh_imgs:
-        if isinstance(item, str) and item.strip().startswith("[") and item.strip().endswith("]"):
-            try:
-                parsed = json.loads(item)
-                if isinstance(parsed, list):
-                    expanded_imgs.extend(parsed)
-                else:
-                    expanded_imgs.append(parsed)
-            except Exception:
-                expanded_imgs.append(item)
-        elif item:
-            expanded_imgs.append(item)
+    # Normalize and resolve warehouse images URLs (cover image guaranteed first)
+    import urllib.parse
+    expanded_imgs = enquiry.get_ordered_warehouse_images()
+    raw_cover = str(enquiry.cover_image or "").strip()
+    raw_cover_unquoted = urllib.parse.unquote(raw_cover) if raw_cover else ""
 
     normalized_warehouse_images = []
-    for img in expanded_imgs:
-        if not img:
-            continue
-        img_str = str(img).strip()
+    cover_assigned = False
+    for img_str in expanded_imgs:
         if not img_str:
             continue
-        
+
         # Clean path and friendly filename (never show AWS presigned query parameters, and unquote for display)
-        import urllib.parse
         clean_path = urllib.parse.unquote(urllib.parse.unquote(img_str.split("?")[0]))
         filename = clean_path.replace("\\", "/").split("/")[-1]
-        
         full_url = resolve_media_url(img_str)
-        
         is_vid = any(clean_path.lower().endswith(ext) for ext in (".mp4", ".webm", ".ogg", ".mov", ".mkv", ".avi", ".m4v"))
+
+        is_cover = False
+        if not is_vid and not cover_assigned:
+            if raw_cover:
+                if img_str == raw_cover or urllib.parse.unquote(img_str) == raw_cover_unquoted:
+                    is_cover = True
+                    cover_assigned = True
+            else:
+                is_cover = True
+                cover_assigned = True
+
         normalized_warehouse_images.append({
             "url": full_url,
             "name": filename,
             "raw": img_str,
-            "is_video": is_vid
+            "is_video": is_vid,
+            "is_cover": is_cover,
         })
 
+    if not cover_assigned:
+        for item in normalized_warehouse_images:
+            if not item["is_video"]:
+                item["is_cover"] = True
+                break
 
     context["warehouse_images"] = normalized_warehouse_images
 
@@ -7836,13 +7974,20 @@ def add_product_view(request):
             is_active=False,
         )
 
-        # 7. Save Product Images
+        # 7. Save Product Images (first selected image from UI is the designated cover image)
+        cover_set = False
         for img_file in image_files:
+            fname_low = str(getattr(img_file, "name", "") or "").lower()
+            is_vid_file = any(fname_low.endswith(ext) for ext in (".mp4", ".webm", ".ogg", ".mov", ".mkv", ".avi", ".m4v"))
+            make_cover = (not cover_set) and (not is_vid_file)
             pi = ProductImage.objects.create(
                 product=product,
                 image=img_file,
-                is_real_photo=True
+                is_real_photo=True,
+                is_cover=make_cover,
             )
+            if make_cover:
+                cover_set = True
             if pi.image and not pi.image_url:
                 try:
                     pi.image_url = pi.image.url
@@ -8166,6 +8311,10 @@ def add_lot_view(request):
             if img_key in request.FILES:
                 image_files.extend(request.FILES.getlist(img_key))
         warehouse_images = _save_storage_files(image_files, "lots/images")
+        lot_cover_image = next(
+            (u for u in warehouse_images if not Lot._is_video_url(u)),
+            "",
+        )
 
         # --- 6. Manifest Spreadsheet & Products ---
         manifest_file = request.FILES.get("manifest_file") or request.FILES.get("excel_file") or request.FILES.get("file")
@@ -8332,6 +8481,7 @@ def add_lot_view(request):
             "inventory_country": inventory_country,
             "inventory_location": inventory_location,
             "warehouse_images": warehouse_images,
+            "cover_image": lot_cover_image,
             "third_party_documents": third_party_documents,
             "allow_counter_offers": allow_counter_offers,
             "open_to_offer": "Yes" if open_for_offers else "No",
@@ -8363,6 +8513,7 @@ def add_lot_view(request):
                     source_type=source_type,
                     inventory_stock_age=inventory_stock_age,
                     warehouse_images=warehouse_images,
+                    cover_image=lot_cover_image,
                     third_party_certificate_available=third_party_certificate_available,
                     third_party_documents=third_party_documents,
                     inventory_country=inventory_country,
@@ -9035,9 +9186,19 @@ def product_detail_view(request, product_id):
         categories = list(MainCategory.objects.prefetch_related("subcategories").all())
         cache.set("main_categories_with_subcats", categories, timeout=900)
 
+    product_images = product.get_ordered_images()
+    first_media = product_images[0] if product_images else None
+    cover_media_id = (
+        next((img.id for img in product_images if getattr(img, "is_cover", False)), None)
+        or next((img.id for img in product_images if not getattr(img, "is_video", False)), None)
+    )
+
     context = {
         "admin": admin_user,
         "product": product,
+        "product_images": product_images,
+        "first_media": first_media,
+        "cover_media_id": cover_media_id,
         "user_data": user_data,
         "categories": categories,
         "assisted_by_admin": assisted_by_admin,

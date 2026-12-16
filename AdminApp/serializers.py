@@ -345,6 +345,7 @@ class LotSerializer(serializers.ModelSerializer):
     warehouse_images = serializers.SerializerMethodField()
     third_party_documents = serializers.SerializerMethodField()
     image = serializers.SerializerMethodField()
+    cover_image = serializers.SerializerMethodField()
     open_for_offers = serializers.BooleanField(required=False, default=False)
     sales_method = serializers.CharField(source="sale_method", required=False, allow_blank=True)
     listing_title = serializers.CharField(source="title", required=False, allow_blank=True)
@@ -392,6 +393,7 @@ class LotSerializer(serializers.ModelSerializer):
             "file_url",
             "warehouse_images",
             "image",
+            "cover_image",
             "products",
             "manifest_data",
             "enquiry_status",
@@ -402,7 +404,7 @@ class LotSerializer(serializers.ModelSerializer):
             "created_at_formatted",
             "updated_at",
         ]
-        read_only_fields = ["id", "lot_number", "file_url", "image", "manifest_data", "created_at", "created_at_formatted", "updated_at"]
+        read_only_fields = ["id", "lot_number", "file_url", "image", "cover_image", "manifest_data", "created_at", "created_at_formatted", "updated_at"]
 
     def get_vendor_id(self, obj):
         if hasattr(obj, 'formatted_vendor_id') and obj.formatted_vendor_id:
@@ -460,15 +462,18 @@ class LotSerializer(serializers.ModelSerializer):
 
 
     def get_warehouse_images(self, obj):
-        import json
-        raw_imgs = obj.warehouse_images
-        if isinstance(raw_imgs, str):
-            try:
-                raw_imgs = json.loads(raw_imgs)
-            except Exception:
-                raw_imgs = [raw_imgs]
-        if not isinstance(raw_imgs, list):
-            raw_imgs = [raw_imgs] if raw_imgs else []
+        if hasattr(obj, "get_ordered_warehouse_images"):
+            raw_imgs = obj.get_ordered_warehouse_images()
+        else:
+            import json
+            raw_imgs = obj.warehouse_images
+            if isinstance(raw_imgs, str):
+                try:
+                    raw_imgs = json.loads(raw_imgs)
+                except Exception:
+                    raw_imgs = [raw_imgs]
+            if not isinstance(raw_imgs, list):
+                raw_imgs = [raw_imgs] if raw_imgs else []
         
         from .utils import resolve_media_url
         request = self.context.get('request')
@@ -511,6 +516,10 @@ class LotSerializer(serializers.ModelSerializer):
         return result
 
     def get_image(self, obj):
+        imgs = self.get_warehouse_images(obj)
+        return imgs[0] if imgs else ""
+
+    def get_cover_image(self, obj):
         imgs = self.get_warehouse_images(obj)
         return imgs[0] if imgs else ""
 
@@ -793,7 +802,7 @@ class LotSerializer(serializers.ModelSerializer):
         if warehouse_images:
             lot.warehouse_images = warehouse_images
             lot.raw_data['warehouse_images'] = warehouse_images
-        lot.save(update_fields=['warehouse_images', 'raw_data'])
+        lot.save(update_fields=['warehouse_images', 'cover_image', 'raw_data'])
         return lot
 
     def update(self, instance, validated_data):
@@ -809,7 +818,7 @@ class LotSerializer(serializers.ModelSerializer):
         if warehouse_images is not None:
             lot.warehouse_images = warehouse_images
             lot.raw_data['warehouse_images'] = warehouse_images
-        lot.save(update_fields=['warehouse_images', 'raw_data'])
+        lot.save(update_fields=['warehouse_images', 'cover_image', 'raw_data'])
         return lot
 
     def to_representation(self, instance):

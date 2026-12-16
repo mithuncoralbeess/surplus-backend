@@ -241,10 +241,10 @@ def product_to_document(product) -> Optional[Dict[str, Any]]:
     if not product.is_active or str(product.enquiry_status).strip().upper() != "APPROVED":
         return None
 
-    # Resolve images
+    # Resolve images (cover image guaranteed first)
     all_imgs = []
     try:
-        all_imgs = [img.url for img in product.images.all() if getattr(img, "url", None)]
+        all_imgs = [img.url for img in product.get_ordered_images() if getattr(img, "url", None)]
     except Exception:
         pass
     main_img = all_imgs[0] if all_imgs else ""
@@ -330,10 +330,10 @@ def lot_to_document(lot) -> Optional[Dict[str, Any]]:
     if not lot.is_active or str(lot.enquiry_status).strip().lower() != "approved":
         return None
 
-    # Warehouse images
-    imgs = []
-    if isinstance(lot.warehouse_images, list):
-        imgs = [str(x) for x in lot.warehouse_images if x]
+    # Warehouse images (cover image guaranteed first)
+    imgs = lot.get_ordered_warehouse_images() if hasattr(lot, "get_ordered_warehouse_images") else (
+        [str(x) for x in lot.warehouse_images if x] if isinstance(lot.warehouse_images, list) else []
+    )
     main_img = imgs[0] if imgs else ""
 
     # Category allocations

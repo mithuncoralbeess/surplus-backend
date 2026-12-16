@@ -3289,6 +3289,12 @@ def submit_product_request(request):
     elif not isinstance(raw_images, list):
         raw_images = [raw_images] if raw_images else []
 
+    _video_exts = (".mp4", ".webm", ".ogg", ".mov", ".mkv", ".avi", ".m4v")
+    cover_assigned = False
+
+    def _is_vid_name(val):
+        return any(str(val or "").lower().split("?")[0].endswith(ext) for ext in _video_exts)
+
     if isinstance(raw_images, list):
         for item in raw_images:
             if isinstance(item, dict):
@@ -3298,11 +3304,15 @@ def submit_product_request(request):
                 img_link = str(item).strip()
                 is_real = True
             if img_link:
+                make_cover = (not cover_assigned) and (not _is_vid_name(img_link))
                 ProductImage.objects.create(
                     product=product,
                     image_url=img_link,
-                    is_real_photo=is_real
+                    is_real_photo=is_real,
+                    is_cover=make_cover,
                 )
+                if make_cover:
+                    cover_assigned = True
 
     file_keys = [
         'images', 'image', 'gallery', 'gallery_images', 'photos',
@@ -3314,21 +3324,32 @@ def submit_product_request(request):
             for img_file in request.FILES.getlist(fkey):
                 if img_file not in seen_files:
                     seen_files.add(img_file)
+                    make_cover = (not cover_assigned) and (not _is_vid_name(getattr(img_file, "name", "")))
                     ProductImage.objects.create(
                         product=product,
                         image=img_file,
-                        is_real_photo=True
+                        is_real_photo=True,
+                        is_cover=make_cover,
                     )
+                    if make_cover:
+                        cover_assigned = True
     for key in request.FILES:
         if key not in file_keys and any(sub in key.lower() for sub in ['image', 'photo', 'file', 'pic']):
             for img_file in request.FILES.getlist(key):
                 if img_file not in seen_files:
                     seen_files.add(img_file)
+                    make_cover = (not cover_assigned) and (not _is_vid_name(getattr(img_file, "name", "")))
                     ProductImage.objects.create(
                         product=product,
                         image=img_file,
-                        is_real_photo=True
+                        is_real_photo=True,
+                        is_cover=make_cover,
                     )
+                    if make_cover:
+                        cover_assigned = True
+
+    ordered_resp_images = [img.url for img in product.get_ordered_images() if img.url]
+    cover_resp_image = ordered_resp_images[0] if ordered_resp_images else ""
 
     response_obj = Response({
         "success": True,
@@ -3374,7 +3395,9 @@ def submit_product_request(request):
             "is_active": product.is_active,
             "seo": product.seo,
             "created_at": product.created_at.isoformat(),
-            "images": [img.url for img in product.images.all()]
+            "image": cover_resp_image,
+            "cover_image": cover_resp_image,
+            "images": ordered_resp_images,
         }
     }, status=status.HTTP_201_CREATED)
 
@@ -4190,7 +4213,7 @@ def clear_all_vendor_notifications(request):
 def _serialize_product_summary(p):
     from AdminApp.models import compute_product_moq
 
-    all_imgs = [img.url for img in p.images.all() if img.url]
+    all_imgs = [img.url for img in p.get_ordered_images() if img.url]
     main_img = all_imgs[0] if all_imgs else None
     return {
         "id": p.id,
@@ -4241,6 +4264,7 @@ def _serialize_product_summary(p):
         "best_selling_order": p.best_selling_order,
         "new_arrival_order": p.new_arrival_order,
         "image": main_img,
+        "cover_image": main_img,
         "images": all_imgs,
         "seo": p.seo,
         "created_at": p.created_at.isoformat() if p.created_at else None,
@@ -4533,6 +4557,7 @@ def _format_typesense_hit(hit):
         "distinct_skus": doc.get("distinct_skus", 1),
         "unit_type": doc.get("unit_type", "units"),
         "image": image,
+        "cover_image": image,
         "images": images,
         "listing_url": listing_url,
         "is_featured": doc.get("is_featured", False),
@@ -4683,7 +4708,7 @@ def _fallback_postgresql_search(query_text, entity_type, page, limit, category, 
             ranked_products = list(p_qs[:100])
 
         for p in ranked_products[:100]:
-            all_imgs = [img.url for img in p.images.all() if getattr(img, "url", None)]
+            all_imgs = [img.url for img in p.get_ordered_images() if getattr(img, "url", None)]
             main_img = all_imgs[0] if all_imgs else ""
             results.append({
                 "id": p.id,
@@ -4716,6 +4741,7 @@ def _fallback_postgresql_search(query_text, entity_type, page, limit, category, 
                 "distinct_skus": 1,
                 "unit_type": "units",
                 "image": main_img,
+                "cover_image": main_img,
                 "images": all_imgs,
                 "listing_url": f"/product/{p.product_id or p.id}",
                 "product_id": p.product_id or "",
@@ -4784,7 +4810,7 @@ def _fallback_postgresql_search(query_text, entity_type, page, limit, category, 
             ranked_lots = list(l_qs[:100])
 
         for lot in ranked_lots[:100]:
-            imgs = [str(x) for x in lot.warehouse_images] if isinstance(lot.warehouse_images, list) else []
+            imgs = lot.get_ordered_warehouse_images()
             main_img = imgs[0] if imgs else ""
             cat_name = ""
             if isinstance(lot.category_allocations, list) and lot.category_allocations:
@@ -4829,6 +4855,7 @@ def _fallback_postgresql_search(query_text, entity_type, page, limit, category, 
                 "distinct_skus": int(lot.number_of_distinct_skus or 1),
                 "unit_type": lot.primary_unit_type or "units",
                 "image": main_img,
+                "cover_image": main_img,
                 "images": imgs,
                 "listing_url": f"/lots/{lot.lot_number or lot.id}",
                 "lot_number": lot.lot_number or "",
@@ -5186,7 +5213,7 @@ def typesense_suggestions_view(request):
     ).prefetch_related("images")[:limit]
 
     for p in p_qs:
-        all_imgs = [img.url for img in p.images.all() if getattr(img, "url", None)]
+        all_imgs = [img.url for img in p.get_ordered_images() if getattr(img, "url", None)]
         main_img = all_imgs[0] if all_imgs else ""
         suggestions.append({
             "id": p.id,
@@ -5210,7 +5237,7 @@ def typesense_suggestions_view(request):
         )[:remaining]
 
         for lot in l_qs:
-            imgs = [str(x) for x in lot.warehouse_images] if isinstance(lot.warehouse_images, list) else []
+            imgs = lot.get_ordered_warehouse_images()
             main_img = imgs[0] if imgs else ""
             cat_name = ""
             if isinstance(lot.category_allocations, list) and lot.category_allocations:

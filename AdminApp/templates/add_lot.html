@@ -2543,13 +2543,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 card.appendChild(playOverlay);
             }
 
-            // Cover badge on first item
-            if (index === 0) {
+            // Cover badge on first non-video image; allow setting any other non-video image as cover
+            const firstImageIdx = uploadedMediaFiles.findIndex(f => !f.type.startsWith('video/'));
+            if (!isVideo && index === firstImageIdx) {
                 const coverBadge = document.createElement('span');
                 coverBadge.className = 'badge-cover';
                 coverBadge.innerHTML = '<i class="bi bi-star-fill text-warning me-1"></i>Cover';
                 card.appendChild(coverBadge);
-            } else {
+            } else if (!isVideo) {
                 const setCoverBtn = document.createElement('button');
                 setCoverBtn.type = 'button';
                 setCoverBtn.className = 'badge bg-dark bg-opacity-75 text-white border-0 position-absolute';
@@ -2557,8 +2558,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 setCoverBtn.style.left = '6px';
                 setCoverBtn.style.fontSize = '0.65rem';
                 setCoverBtn.style.cursor = 'pointer';
-                setCoverBtn.title = 'Set as cover photo/video';
-                setCoverBtn.innerHTML = '<i class="bi bi-arrow-up-circle me-1"></i>Set Cover';
+                setCoverBtn.title = 'Set as cover image (shown first on frontend)';
+                setCoverBtn.innerHTML = '<i class="bi bi-star me-1"></i>Set Cover';
                 setCoverBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
                     const chosen = uploadedMediaFiles.splice(index, 1)[0];

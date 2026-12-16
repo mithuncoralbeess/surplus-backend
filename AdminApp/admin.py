@@ -86,8 +86,8 @@ admin.site.register(VendorDetails)
 
 @admin.register(ProductImage)
 class ProductImageAdmin(admin.ModelAdmin):
-    list_display = ("id", "product", "is_real_photo", "image_url", "uploaded_at")
-    list_filter = ("is_real_photo", "uploaded_at")
+    list_display = ("id", "product", "is_cover", "is_real_photo", "image_url", "uploaded_at")
+    list_filter = ("is_cover", "is_real_photo", "uploaded_at")
     search_fields = ("product__product_name", "product__product_id", "image_url")
 
 

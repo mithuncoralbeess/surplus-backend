@@ -968,11 +968,23 @@
                                     </div>
                                 </div>
                                 {% else %}
-                                <div class="position-relative media-image-container border rounded bg-white overflow-hidden shadow-xs">
+                                <div class="position-relative media-image-container border rounded bg-white overflow-hidden shadow-xs {% if img.is_cover %}border-warning border-2{% endif %}">
                                     <div class="position-absolute top-0 start-0 m-2" style="z-index: 5;">
+                                        {% if img.is_cover %}
+                                        <span class="badge bg-warning text-dark shadow-xs" title="Shown first on frontend">
+                                            <i class="bi bi-star-fill me-1"></i> Cover Image
+                                        </span>
+                                        {% else %}
                                         <span class="badge bg-secondary-subtle text-secondary shadow-xs"><i class="bi bi-image me-1"></i> Image</span>
+                                        {% endif %}
                                     </div>
-                                    <div class="position-absolute top-0 end-0 m-2" style="z-index: 5;">
+                                    <div class="position-absolute top-0 end-0 m-2 d-flex gap-1 align-items-center" style="z-index: 5;">
+                                        {% if not img.is_cover %}
+                                        <button type="button" class="btn btn-sm btn-warning text-dark fw-semibold shadow-xs btn-set-lot-cover px-2 py-1 rounded-2"
+                                                title="Set as cover image (shown first on frontend)" data-index="{{ forloop.counter0 }}" data-url="{{ img.raw }}">
+                                            <i class="bi bi-star-fill me-1" style="font-size: 11px;"></i><span style="font-size: 11px;">Set Cover</span>
+                                        </button>
+                                        {% endif %}
                                         <button type="button" class="btn btn-sm btn-light border text-danger shadow-xs btn-remove-image px-2 py-1 rounded-2"
                                                 title="Remove this image" data-index="{{ forloop.counter0 }}" data-url="{{ img.raw }}">
                                             <i class="bi bi-trash" style="font-size: 13px;"></i>
@@ -2584,6 +2596,45 @@
                 alert('An error occurred while saving products to database.');
                 btn.disabled = false;
                 btn.innerHTML = originalHtml;
+            }
+        });
+
+        // Set Lot Cover Image Handler
+        document.addEventListener('click', async function(e) {
+            const btn = e.target.closest('.btn-set-lot-cover');
+            if (!btn) return;
+            e.preventDefault();
+
+            const index = btn.dataset.index;
+            const url = btn.dataset.url;
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span>';
+
+            try {
+                const formData = new FormData();
+                if (index !== undefined) formData.append('index', index);
+                if (url) formData.append('image_val', url);
+
+                const res = await fetch(`/admin/api/enquiries/lots/{{ enquiry.id }}/set-cover/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: formData
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    location.reload();
+                } else {
+                    alert(data.message || 'Failed to update cover image.');
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                }
+            } catch (err) {
+                alert('Connection error while updating cover image.');
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
             }
         });
 

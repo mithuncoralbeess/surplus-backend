@@ -128,8 +128,9 @@ def lot_post_delete_sync(sender, instance, **kwargs):
 @receiver(post_save, sender=ProductImage)
 def product_image_post_save_sync(sender, instance, **kwargs):
     """
-    When product images are added or modified, re-index parent product.
+    When product images are added or modified, invalidate caches and re-index parent product.
     """
+    _invalidate_product_or_lot_caches("product")
     if instance.product:
         def _sync():
             try:
@@ -143,8 +144,9 @@ def product_image_post_save_sync(sender, instance, **kwargs):
 @receiver(post_delete, sender=ProductImage)
 def product_image_post_delete_sync(sender, instance, **kwargs):
     """
-    When product images are deleted, re-index parent product.
+    When product images are deleted, invalidate caches and re-index parent product.
     """
+    _invalidate_product_or_lot_caches("product")
     if instance.product:
         def _sync():
             try:
