@@ -2449,7 +2449,7 @@ class EmailService:
 
         issue_meta = cls.get_newsletter_issue_metadata(now=now)
         sub = subject or (
-            f"The Surplus Insider · {issue_meta['issue_month_label'].title()} "
+            f"Surplus Market Bites · {issue_meta['issue_month_label'].title()} "
             f"(Edition #{issue_meta['issue_number_int']})"
         )
 

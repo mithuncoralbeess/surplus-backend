@@ -9569,11 +9569,11 @@ def toggle_maintenance_mode_api(request):
 EMAIL_TEMPLATES_CATALOG = [
     {
         "id": "surplus-insider-001",
-        "name": "The Surplus Insider (Edition #1)",
+        "name": "Surplus Market Bites (Edition #1)",
         "category": "newsletter",
         "category_label": "Marketing & Newsletter",
         "badge_color": "emerald",
-        "subject": "The Surplus Insider · Turn Excess Inventory Into Opportunity (Edition #1)",
+        "subject": "Surplus Market Bites · Turn Excess Inventory Into Opportunity (Edition #1)",
         "recipient": "Subscribers & Registered Partners",
         "description": "Monthly executive market briefing spotlighting active liquidation inventory, hidden holding costs, industry updates, and ageing stock tips.",
         "template_path": "emails/surplus_insider_newsletter.html",

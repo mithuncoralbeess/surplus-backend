@@ -2300,7 +2300,7 @@ def unsubscribe_newsletter(request):
 <body>
   <div class="card">
     <div class="hdr">
-      <div style="color:#a7f3d0; font-size:12px; font-weight:800; letter-spacing:0.8px; text-transform:uppercase;">The Surplus Insider</div>
+      <div style="color:#a7f3d0; font-size:13px; font-weight:800; letter-spacing:0.4px;">Surplus Market Bites</div>
       <div class="logo-box"><img src="https://dev.surplusmarket.com/static/images/surplus_main_logo.png" alt="Surplus Market"></div>
     </div>
     <div class="bdy">
@@ -2333,7 +2333,7 @@ def unsubscribe_newsletter(request):
             return Response({"success": False, "message": "Valid email or unsubscribe token is required."}, status=status.HTTP_400_BAD_REQUEST)
         return _render_html(
             "Unsubscribe",
-            "Unsubscribe from The Surplus Insider",
+            "Unsubscribe from Surplus Market Bites",
             '<p>Enter the email address you would like to remove from our monthly newsletter.</p>'
             '<form method="POST"><input type="email" name="email" placeholder="you@company.com" required>'
             '<button type="submit" class="btn btn-primary">Unsubscribe</button></form>',
@@ -2361,13 +2361,13 @@ def unsubscribe_newsletter(request):
                 "success": True,
                 "resubscribed": True,
                 "email": target_email,
-                "message": "You have been re-subscribed to The Surplus Insider newsletter.",
+                "message": "You have been re-subscribed to the Surplus Market Bites newsletter.",
             }, status=status.HTTP_200_OK)
         safe_email = html_lib.escape(target_email)
         return _render_html(
             "Re-subscribed",
             "You're back on the list!",
-            f'<p><strong>{safe_email}</strong> has been re-subscribed to The Surplus Insider monthly briefing.</p>'
+            f'<p><strong>{safe_email}</strong> has been re-subscribed to Surplus Market Bites.</p>'
             '<a href="https://surplusmarket.com" class="btn btn-primary">Visit Surplus Market</a>',
             badge_text="SUBSCRIPTION ACTIVE",
         )
@@ -2382,7 +2382,7 @@ def unsubscribe_newsletter(request):
             "unsubscribed": True,
             "email": target_email,
             "updated_count": updated_count,
-            "message": "You have been unsubscribed from The Surplus Insider newsletter.",
+            "message": "You have been unsubscribed from the Surplus Market Bites newsletter.",
         }, status=status.HTTP_200_OK)
 
     safe_email = html_lib.escape(target_email)
@@ -2392,7 +2392,7 @@ def unsubscribe_newsletter(request):
     return _render_html(
         "Unsubscribed",
         "You have been unsubscribed",
-        f'<p><strong>{safe_email}</strong> has been removed from The Surplus Insider monthly newsletter and will no longer receive newsletter emails.</p>'
+        f'<p><strong>{safe_email}</strong> has been removed from the Surplus Market Bites newsletter and will no longer receive newsletter emails.</p>'
         f'<div><a href="https://surplusmarket.com" class="btn btn-primary">Visit Surplus Market</a>'
         f'<a href="{resub_url}" class="btn btn-outline">Re-subscribe</a></div>',
         badge_text="UNSUBSCRIBED",
