@@ -45,35 +45,35 @@ def backfill_cover_images(apps, schema_editor):
     ProductImage = apps.get_model("AdminApp", "ProductImage")
     Lot = apps.get_model("AdminApp", "Lot")
 
-    # 1. Backfill ProductImage.is_cover: one cover image per product (preferring non-video)
-    product_ids = (
-        ProductImage.objects.using(db_alias).values_list("product_id", flat=True).distinct()
+    # 1. Backfill ProductImage.is_cover in bulk (one cover image per product, preferring non-video)
+    rows = (
+        ProductImage.objects.using(db_alias)
+        .order_by("product_id", "-is_cover", "-is_real_photo", "-uploaded_at", "id")
+        .values("id", "product_id", "is_cover", "image_url", "image")
     )
-    for pid in product_ids:
-        imgs = list(
-            ProductImage.objects.using(db_alias).filter(product_id=pid).order_by(
-                "-is_cover", "-is_real_photo", "-uploaded_at", "id"
-            )
-        )
-        if not imgs:
+    handled_products = set()
+    cover_pks = []
+    for row in rows.iterator(chunk_size=1000):
+        pid = row["product_id"]
+        if pid in handled_products:
             continue
-        if any(img.is_cover for img in imgs):
+        if row["is_cover"]:
+            handled_products.add(pid)
             continue
-        chosen = None
-        for img in imgs:
-            url_candidate = str(img.image_url or (img.image.name if img.image else "") or "")
-            if not _is_video(url_candidate):
-                chosen = img
-                break
-        if chosen is not None:
-            ProductImage.objects.using(db_alias).filter(pk=chosen.pk).update(is_cover=True)
+        url_candidate = str(row["image_url"] or row["image"] or "")
+        if not _is_video(url_candidate):
+            cover_pks.append(row["id"])
+            handled_products.add(pid)
+
+    for i in range(0, len(cover_pks), 500):
+        batch = cover_pks[i : i + 500]
+        ProductImage.objects.using(db_alias).filter(pk__in=batch).update(is_cover=True)
 
     # 2. Backfill Lot.cover_image and ensure cover image is index 0 of warehouse_images
-    for lot in Lot.objects.using(db_alias).all().iterator():
+    lots_to_update = []
+    for lot in Lot.objects.using(db_alias).filter(cover_image="").only("id", "warehouse_images", "cover_image", "raw_data").iterator(chunk_size=500):
         imgs = _flatten_images(lot.warehouse_images)
         if not imgs:
-            continue
-        if lot.cover_image:
             continue
         first_img_idx = next(
             (i for i, item in enumerate(imgs) if not _is_video(item)),
@@ -88,10 +88,16 @@ def backfill_cover_images(apps, schema_editor):
         raw_data = lot.raw_data if isinstance(lot.raw_data, dict) else {}
         raw_data["warehouse_images"] = imgs
         raw_data["cover_image"] = chosen
-        Lot.objects.using(db_alias).filter(pk=lot.pk).update(
-            cover_image=chosen,
-            warehouse_images=imgs,
-            raw_data=raw_data,
+        lot.cover_image = chosen
+        lot.warehouse_images = imgs
+        lot.raw_data = raw_data
+        lots_to_update.append(lot)
+
+    if lots_to_update:
+        Lot.objects.using(db_alias).bulk_update(
+            lots_to_update,
+            ["cover_image", "warehouse_images", "raw_data"],
+            batch_size=200,
         )
 
 
