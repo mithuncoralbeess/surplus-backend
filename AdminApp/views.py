@@ -2757,16 +2757,13 @@ def seller_enquiry_detail_view(request, enquiry_id):
         phone_val = vendor.mobile_number or "N/A"
         email_val = vendor.email or "N/A"
         business_location_val = vendor.business_location or "N/A"
-        industry_val = "N/A"
-        if vendor.category_interested:
-            if isinstance(vendor.category_interested, list):
-                industry_val = ", ".join(vendor.category_interested)
-            else:
-                industry_val = str(vendor.category_interested)
-        elif vendor.business_type:
-            industry_val = vendor.business_type
-        elif vendor.user_type:
-            industry_val = vendor.user_type
+        cat_list = getattr(vendor, "category_interested_list", None)
+        if cat_list:
+            categories_interested_val = ", ".join(cat_list)
+        elif vendor.category_interested:
+            categories_interested_val = ", ".join(vendor.category_interested) if isinstance(vendor.category_interested, list) else str(vendor.category_interested)
+        else:
+            categories_interested_val = "N/A"
 
         vendor_display_id = vendor.vendor_id
         user_data = {
@@ -2785,7 +2782,8 @@ def seller_enquiry_detail_view(request, enquiry_id):
             "email": email_val,
             "company": company_val,
             "business_location": business_location_val,
-            "industry": industry_val,
+            "categories_interested": categories_interested_val,
+            "industry": categories_interested_val,
         }
         vendor_profile = vendor.get_profile_completion_details()
     elif admin_obj:
@@ -4111,6 +4109,7 @@ def lot_enquiry_detail_view(request, enquiry_id):
         "email": "N/A",
         "company": "N/A",
         "business_location": "N/A",
+        "categories_interested": "N/A",
         "industry": "N/A"
     }
 
@@ -4124,12 +4123,15 @@ def lot_enquiry_detail_view(request, enquiry_id):
         user_data["email"] = vendor.email or "N/A"
         user_data["company"] = vendor.company_name or ("Individual Seller" if str(getattr(vendor, 'account_entity_type', '')).upper() == "INDIVIDUAL" else "N/A")
         user_data["business_location"] = vendor.business_location or vendor.business_address or "N/A"
-        if vendor.category_interested:
-            user_data["industry"] = ", ".join(vendor.category_interested) if isinstance(vendor.category_interested, list) else str(vendor.category_interested)
-        elif vendor.business_type:
-            user_data["industry"] = vendor.business_type
+        cat_list = getattr(vendor, "category_interested_list", None)
+        if cat_list:
+            cat_val = ", ".join(cat_list)
+        elif vendor.category_interested:
+            cat_val = ", ".join(vendor.category_interested) if isinstance(vendor.category_interested, list) else str(vendor.category_interested)
         else:
-            user_data["industry"] = "N/A"
+            cat_val = "N/A"
+        user_data["categories_interested"] = cat_val
+        user_data["industry"] = cat_val
     else:
         raw_vid = combined_raw.get("vendor_id") or combined_raw.get("user_id") or enquiry.raw_data.get("vendor_id")
         if raw_vid:
@@ -9129,16 +9131,13 @@ def product_detail_view(request, product_id):
         phone_val = vendor.mobile_number or "N/A"
         email_val = vendor.email or "N/A"
         business_location_val = vendor.business_location or "N/A"
-        industry_val = "N/A"
-        if vendor.category_interested:
-            if isinstance(vendor.category_interested, list):
-                industry_val = ", ".join(vendor.category_interested)
-            else:
-                industry_val = str(vendor.category_interested)
-        elif vendor.business_type:
-            industry_val = vendor.business_type
-        elif vendor.user_type:
-            industry_val = vendor.user_type
+        cat_list = getattr(vendor, "category_interested_list", None)
+        if cat_list:
+            categories_interested_val = ", ".join(cat_list)
+        elif vendor.category_interested:
+            categories_interested_val = ", ".join(vendor.category_interested) if isinstance(vendor.category_interested, list) else str(vendor.category_interested)
+        else:
+            categories_interested_val = "N/A"
 
         vendor_display_id = vendor.vendor_id
         user_data = {
@@ -9157,7 +9156,8 @@ def product_detail_view(request, product_id):
             "email": email_val,
             "company": company_val,
             "business_location": business_location_val,
-            "industry": industry_val,
+            "categories_interested": categories_interested_val,
+            "industry": categories_interested_val,
         }
     elif admin_obj:
         admin_display_id = f"ADM-{admin_obj.id:04d}"
