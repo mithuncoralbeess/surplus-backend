@@ -890,16 +890,15 @@ textarea.form-control-custom {
                                             1. Excel files (<strong>.XLSX</strong>) must contain an <strong><code>Inventory</code></strong> tab.
                                         </div>
                                         <div class="text-secondary mb-2">
-                                            2. All 7 mandatory headers marked with <strong>*</strong> must be present and filled:
+                                            2. Only the 6 mandatory headers marked with <strong>*</strong> are required to be present and filled (all other 26 columns are optional):
                                         </div>
                                         <div class="d-flex flex-wrap gap-1.5 font-monospace" style="font-size: 0.78rem;">
                                             <span class="badge bg-danger-subtle text-danger border border-danger-subtle">S.No*</span>
                                             <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Product Name*</span>
                                             <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Product Description*</span>
                                             <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Product Category*</span>
+                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Subcategory*</span>
                                             <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Available Quantity*</span>
-                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Original Price*</span>
-                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Asking Price*</span>
                                         </div>
                                         <div class="mt-2 text-muted" style="font-size: 0.75rem;">
                                             Need the standard template? <a href="/admin/lots/template/download/?format=xlsx" class="fw-bold text-primary">Download Surplus Market XLSX Format.xlsx</a> to get started.
@@ -949,7 +948,7 @@ textarea.form-control-custom {
                         </div>
 
                         <div class="d-flex align-items-center justify-content-between text-muted small mt-2">
-                            <span><i class="bi bi-info-circle me-1"></i>Mandatory headers with *: <code>S.No*, Product Name*, Product Description*, Product Category*, Available Quantity*, Original Price*, Asking Price*</code></span>
+                            <span><i class="bi bi-info-circle me-1"></i>Mandatory headers with *: <code>S.No*, Product Name*, Product Description*, Product Category*, Subcategory*, Available Quantity*</code> (all other columns are optional)</span>
                             <span class="badge bg-light text-secondary border px-2.5 py-1 rounded-pill">32 Columns Structure</span>
                         </div>
 
@@ -2628,12 +2627,12 @@ document.addEventListener('DOMContentLoaded', function () {
         { key: 'productName', label: 'Product Name*', mandatory: true, matches: ['product name', 'title', 'item name', 'name', 'product title'] },
         { key: 'productDescription', label: 'Product Description*', mandatory: true, matches: ['product description', 'description', 'notes', 'item description', 'details', 'product details'] },
         { key: 'productCategory', label: 'Product Category*', mandatory: true, matches: ['product category', 'category', 'main category', 'dept', 'department'] },
-        { key: 'subcategory', label: 'Subcategory', mandatory: false, matches: ['subcategory*', 'subcategory', 'sub category', 'sub-category', 'subcat'] },
+        { key: 'subcategory', label: 'Subcategory*', mandatory: true, matches: ['subcategory*', 'subcategory', 'sub category', 'sub-category', 'subcat'] },
         { key: 'brand', label: 'Brand / Manufacturer', mandatory: false, matches: ['brand / manufacturer', 'brand', 'manufacturer', 'mfg', 'make', 'brand name'] },
         { key: 'model', label: 'Model / Part Number', mandatory: false, matches: ['model / part number', 'model', 'part number', 'model no', 'part no', 'sku', 'mpn'] },
         { key: 'quantity', label: 'Available Quantity*', mandatory: true, matches: ['available quantity*', 'available quantity', 'quantity', 'qty', 'available qty', 'units', 'count', 'total quantity'] },
-        { key: 'msrp', label: 'Original Price*', mandatory: true, matches: ['original price*', 'original price', 'original msrp', 'msrp*', 'msrp', 'unit msrp', 'retail price', 'retailprice', 'unit retail', 'original / retail msrp price'] },
-        { key: 'askPrice', label: 'Asking Price*', mandatory: true, matches: ['asking price*', 'asking price', 'surplus price', 'ask price', 'target price', 'offer price', 'selling price', 'our price', 'price'] },
+        { key: 'msrp', label: 'Original Price', mandatory: false, matches: ['original price*', 'original price', 'original msrp', 'msrp*', 'msrp', 'unit msrp', 'retail price', 'retailprice', 'unit retail', 'original / retail msrp price'] },
+        { key: 'askPrice', label: 'Asking Price', mandatory: false, matches: ['asking price*', 'asking price', 'surplus price', 'ask price', 'target price', 'offer price', 'selling price', 'our price', 'price'] },
         { key: 'country', label: 'Country of Origin', mandatory: false, matches: ['country of origin', 'country', 'origin', 'manufacturing country', 'made in', 'coo'] },
         { key: 'year', label: 'Year of Manufacture', mandatory: false, matches: ['year of manufacture', 'year', 'mfg year', 'manufacturing year', 'yom'] },
         { key: 'datasheet', label: 'Datasheet / Certificate Link', mandatory: false, matches: ['datasheet / certificate link', 'datasheet', 'certificate link', 'link', 'doc link', 'datasheet link'] },
@@ -2847,22 +2846,27 @@ document.addEventListener('DOMContentLoaded', function () {
                         const rowStr = row.map(c => String(c).trim()).join('');
                         if (!rowStr) return; // Skip blank rows
 
+                        const pSno = columnMap['sno'] !== undefined ? String(row[columnMap['sno']] ?? '').trim() : '';
                         const pName = String(row[columnMap['productName']] || '').trim();
                         const pDesc = String(row[columnMap['productDescription']] || '').trim();
                         const pCat = String(row[columnMap['productCategory']] || '').trim();
                         const pSub = columnMap['subcategory'] !== undefined ? String(row[columnMap['subcategory']] || '').trim() : '';
                         const pQtyRaw = row[columnMap['quantity']];
                         const pQty = parseFloat(String(pQtyRaw || '').replace(/[^0-9.]/g, '')) || 0;
-                        const unitMsrp = parseFloat(String(row[columnMap['msrp']] || '').replace(/[^0-9.]/g, '')) || 0;
-                        const unitAsk = parseFloat(String(row[columnMap['askPrice']] || '').replace(/[^0-9.]/g, '')) || 0;
+                        const unitMsrp = columnMap['msrp'] !== undefined
+                            ? (parseFloat(String(row[columnMap['msrp']] || '').replace(/[^0-9.]/g, '')) || 0)
+                            : 0;
+                        const unitAsk = columnMap['askPrice'] !== undefined
+                            ? (parseFloat(String(row[columnMap['askPrice']] || '').replace(/[^0-9.]/g, '')) || 0)
+                            : 0;
 
                         const missingFields = [];
+                        if (!pSno) missingFields.push('S.No*');
                         if (!pName) missingFields.push('Product Name*');
                         if (!pDesc) missingFields.push('Product Description*');
                         if (!pCat) missingFields.push('Product Category*');
+                        if (!pSub) missingFields.push('Subcategory*');
                         if (pQty <= 0) missingFields.push('Available Quantity* (must be > 0)');
-                        if (unitMsrp <= 0) missingFields.push('Original Price* (must be > 0)');
-                        if (unitAsk <= 0) missingFields.push('Asking Price* (must be > 0)');
 
                         if (missingFields.length > 0) {
                             rowErrors.push(`Row ${actualRowNum}: Missing [${missingFields.join(', ')}]`);

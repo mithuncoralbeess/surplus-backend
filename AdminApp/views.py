@@ -2988,11 +2988,15 @@ def lot_enquiry_edit_api(request, enquiry_id):
     # File upload check in edit form
     file_obj = request.FILES.get("file") or request.FILES.get("excel_file") or request.FILES.get("manifest")
     if file_obj:
-        lot.file = file_obj
         try:
             from lots.importer import parse_spreadsheet
             file_obj.seek(0)
             parse_res = parse_spreadsheet(file_obj)
+            if not parse_res.get("is_valid", False):
+                err_msg = "; ".join(parse_res.get("header_errors", [])) or "Manifest format validation failed. Only the mandatory (*) columns are required."
+                return Response({"success": False, "message": err_msg, "header_errors": parse_res.get("header_errors", [])}, status=status.HTTP_400_BAD_REQUEST)
+            file_obj.seek(0)
+            lot.file = file_obj
             parsed_items = parse_res.get("all_items", [])
             if parsed_items:
                 if not isinstance(lot.raw_data, dict):
@@ -3004,7 +3008,7 @@ def lot_enquiry_edit_api(request, enquiry_id):
                 if tot_u > 0:
                     lot.total_units_quantity = tot_u
         except Exception as e:
-            print(f"Error re-parsing uploaded lot spreadsheet: {e}")
+            return Response({"success": False, "message": f"Error parsing uploaded excel manifest: {str(e)}"}, status=status.HTTP_400_BAD_REQUEST)
 
     # Warehouse images upload check in edit form
     from django.core.files.storage import default_storage
@@ -3715,10 +3719,7 @@ def upload_lot_manifest_api(request, enquiry_id):
     if not file_obj:
         return Response({"success": False, "message": "No manifest file was selected."}, status=status.HTTP_400_BAD_REQUEST)
 
-    # Save file to lot model
-    lot.file = file_obj
-    lot.save(update_fields=["file"])
-
+    # Validate uploaded manifest BEFORE saving file to lot model
     parsed_items = []
     try:
         from lots.importer import parse_spreadsheet
@@ -3730,6 +3731,10 @@ def upload_lot_manifest_api(request, enquiry_id):
         parsed_items = parse_res.get("all_items", [])
     except Exception as e:
         return Response({"success": False, "message": f"Error parsing uploaded excel manifest: {str(e)}"}, status=status.HTTP_400_BAD_REQUEST)
+
+    file_obj.seek(0)
+    lot.file = file_obj
+    lot.save(update_fields=["file"])
 
     if not isinstance(lot.raw_data, dict):
         lot.raw_data = {}

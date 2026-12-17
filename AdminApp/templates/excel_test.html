@@ -38,7 +38,7 @@
         </div>
         <div>
             <span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle px-3 py-2 rounded-pill fw-semibold">
-                All 45 Fixed Schema Fields (8 Mandatory *)
+                32 Lot Manifest Fields (6 Mandatory *)
             </span>
         </div>
     </div>
@@ -53,7 +53,7 @@
                 <div class="mb-3">
                     <label for="excelFile" class="form-label fw-semibold text-body small">Select .xlsx or .csv file</label>
                     <input class="form-control rounded-3" type="file" id="excelFile" accept=".csv, .xlsx, .xls" required>
-                    <div class="form-text small">Mandatory columns: S.No*, Product Name*, Product Description*, Product Category*, Subcategory*, Available Quantity*, MOQ*, Product Condition*</div>
+                    <div class="form-text small">Mandatory columns (6 with *): S.No*, Product Name*, Product Description*, Product Category*, Subcategory*, Available Quantity* (all other columns are optional)</div>
                 </div>
                 <button type="submit" class="btn btn-primary px-4 py-2 rounded-3 fw-semibold" id="parseBtn">
                     <i class="bi bi-gear-fill me-1"></i> Parse & Validate Spreadsheet

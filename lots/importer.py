@@ -3,9 +3,9 @@ import math
 import re
 import json
 
-# Define Field Specifications (All 45 Fixed Fields)
+# Define Field Specifications (Standard 32 Lot Manifest Fields + legacy optional aliases; 6 Mandatory *)
 FIELD_SPECIFICATIONS = {
-    # --- Mandatory Fields (8) ---
+    # --- Mandatory Fields (6) ---
     's_no': {
         'label': 'S.No*',
         'mandatory': True,
@@ -27,8 +27,8 @@ FIELD_SPECIFICATIONS = {
         'synonyms': ['product category*', 'product category', 'category', 'main category', 'dept', 'department', 'cat']
     },
     'subcategory': {
-        'label': 'Subcategory',
-        'mandatory': False,
+        'label': 'Subcategory*',
+        'mandatory': True,
         'synonyms': ['subcategory*', 'subcategory', 'sub-category', 'sub category', 'subcat', 'sub category name']
     },
     'available_quantity': {
@@ -47,7 +47,7 @@ FIELD_SPECIFICATIONS = {
         'synonyms': ['product condition*', 'product condition', 'condition', 'state', 'grade', 'item condition']
     },
 
-    # --- Optional Fields (37) ---
+    # --- Optional Fields ---
     'brand': {
         'label': 'Brand / Manufacturer',
         'mandatory': False,
@@ -59,8 +59,8 @@ FIELD_SPECIFICATIONS = {
         'synonyms': ['model / part number', 'model', 'part number', 'model no', 'part no', 'model / part no', 'sku', 'mpn', 'part #']
     },
     'original_price': {
-        'label': 'Original Price*',
-        'mandatory': True,
+        'label': 'Original Price',
+        'mandatory': False,
         'synonyms': [
             'original price*', 'original price', 'msrp*', 'msrp', 'unit msrp',
             'retail price', 'retailprice', 'unit retail', 'original cost',
@@ -68,8 +68,8 @@ FIELD_SPECIFICATIONS = {
         ]
     },
     'asking_price': {
-        'label': 'Asking Price*',
-        'mandatory': True,
+        'label': 'Asking Price',
+        'mandatory': False,
         'synonyms': [
             'asking price*', 'asking price', 'target price', 'offer price',
             'ask price', 'surplus price', 'selling price', 'our price', 'price'
