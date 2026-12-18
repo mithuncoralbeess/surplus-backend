@@ -759,7 +759,7 @@ textarea.form-control-custom {
                                 <label class="form-label-custom" for="sellerNameInput">
                                     <span class="label-title">Seller Contact Name <span class="text-danger">*</span></span>
                                 </label>
-                                <input type="text" class="form-control form-control-custom" name="seller_name" id="sellerNameInput"
+                                <input type="text" class="form-control form-control-custom" name="seller_name" id="sellerNameInput" autocomplete="off"
                                         value="{{ form_data.seller_name|default:'' }}"
                                         placeholder="e.g. Rahul Sharma / John Doe" required>
                                 <div class="form-text">Individual or contact representative who provided details.</div>
@@ -771,7 +771,7 @@ textarea.form-control-custom {
                                 </label>
                                 <div class="input-group">
                                     <span class="input-group-text addon-icon bg-emerald-subtle text-emerald"><i class="bi bi-phone"></i></span>
-                                    <input type="text" class="form-control form-control-custom font-monospace" name="seller_phone" id="sellerPhoneInput"
+                                    <input type="text" class="form-control form-control-custom font-monospace" name="seller_phone" id="sellerPhoneInput" autocomplete="off"
                                         value="{{ form_data.seller_phone|default:'' }}"
                                         placeholder="e.g. +91 98765 43210" required>
                                 </div>
@@ -785,7 +785,7 @@ textarea.form-control-custom {
                                     <span class="label-title">Seller Email</span>
                                     <span class="badge-optional">Optional</span>
                                 </label>
-                                <input type="email" class="form-control form-control-custom" name="seller_email" id="sellerEmailInput"
+                                <input type="email" class="form-control form-control-custom" name="seller_email" id="sellerEmailInput" autocomplete="off"
                                         value="{{ form_data.seller_email|default:'' }}"
                                         placeholder="e.g. vendor@company.com">
                                 <div class="form-text">Auto-generated fallback if blank.</div>
@@ -796,7 +796,7 @@ textarea.form-control-custom {
                                     <span class="label-title">Company / Shop Name</span>
                                     <span class="badge-optional">Optional</span>
                                 </label>
-                                <input type="text" class="form-control form-control-custom" name="seller_company" id="sellerCompanyInput"
+                                <input type="text" class="form-control form-control-custom" name="seller_company" id="sellerCompanyInput" autocomplete="off"
                                         value="{{ form_data.seller_company|default:'' }}"
                                         placeholder="e.g. Apex Industrial Solutions">
                                 <div class="form-text">Registered trade or business entity.</div>
@@ -807,7 +807,7 @@ textarea.form-control-custom {
                                     <span class="label-title">Seller Business Location</span>
                                     <span class="badge-optional">Optional</span>
                                 </label>
-                                <input type="text" class="form-control form-control-custom" name="seller_location" id="sellerLocationInput"
+                                <input type="text" class="form-control form-control-custom" name="seller_location" id="sellerLocationInput" autocomplete="off"
                                         value="{{ form_data.seller_location|default:'' }}"
                                         placeholder="e.g. Mumbai, India / Dubai, UAE">
                                 <div class="form-text">Base city of seller operation.</div>

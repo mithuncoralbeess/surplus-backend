@@ -4118,42 +4118,75 @@ def lot_enquiry_detail_view(request, enquiry_id):
         "industry": "N/A"
     }
 
+    admin_emails_set = set()
+    if getattr(enquiry, "admin", None) and getattr(enquiry.admin, "email", None):
+        admin_emails_set.add(enquiry.admin.email.strip().lower())
+    raw_intake_admin_email = _clean_val(combined_raw.get("intake_admin_email"))
+    if raw_intake_admin_email:
+        admin_emails_set.add(raw_intake_admin_email.lower())
+
+    vendor_is_admin_acct = False
+    if vendor and vendor.email:
+        v_email_low = vendor.email.strip().lower()
+        if v_email_low in admin_emails_set or AdminDetails.objects.filter(email__iexact=v_email_low).exists():
+            vendor_is_admin_acct = True
+
+    raw_seller_name = _clean_val(combined_raw.get("seller_name") or combined_raw.get("contact_person"))
+    raw_seller_phone = _clean_val(combined_raw.get("seller_phone"))
+    raw_seller_email = _clean_val(combined_raw.get("seller_email"))
+    raw_seller_company = _clean_val(combined_raw.get("seller_company"))
+    raw_seller_location = _clean_val(combined_raw.get("seller_location"))
+
     if vendor:
         user_data["vendor_id"] = vendor.user_id
         user_data["raw_vendor_id"] = vendor.id
         user_data["user_id"] = vendor.user_id
         user_data["raw_user_id"] = vendor.id
-        user_data["full_name"] = vendor.full_name or "N/A"
-        user_data["phone_no"] = vendor.mobile_number or "N/A"
-        user_data["email"] = vendor.email or "N/A"
-        user_data["company"] = vendor.company_name or ("Individual Seller" if str(getattr(vendor, 'account_entity_type', '')).upper() == "INDIVIDUAL" else "N/A")
-        user_data["business_location"] = vendor.business_location or vendor.business_address or "N/A"
-        cat_list = getattr(vendor, "category_interested_list", None)
-        if cat_list:
-            cat_val = ", ".join(cat_list)
-        elif vendor.category_interested:
-            cat_val = ", ".join(vendor.category_interested) if isinstance(vendor.category_interested, list) else str(vendor.category_interested)
+        if vendor_is_admin_acct and (raw_seller_name or raw_seller_phone or raw_seller_company or raw_seller_location):
+            user_data["full_name"] = raw_seller_name or vendor.full_name or "N/A"
+            user_data["phone_no"] = raw_seller_phone or vendor.mobile_number or "N/A"
+            if raw_seller_email and raw_seller_email.lower() not in admin_emails_set:
+                user_data["email"] = raw_seller_email
+            else:
+                user_data["email"] = "N/A"
+            user_data["company"] = raw_seller_company or "Individual Seller"
+            user_data["business_location"] = raw_seller_location or "N/A"
+            user_data["categories_interested"] = "N/A"
+            user_data["industry"] = "N/A"
         else:
-            cat_val = "N/A"
-        user_data["categories_interested"] = cat_val
-        user_data["industry"] = cat_val
+            user_data["full_name"] = raw_seller_name or vendor.full_name or "N/A"
+            user_data["phone_no"] = raw_seller_phone or vendor.mobile_number or "N/A"
+            user_data["email"] = (
+                raw_seller_email
+                if (raw_seller_email and raw_seller_email.lower() not in admin_emails_set)
+                else (vendor.email or "N/A")
+            )
+            user_data["company"] = raw_seller_company or vendor.company_name or ("Individual Seller" if str(getattr(vendor, 'account_entity_type', '')).upper() == "INDIVIDUAL" else "N/A")
+            user_data["business_location"] = raw_seller_location or vendor.business_location or vendor.business_address or "N/A"
+            cat_list = getattr(vendor, "category_interested_list", None)
+            if cat_list:
+                cat_val = ", ".join(cat_list)
+            elif vendor.category_interested:
+                cat_val = ", ".join(vendor.category_interested) if isinstance(vendor.category_interested, list) else str(vendor.category_interested)
+            else:
+                cat_val = "N/A"
+            user_data["categories_interested"] = cat_val
+            user_data["industry"] = cat_val
     else:
         raw_vid = combined_raw.get("vendor_id") or combined_raw.get("user_id") or enquiry.raw_data.get("vendor_id")
         if raw_vid:
             user_data["vendor_id"] = _clean_val(raw_vid) or "N/A"
             user_data["user_id"] = user_data["vendor_id"]
-        if combined_raw.get("seller_name"):
-            user_data["full_name"] = combined_raw.get("seller_name")
-        elif combined_raw.get("contact_person"):
-            user_data["full_name"] = combined_raw.get("contact_person")
-        if combined_raw.get("seller_phone"):
-            user_data["phone_no"] = combined_raw.get("seller_phone")
-        if combined_raw.get("seller_email"):
-            user_data["email"] = combined_raw.get("seller_email")
-        if combined_raw.get("seller_company"):
-            user_data["company"] = combined_raw.get("seller_company")
-        if combined_raw.get("seller_location"):
-            user_data["business_location"] = combined_raw.get("seller_location")
+        if raw_seller_name:
+            user_data["full_name"] = raw_seller_name
+        if raw_seller_phone:
+            user_data["phone_no"] = raw_seller_phone
+        if raw_seller_email:
+            user_data["email"] = raw_seller_email
+        if raw_seller_company:
+            user_data["company"] = raw_seller_company
+        if raw_seller_location:
+            user_data["business_location"] = raw_seller_location
 
     admin_obj = getattr(enquiry, 'admin', None)
     if not admin_obj and hasattr(enquiry, 'raw_data') and isinstance(enquiry.raw_data, dict):
@@ -7693,6 +7726,142 @@ STANDARD_COUNTRIES = [
 STANDARD_CURRENCIES = ["USD", "EUR", "GBP", "AED", "SAR", "INR", "CAD", "AUD", "SGD", "QAR", "KWD", "OMR", "BHD", "JPY", "CNY"]
 
 
+def _resolve_assisted_intake_vendor(
+    seller_name="",
+    seller_phone="",
+    seller_email="",
+    seller_company="",
+    seller_location="",
+    admin_user=None,
+):
+    """
+    Resolves or creates a dedicated VendorDetails record for Assisted Intake
+    (Add Product & Add Lot) using the Seller / Vendor Contact Information entered by admin.
+    Never links an external seller submission to the logged-in admin's account, and always
+    persists the seller's contact name, mobile number, email, company, and location.
+    """
+    import re
+    import uuid
+
+    seller_name = (seller_name or "").strip()
+    seller_phone = (seller_phone or "").strip()
+    clean_mobile = re.sub(r"[^\d+]", "", seller_phone).strip() if seller_phone else ""
+    phone_digits = re.sub(r"[^\d]", "", clean_mobile)
+    clean_email = (seller_email or "").strip().lower()
+    seller_company = (seller_company or "").strip()
+    seller_location = (seller_location or "").strip()
+
+    if not (seller_name or clean_mobile or clean_email):
+        return None
+
+    # Identify admin emails so browser autofill or accidental admin email never hijacks seller details
+    admin_emails = set(
+        e.strip().lower()
+        for e in AdminDetails.objects.values_list("email", flat=True)
+        if e and e.strip()
+    )
+    if admin_user and getattr(admin_user, "email", None):
+        admin_emails.add(admin_user.email.strip().lower())
+
+    if clean_email and clean_email in admin_emails:
+        admin_names = {
+            (getattr(admin_user, "full_name", "") or "").strip().lower(),
+            (getattr(admin_user, "username", "") or "").strip().lower(),
+        } - {""}
+        # If admin entered a distinct seller name/phone, ignore the admin email so we create/match the real seller
+        if (seller_name and seller_name.lower() not in admin_names) or phone_digits:
+            clean_email = ""
+
+    vendor = None
+    # 1. Match by explicit non-admin seller email
+    if clean_email:
+        cand = VendorDetails.objects.filter(email__iexact=clean_email).first()
+        if cand and (cand.email or "").strip().lower() not in admin_emails:
+            vendor = cand
+
+    # 2. Match by seller phone (normalized or raw) or previously auto-generated seller email for that phone
+    if not vendor and (clean_mobile or seller_phone):
+        phone_q = Q()
+        if clean_mobile:
+            phone_q |= Q(mobile_number__iexact=clean_mobile)
+        if seller_phone and seller_phone != clean_mobile:
+            phone_q |= Q(mobile_number__iexact=seller_phone)
+        if phone_digits:
+            phone_q |= Q(email__iexact=f"seller_{phone_digits}@vendor.surplus")
+            if len(phone_digits) >= 8:
+                phone_q |= Q(email__iexact=f"seller_{phone_digits[-8:]}@offline.surplus.local")
+        for cand in VendorDetails.objects.filter(phone_q).order_by("-updated_at", "-id"):
+            if (cand.email or "").strip().lower() not in admin_emails:
+                vendor = cand
+                break
+
+    # 3. Update matched seller record with explicitly submitted Assisted Intake contact fields
+    if vendor:
+        update_fields = []
+        if seller_name and vendor.full_name != seller_name:
+            vendor.full_name = seller_name
+            update_fields.append("full_name")
+        mobile_val = (clean_mobile or seller_phone)[:20]
+        if mobile_val and vendor.mobile_number != mobile_val:
+            vendor.mobile_number = mobile_val
+            update_fields.append("mobile_number")
+        if seller_company and vendor.company_name != seller_company:
+            vendor.company_name = seller_company
+            update_fields.append("company_name")
+            if vendor.account_entity_type != "COMPANY":
+                vendor.account_entity_type = "COMPANY"
+                update_fields.append("account_entity_type")
+        if seller_location and vendor.business_location != seller_location:
+            vendor.business_location = seller_location
+            update_fields.append("business_location")
+        if clean_email and vendor.email.lower() != clean_email:
+            is_placeholder_email = vendor.email.lower().endswith(("@vendor.surplus", "@offline.surplus.local"))
+            if is_placeholder_email and not VendorDetails.objects.filter(email__iexact=clean_email).exclude(pk=vendor.pk).exists():
+                vendor.email = clean_email
+                update_fields.append("email")
+        if update_fields:
+            vendor.save(update_fields=update_fields)
+        return vendor
+
+    # 4. Create a new VendorDetails record for this Assisted Intake seller
+    if not clean_email:
+        slug_base = phone_digits if phone_digits else uuid.uuid4().hex[:8]
+        cand_email = f"seller_{slug_base}@vendor.surplus"
+        suffix = 1
+        while VendorDetails.objects.filter(email__iexact=cand_email).exists():
+            cand_email = f"seller_{slug_base}_{suffix}@vendor.surplus"
+            suffix += 1
+        final_email = cand_email
+    else:
+        final_email = clean_email
+
+    raw_seed = (
+        re.sub(r"[^a-zA-Z0-9_]", "", seller_name.lower().replace(" ", "_"))
+        if seller_name
+        else final_email.split("@")[0]
+    ) or f"seller_{uuid.uuid4().hex[:6]}"
+    base_uname = raw_seed[:24]
+    uname = base_uname
+    counter = 1
+    while VendorDetails.objects.filter(username=uname).exists():
+        uname = f"{base_uname[:18]}_{counter}"
+        counter += 1
+
+    return VendorDetails.objects.create(
+        username=uname,
+        email=final_email,
+        full_name=seller_name or uname,
+        mobile_number=(clean_mobile or seller_phone)[:20],
+        company_name=seller_company,
+        business_location=seller_location,
+        account_entity_type="COMPANY" if seller_company else "INDIVIDUAL",
+        category_interested=[],
+        business_type="",
+        user_type="SELLER",
+        status=True,
+    )
+
+
 def add_product_view(request):
     """
     Form view for adding a new product listing by Admin.
@@ -7894,59 +8063,16 @@ def add_product_view(request):
             category_obj = subcategory_obj.main_category
 
         # 4. Resolve or Auto-Register VendorDetails for this Seller (WhatsApp / Email Intake)
-        vendor = None
-        import re, time
+        import re
         clean_mobile = re.sub(r"[^\d+]", "", seller_phone).strip() if seller_phone else ""
-        clean_email = seller_email.lower().strip() if seller_email else ""
-
-        if clean_email:
-            vendor = VendorDetails.objects.filter(email__iexact=clean_email).first()
-        if not vendor and clean_mobile:
-            vendor = VendorDetails.objects.filter(mobile_number__iexact=clean_mobile).first()
-
-        if not vendor and (seller_name or clean_mobile or clean_email):
-            if not clean_email:
-                phone_digits = re.sub(r"[^\d]", "", clean_mobile) if clean_mobile else str(int(time.time()))
-                clean_email = f"seller_{phone_digits}@vendor.surplus"
-
-            uname = clean_email.split("@")[0]
-            base_uname = uname
-            counter = 1
-            while VendorDetails.objects.filter(username=uname).exists():
-                uname = f"{base_uname}{counter}"
-                counter += 1
-
-            name_parts = seller_name.strip().split(" ", 1)
-            f_name = name_parts[0] if name_parts else uname
-
-            vendor = VendorDetails.objects.create(
-                username=uname,
-                email=clean_email,
-                full_name=seller_name.strip() or f_name,
-                mobile_number=clean_mobile,
-                company_name=seller_company.strip(),
-                business_location=seller_location.strip(),
-                category_interested=[],
-                business_type="",
-                user_type="SELLER",
-                status=True
-            )
-        elif vendor:
-            updated = False
-            if seller_name and not vendor.full_name:
-                vendor.full_name = seller_name.strip()
-                updated = True
-            if seller_company and not vendor.company_name:
-                vendor.company_name = seller_company.strip()
-                updated = True
-            if clean_mobile and not vendor.mobile_number:
-                vendor.mobile_number = clean_mobile
-                updated = True
-            if seller_location and not vendor.business_location:
-                vendor.business_location = seller_location.strip()
-                updated = True
-            if updated:
-                vendor.save()
+        vendor = _resolve_assisted_intake_vendor(
+            seller_name=seller_name,
+            seller_phone=seller_phone,
+            seller_email=seller_email,
+            seller_company=seller_company,
+            seller_location=seller_location,
+            admin_user=admin_user,
+        )
 
         # 5. Calculate Discount / Offer Percentage
         if msrp and msrp > 0 and liquidating_price and msrp > liquidating_price:
@@ -8129,69 +8255,26 @@ def add_lot_view(request):
         seller_name = request.POST.get("seller_name", "").strip()
         seller_phone = request.POST.get("seller_phone", "").strip()
         seller_email = request.POST.get("seller_email", "").strip()
-        if not seller_email and admin_user and getattr(admin_user, "email", None):
-            seller_email = admin_user.email.strip()
         seller_company = request.POST.get("seller_company", "").strip()
         seller_location = request.POST.get("seller_location", "").strip()
         intake_notes = request.POST.get("intake_notes", "").strip()
 
-        # Lookup or auto-register VendorDetails
-        vendor = None
-        if seller_email:
-            vendor = VendorDetails.objects.filter(email__iexact=seller_email).first()
-        if not vendor and seller_phone:
-            vendor = VendorDetails.objects.filter(mobile_number=seller_phone).first()
+        if not seller_name:
+            messages.error(request, "Seller Contact Name is required (record which vendor provided these lot details).")
+            return render(request, "add_lot.html", {**context, "form_data": request.POST})
+        if not seller_phone:
+            messages.error(request, "WhatsApp / Mobile Number is required for the seller.")
+            return render(request, "add_lot.html", {**context, "form_data": request.POST})
 
-        if not vendor:
-            # Generate unique username
-            clean_seed = ""
-            if seller_email:
-                clean_seed = seller_email.split("@")[0]
-            elif seller_phone:
-                clean_phone = re.sub(r"[^0-9]", "", seller_phone)
-                clean_seed = f"seller_{clean_phone[-6:]}" if len(clean_phone) >= 6 else "seller"
-            elif seller_name:
-                clean_seed = re.sub(r"[^a-zA-Z0-9_]", "", seller_name.lower().replace(" ", "_"))
-            if not clean_seed:
-                clean_seed = f"seller_{uuid.uuid4().hex[:6]}"
-
-            base_uname = clean_seed[:20]
-            uname = base_uname
-            cnt = 1
-            while VendorDetails.objects.filter(username=uname).exists():
-                uname = f"{base_uname[:15]}{cnt}"
-                cnt += 1
-
-            # Auto-generate email if missing
-            auto_email = seller_email
-            if not auto_email:
-                phone_slug = re.sub(r"[^0-9]", "", seller_phone)[-8:] if seller_phone else uuid.uuid4().hex[:6]
-                auto_email = f"seller_{phone_slug}@offline.surplus.local"
-
-            vendor = VendorDetails.objects.create(
-                username=uname,
-                email=auto_email,
-                full_name=seller_name or uname,
-                mobile_number=seller_phone,
-                company_name=seller_company,
-                business_location=seller_location,
-                user_type="SELLER",
-                status=True
-            )
-        else:
-            # Update any missing profile fields
-            updated = False
-            if seller_company and not vendor.company_name:
-                vendor.company_name = seller_company
-                updated = True
-            if seller_phone and not vendor.mobile_number:
-                vendor.mobile_number = seller_phone
-                updated = True
-            if seller_location and not vendor.business_location:
-                vendor.business_location = seller_location
-                updated = True
-            if updated:
-                vendor.save()
+        # Lookup or auto-register dedicated Seller VendorDetails (never falling back to admin email)
+        vendor = _resolve_assisted_intake_vendor(
+            seller_name=seller_name,
+            seller_phone=seller_phone,
+            seller_email=seller_email,
+            seller_company=seller_company,
+            seller_location=seller_location,
+            admin_user=admin_user,
+        )
 
         # --- 1. Basic Lot Information ---
         title = request.POST.get("title", "").strip()
@@ -8500,7 +8583,7 @@ def add_lot_view(request):
             "intake_notes": intake_notes,
             "seller_name": seller_name or (vendor.full_name if vendor else ""),
             "seller_phone": seller_phone or (vendor.mobile_number if vendor else ""),
-            "seller_email": seller_email or (vendor.email if vendor else ""),
+            "seller_email": (vendor.email if vendor else "") or seller_email,
             "seller_company": seller_company or (vendor.company_name if vendor else ""),
             "seller_location": seller_location or (vendor.business_location if vendor else ""),
             "inventory_country": inventory_country,

@@ -779,7 +779,7 @@ textarea.form-control-custom {
                                 <label class="form-label-custom" for="sellerNameInput">
                                     <span class="label-title">Seller Contact Name <span class="text-danger">*</span></span>
                                 </label>
-                                <input type="text" class="form-control form-control-custom" name="seller_name" id="sellerNameInput" placeholder="e.g. Rahul Sharma / John Doe" value="{{ form_data.seller_name|default:'' }}" required>
+                                <input type="text" class="form-control form-control-custom" name="seller_name" id="sellerNameInput" autocomplete="off" placeholder="e.g. Rahul Sharma / John Doe" value="{{ form_data.seller_name|default:'' }}" required>
                                 <div class="form-text">Primary vendor contact or authorized representative</div>
                             </div>
 
@@ -787,7 +787,7 @@ textarea.form-control-custom {
                                 <label class="form-label-custom" for="sellerPhoneInput">
                                     <span class="label-title">WhatsApp / Mobile Number <span class="text-danger">*</span></span>
                                 </label>
-                                <input type="text" class="form-control form-control-custom" name="seller_phone" id="sellerPhoneInput" placeholder="e.g. +971 50 123 4567" value="{{ form_data.seller_phone|default:'' }}" required>
+                                <input type="text" class="form-control form-control-custom" name="seller_phone" id="sellerPhoneInput" autocomplete="off" placeholder="e.g. +971 50 123 4567" value="{{ form_data.seller_phone|default:'' }}" required>
                                 <div class="form-text">Used for seller profile matching and WhatsApp dispatch</div>
                             </div>
                         </div>
@@ -799,8 +799,8 @@ textarea.form-control-custom {
                                     <span class="label-title">Seller Email</span>
                                     <span class="badge-optional">Optional</span>
                                 </label>
-                                <input type="email" class="form-control form-control-custom" name="seller_email" id="sellerEmailInput" placeholder="{{ admin.email|default:'vendor@company.com' }}" value="{{ form_data.seller_email|default:'' }}">
-                                <div class="form-text">{% if admin.email %}Defaults to logged-in admin email ({{ admin.email }}){% else %}Auto-linked or registered{% endif %}</div>
+                                <input type="email" class="form-control form-control-custom" name="seller_email" id="sellerEmailInput" autocomplete="off" placeholder="e.g. vendor@company.com" value="{{ form_data.seller_email|default:'' }}">
+                                <div class="form-text">Auto-generated fallback if blank.</div>
                             </div>
 
                             <div class="col-md-4">
@@ -808,7 +808,7 @@ textarea.form-control-custom {
                                     <span class="label-title">Company / Store Name</span>
                                     <span class="badge-optional">Optional</span>
                                 </label>
-                                <input type="text" class="form-control form-control-custom" name="seller_company" id="sellerCompanyInput" placeholder="Apex Industrial Supplies LLC" value="{{ form_data.seller_company|default:'' }}">
+                                <input type="text" class="form-control form-control-custom" name="seller_company" id="sellerCompanyInput" autocomplete="off" placeholder="Apex Industrial Supplies LLC" value="{{ form_data.seller_company|default:'' }}">
                                 <div class="form-text">Leave blank if individual private seller</div>
                             </div>
 
@@ -817,7 +817,7 @@ textarea.form-control-custom {
                                     <span class="label-title">Seller Location</span>
                                     <span class="badge-optional">Optional</span>
                                 </label>
-                                <input type="text" class="form-control form-control-custom" name="seller_location" id="sellerLocationInput" placeholder="Dubai, UAE / Houston, TX" value="{{ form_data.seller_location|default:'' }}">
+                                <input type="text" class="form-control form-control-custom" name="seller_location" id="sellerLocationInput" autocomplete="off" placeholder="Dubai, UAE / Houston, TX" value="{{ form_data.seller_location|default:'' }}">
                                 <div class="form-text">City, Freezone, or Country</div>
                             </div>
                         </div>
@@ -3280,13 +3280,6 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             let isValid = true;
             let firstInvalidEl = null;
-
-            // Default seller email to logged-in admin email if left blank
-            const sellerEmailEl = document.getElementById('sellerEmailInput');
-            const loggedInAdminEmail = '{{ admin.email|default:""|escapejs }}';
-            if (sellerEmailEl && !sellerEmailEl.value.trim() && loggedInAdminEmail) {
-                sellerEmailEl.value = loggedInAdminEmail;
-            }
 
             // Strict Manifest File Check: if file is attached, it MUST be valid
             if (manifestFileInput && manifestFileInput.files && manifestFileInput.files.length > 0 && !clientManifestData.isValid) {
