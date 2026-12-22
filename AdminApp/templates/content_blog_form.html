@@ -4,8 +4,8 @@
 {% block title %}{% if is_edit %}Edit Blog: {{ blog.title }}{% else %}Create New Blog Post{% endif %} - Surplus Admin{% endblock %}
 
 {% block content %}
-<!-- Quill CSS -->
-<link href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css" rel="stylesheet">
+<!-- Quill 2.0 CSS (with native Table module support) -->
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
 <style>
     /* Shopeers Theme Variables */
     :root {
@@ -175,6 +175,147 @@
         margin-bottom: 0.75rem;
     }
 
+    /* Rich WYSIWYG Table Styling */
+    .ql-editor table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 1rem 0;
+        table-layout: fixed;
+        background-color: #ffffff;
+    }
+    .ql-editor table td,
+    .ql-editor table th {
+        border: 1px solid #cbd5e1;
+        padding: 0.55rem 0.75rem;
+        min-width: 60px;
+        vertical-align: top;
+        word-break: break-word;
+    }
+    .ql-editor table tr:first-child td,
+    .ql-editor table th {
+        background-color: #f8fafc;
+        font-weight: 600;
+    }
+    [data-bs-theme="dark"] .ql-editor table {
+        background-color: #0f172a;
+    }
+    [data-bs-theme="dark"] .ql-editor table td,
+    [data-bs-theme="dark"] .ql-editor table th {
+        border-color: #475569;
+        color: #f8fafc;
+    }
+    [data-bs-theme="dark"] .ql-editor table tr:first-child td,
+    [data-bs-theme="dark"] .ql-editor table th {
+        background-color: #1e293b;
+    }
+
+    /* Table Toolbar Dropdown & Interactive Grid Picker */
+    .ql-table-picker-wrap {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        vertical-align: middle;
+    }
+    .ql-table-trigger-btn {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        gap: 0.25rem;
+        width: auto !important;
+        height: 24px !important;
+        padding: 0 6px !important;
+        border-radius: 4px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #444;
+        background: transparent;
+        border: none;
+        cursor: pointer;
+    }
+    .ql-table-trigger-btn:hover,
+    .ql-table-trigger-btn.active {
+        color: #06c !important;
+        background: rgba(10, 92, 72, 0.08);
+    }
+    [data-bs-theme="dark"] .ql-table-trigger-btn {
+        color: #cbd5e1;
+    }
+    .ql-table-popover {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        z-index: 1080;
+        width: 236px;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 12px;
+        padding: 0.75rem;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+        display: none;
+    }
+    .ql-table-popover.open {
+        display: block;
+    }
+    [data-bs-theme="dark"] .ql-table-popover {
+        background: #1e293b;
+        border-color: #475569;
+        color: #f8fafc;
+    }
+    .ql-table-grid {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 3px;
+        margin: 0.45rem 0 0.55rem 0;
+    }
+    .ql-table-grid-cell {
+        width: 22px;
+        height: 22px;
+        border: 1px solid #cbd5e1;
+        border-radius: 3px;
+        background: #f8fafc;
+        cursor: pointer;
+        transition: background-color 0.08s ease, border-color 0.08s ease;
+    }
+    .ql-table-grid-cell.selected {
+        background: rgba(10, 92, 72, 0.22);
+        border-color: #0a5c48;
+    }
+    [data-bs-theme="dark"] .ql-table-grid-cell {
+        background: #0f172a;
+        border-color: #475569;
+    }
+    [data-bs-theme="dark"] .ql-table-grid-cell.selected {
+        background: rgba(16, 185, 129, 0.35);
+        border-color: #10b981;
+    }
+
+    /* Contextual Table Actions Bar (appears when cursor is inside a table) */
+    .table-context-bar {
+        display: none;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.35rem;
+        margin-top: 0.45rem;
+        padding: 0.4rem 0.65rem;
+        border-radius: 0.5rem;
+        background: #e8f5f1;
+        border: 1px solid #b6dfd3;
+        font-size: 0.75rem;
+    }
+    .table-context-bar.visible {
+        display: flex;
+    }
+    .table-context-bar .btn {
+        font-size: 0.72rem;
+        padding: 0.18rem 0.5rem;
+        border-radius: 6px;
+        font-weight: 600;
+    }
+    [data-bs-theme="dark"] .table-context-bar {
+        background: rgba(16, 185, 129, 0.12);
+        border-color: rgba(16, 185, 129, 0.35);
+    }
+
     /* Raw HTML Source Editor */
     .html-source-editor {
         font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
@@ -339,8 +480,49 @@
                                 <button class="ql-image" title="Insert Image"></button>
                             </span>
                             <span class="ql-formats">
+                                <span class="ql-table-picker-wrap" id="qlTablePickerWrap">
+                                    <button type="button" class="ql-table-trigger-btn" id="qlTableBtn" title="Insert Table">
+                                        <i class="bi bi-table"></i>
+                                        <span>Table</span>
+                                    </button>
+                                    <div class="ql-table-popover" id="qlTablePopover">
+                                        <div class="d-flex align-items-center justify-content-between mb-1">
+                                            <span class="fw-bold small text-dark">Insert Table</span>
+                                            <span class="badge bg-success-subtle text-success font-monospace" id="qlTableGridLabel">3 &times; 3</span>
+                                        </div>
+                                        <div class="ql-table-grid" id="qlTableGrid"></div>
+                                        <div class="border-top pt-2 mt-1">
+                                            <div class="row g-1 align-items-center">
+                                                <div class="col-4">
+                                                    <input type="number" class="form-control form-control-sm text-center" id="qlTableRowsInput" min="1" max="30" value="3" title="Rows" placeholder="Rows">
+                                                </div>
+                                                <div class="col-1 text-center text-muted small">&times;</div>
+                                                <div class="col-4">
+                                                    <input type="number" class="form-control form-control-sm text-center" id="qlTableColsInput" min="1" max="15" value="3" title="Columns" placeholder="Cols">
+                                                </div>
+                                                <div class="col-3 d-grid">
+                                                    <button type="button" class="btn btn-sm btn-success px-1" id="qlTableCustomInsertBtn" title="Insert custom table">Add</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </span>
+                            </span>
+                            <span class="ql-formats">
                                 <button class="ql-clean" title="Clear Formatting"></button>
                             </span>
+                        </div>
+
+                        <!-- Contextual Table Controls Bar (auto-shown when editing inside a table) -->
+                        <div class="table-context-bar" id="tableContextBar">
+                            <span class="fw-bold text-success me-1"><i class="bi bi-table me-1"></i>Table:</span>
+                            <button type="button" class="btn btn-light border" data-table-action="insertRowAbove" title="Insert Row Above"><i class="bi bi-arrow-bar-up me-1"></i>+ Row Above</button>
+                            <button type="button" class="btn btn-light border" data-table-action="insertRowBelow" title="Insert Row Below"><i class="bi bi-arrow-bar-down me-1"></i>+ Row Below</button>
+                            <button type="button" class="btn btn-light border" data-table-action="insertColumnLeft" title="Insert Column Left"><i class="bi bi-arrow-bar-left me-1"></i>+ Col Left</button>
+                            <button type="button" class="btn btn-light border" data-table-action="insertColumnRight" title="Insert Column Right"><i class="bi bi-arrow-bar-right me-1"></i>+ Col Right</button>
+                            <button type="button" class="btn btn-outline-danger" data-table-action="deleteRow" title="Delete Current Row"><i class="bi bi-dash-square me-1"></i>Del Row</button>
+                            <button type="button" class="btn btn-outline-danger" data-table-action="deleteColumn" title="Delete Current Column"><i class="bi bi-dash-square me-1"></i>Del Col</button>
+                            <button type="button" class="btn btn-danger" data-table-action="deleteTable" title="Delete Entire Table"><i class="bi bi-trash me-1"></i>Delete Table</button>
                         </div>
                     </div>
 
@@ -742,8 +924,8 @@
 {% endblock %}
 
 {% block extra_js %}
-<!-- Quill JS CDN -->
-<script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
+<!-- Quill 2.0 JS CDN (native Table module support) -->
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     // -------------------------------------------------------------
@@ -839,11 +1021,12 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
 
-    // Initialize Quill Rich Text Editor with Custom WebP-Enabled Image Handler
+    // Initialize Quill 2.0 Rich Text Editor with Native Table Support & Custom WebP-Enabled Image Handler
     const quill = new Quill('#quillEditorContainer', {
         theme: 'snow',
         placeholder: 'Write your rich blog post article content here...',
         modules: {
+            table: true,
             toolbar: {
                 container: '#quillToolbar',
                 handlers: {
@@ -852,6 +1035,149 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
     });
+
+    const tableModule = quill.getModule('table');
+
+    function getCleanQuillHtml() {
+        if (typeof quill.getSemanticHTML === 'function') {
+            return quill.getSemanticHTML();
+        }
+        return quill.root.innerHTML || '';
+    }
+
+    function loadHtmlIntoQuill(htmlStr) {
+        const clean = (htmlStr || '').trim();
+        if (!clean) {
+            quill.setText('');
+            return;
+        }
+        if (quill.clipboard && typeof quill.clipboard.dangerouslyPasteHTML === 'function') {
+            quill.setText('');
+            quill.clipboard.dangerouslyPasteHTML(0, clean, 'silent');
+        } else {
+            quill.root.innerHTML = clean;
+        }
+    }
+
+    // -------------------------------------------------------------
+    // Interactive Table Picker & Contextual Row/Column Controls
+    // -------------------------------------------------------------
+    const qlTableBtn = document.getElementById('qlTableBtn');
+    const qlTablePopover = document.getElementById('qlTablePopover');
+    const qlTableGrid = document.getElementById('qlTableGrid');
+    const qlTableGridLabel = document.getElementById('qlTableGridLabel');
+    const qlTableRowsInput = document.getElementById('qlTableRowsInput');
+    const qlTableColsInput = document.getElementById('qlTableColsInput');
+    const qlTableCustomInsertBtn = document.getElementById('qlTableCustomInsertBtn');
+    const tableContextBar = document.getElementById('tableContextBar');
+    let savedTableRange = null;
+    let isCodeViewActive = false;
+
+    function highlightTableGrid(rows, cols) {
+        if (!qlTableGrid) return;
+        qlTableGrid.querySelectorAll('.ql-table-grid-cell').forEach((cell) => {
+            const r = Number(cell.dataset.row);
+            const c = Number(cell.dataset.col);
+            cell.classList.toggle('selected', r <= rows && c <= cols);
+        });
+        if (qlTableGridLabel) {
+            qlTableGridLabel.textContent = `${rows} × ${cols}`;
+        }
+        if (qlTableRowsInput) qlTableRowsInput.value = rows;
+        if (qlTableColsInput) qlTableColsInput.value = cols;
+    }
+
+    function insertRichTable(rows, cols) {
+        const safeRows = Math.max(1, Math.min(30, parseInt(rows, 10) || 3));
+        const safeCols = Math.max(1, Math.min(15, parseInt(cols, 10) || 3));
+        if (qlTablePopover) qlTablePopover.classList.remove('open');
+        if (qlTableBtn) qlTableBtn.classList.remove('active');
+
+        quill.focus();
+        if (savedTableRange) {
+            quill.setSelection(savedTableRange.index, savedTableRange.length || 0, 'silent');
+        }
+        if (tableModule && typeof tableModule.insertTable === 'function') {
+            tableModule.insertTable(safeRows, safeCols);
+        }
+        updateTableContextBar();
+        syncContentInput();
+    }
+
+    if (qlTableGrid) {
+        for (let r = 1; r <= 8; r++) {
+            for (let c = 1; c <= 8; c++) {
+                const cell = document.createElement('div');
+                cell.className = 'ql-table-grid-cell';
+                cell.dataset.row = r;
+                cell.dataset.col = c;
+                cell.title = `Insert ${r} × ${c} table`;
+                cell.addEventListener('mouseenter', () => highlightTableGrid(r, c));
+                cell.addEventListener('mousedown', (ev) => {
+                    ev.preventDefault();
+                    insertRichTable(r, c);
+                });
+                qlTableGrid.appendChild(cell);
+            }
+        }
+        highlightTableGrid(3, 3);
+    }
+
+    if (qlTableBtn && qlTablePopover) {
+        qlTableBtn.addEventListener('mousedown', (ev) => {
+            ev.preventDefault();
+            savedTableRange = quill.getSelection() || { index: Math.max(0, quill.getLength() - 1), length: 0 };
+        });
+        qlTableBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const isOpen = qlTablePopover.classList.toggle('open');
+            qlTableBtn.classList.toggle('active', isOpen);
+        });
+        qlTablePopover.addEventListener('click', (ev) => ev.stopPropagation());
+        document.addEventListener('click', () => {
+            qlTablePopover.classList.remove('open');
+            qlTableBtn.classList.remove('active');
+        });
+    }
+
+    if (qlTableCustomInsertBtn) {
+        qlTableCustomInsertBtn.addEventListener('click', () => {
+            insertRichTable(qlTableRowsInput?.value, qlTableColsInput?.value);
+        });
+    }
+
+    function updateTableContextBar() {
+        if (!tableContextBar || !tableModule) return;
+        let inTable = false;
+        try {
+            const range = quill.getSelection();
+            if (range) {
+                const [table] = tableModule.getTable(range);
+                inTable = Boolean(table);
+            }
+        } catch (_err) {
+            inTable = false;
+        }
+        tableContextBar.classList.toggle('visible', inTable && !isCodeViewActive);
+    }
+
+    if (tableContextBar) {
+        tableContextBar.querySelectorAll('[data-table-action]').forEach((btn) => {
+            btn.addEventListener('mousedown', (ev) => ev.preventDefault());
+            btn.addEventListener('click', () => {
+                const action = btn.dataset.tableAction;
+                if (!tableModule || typeof tableModule[action] !== 'function') return;
+                quill.focus();
+                tableModule[action]();
+                updateTableContextBar();
+                syncContentInput();
+            });
+        });
+    }
+
+    quill.on('selection-change', () => updateTableContextBar());
+    quill.root.addEventListener('mouseup', () => setTimeout(updateTableContextBar, 0));
+    quill.root.addEventListener('keyup', () => setTimeout(updateTableContextBar, 0));
 
     // Support Drag & Drop of WebP / image files directly into Quill editor
     quill.root.addEventListener('drop', (e) => {
@@ -875,38 +1201,38 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Populate initial HTML content into Quill
+    // Populate initial HTML content into Quill (preserves tables via clipboard matcher)
     const initialHTML = hiddenInput ? hiddenInput.value : '';
     if (initialHTML) {
-        quill.root.innerHTML = initialHTML;
+        loadHtmlIntoQuill(initialHTML);
         htmlSourceTextarea.value = initialHTML;
     }
 
     // Toggle between Quill Visual Editor and Raw HTML Code View
-    let isCodeViewActive = false;
-
     if (toggleCodeViewBtn) {
         toggleCodeViewBtn.addEventListener('click', () => {
             isCodeViewActive = !isCodeViewActive;
             const quillToolbarEl = document.getElementById('quillToolbar');
             if (isCodeViewActive) {
-                // Switch to Code View: copy latest Quill HTML to Textarea
-                htmlSourceTextarea.value = quill.root.innerHTML;
+                // Switch to Code View: copy clean semantic HTML to Textarea
+                htmlSourceTextarea.value = getCleanQuillHtml();
                 quillWrapper.style.display = 'none';
                 if (quillToolbarEl) quillToolbarEl.style.display = 'none';
+                if (tableContextBar) tableContextBar.classList.remove('visible');
                 htmlSourceWrapper.style.display = 'block';
                 toggleBtnText.textContent = 'Visual Rich Editor';
                 toggleCodeViewBtn.innerHTML = '<i class="bi bi-eye me-1"></i> Visual Rich Editor';
                 toggleCodeViewBtn.classList.replace('btn-outline-secondary', 'btn-outline-primary');
             } else {
-                // Switch to Visual Editor: update Quill with edited HTML source
-                quill.root.innerHTML = htmlSourceTextarea.value;
+                // Switch to Visual Editor: reload HTML source via Quill 2.0 clipboard matcher
+                loadHtmlIntoQuill(htmlSourceTextarea.value);
                 htmlSourceWrapper.style.display = 'none';
                 if (quillToolbarEl) quillToolbarEl.style.display = 'block';
                 quillWrapper.style.display = 'block';
                 toggleBtnText.textContent = 'HTML Code View';
                 toggleCodeViewBtn.innerHTML = '<i class="bi bi-code-slash me-1"></i> HTML Code View';
                 toggleCodeViewBtn.classList.replace('btn-outline-primary', 'btn-outline-secondary');
+                updateTableContextBar();
             }
         });
     }
@@ -1333,7 +1659,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     function getEditorHtmlContent() {
-        const raw = isCodeViewActive ? (htmlSourceTextarea?.value || '') : (quill?.root?.innerHTML || '');
+        const raw = isCodeViewActive ? (htmlSourceTextarea?.value || '') : getCleanQuillHtml();
         const trimmed = raw.trim();
         if (trimmed === '<p><br></p>' || trimmed === '<p></p>') {
             return '';
