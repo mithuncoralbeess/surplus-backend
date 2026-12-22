@@ -1193,6 +1193,28 @@ class Lot(models.Model):
             return self.raw_data.get("category", "") or self.raw_data.get("subcategory", "")
         return ""
 
+    @staticmethod
+    def _get_category_lookup_cache():
+        """
+        Cached in-memory lookup of active/all MainCategory & SubCategory names/IDs (15 min)
+        so Lot.category_id and Lot.main_category_id never execute repeated DB queries.
+        """
+        from django.core.cache import cache
+        key = "lot_category_lookup_map_v1"
+        data = cache.get(key)
+        if data is None:
+            mains = list(MainCategory.objects.values_list("id", "name"))
+            subs = list(SubCategory.objects.values_list("id", "main_category_id", "name"))
+            data = {
+                "mains": mains,
+                "main_by_name": {str(n).strip().lower(): mid for mid, n in mains if n},
+                "sub_by_id": {sid: (mid, n) for sid, mid, n in subs},
+                "sub_by_main_name": {(mid, str(n).strip().lower()): sid for sid, mid, n in subs if n},
+                "sub_by_name": {str(n).strip().lower(): sid for sid, _mid, n in subs if n},
+            }
+            cache.set(key, data, timeout=900)
+        return data
+
     @property
     def category_id(self):
         """Returns the primary subcategory ID for this lot."""
@@ -1213,19 +1235,16 @@ class Lot(models.Model):
                 except (ValueError, TypeError):
                     pass
 
-        # Match subcategory by name in SubCategory table
+        # Match subcategory by name using cached category map (0 DB queries when warm)
         sub_name = self.category_name
         if sub_name:
-            clean_sub = str(sub_name).strip()
-            # If main category is known, prioritize matching within that main category
+            clean_sub_low = str(sub_name).strip().lower()
+            cmap = self._get_category_lookup_cache()
             mid = self.main_category_id
-            if mid:
-                sub = SubCategory.objects.filter(main_category_id=mid, name__iexact=clean_sub).first()
-                if sub:
-                    return sub.id
-            sub = SubCategory.objects.filter(name__iexact=clean_sub).first()
-            if sub:
-                return sub.id
+            if mid and (mid, clean_sub_low) in cmap["sub_by_main_name"]:
+                return cmap["sub_by_main_name"][(mid, clean_sub_low)]
+            if clean_sub_low in cmap["sub_by_name"]:
+                return cmap["sub_by_name"][clean_sub_low]
 
         return None
 
@@ -1263,34 +1282,35 @@ class Lot(models.Model):
                         break
         if not cid and "raw_data" not in self.get_deferred_fields() and isinstance(self.raw_data, dict):
             cid = self.raw_data.get("subcategory_id") or self.raw_data.get("category_id")
+        cmap = self._get_category_lookup_cache()
         if cid:
             try:
-                sub = SubCategory.objects.filter(id=int(cid)).select_related("main_category").first()
-                if sub and sub.main_category_id:
-                    return sub.main_category_id
+                sub_entry = cmap["sub_by_id"].get(int(cid))
+                if sub_entry and sub_entry[0]:
+                    return sub_entry[0]
             except (ValueError, TypeError):
                 pass
 
-        # Match category_name against MainCategory table
+        # Match category_name against cached MainCategory lookup
         cat_name = self.category_name
         raw_main = ""
         if "raw_data" not in self.get_deferred_fields() and isinstance(self.raw_data, dict):
             raw_main = str(self.raw_data.get("main_category") or "").strip()
         names_to_try = [n for n in (raw_main, cat_name) if n]
         for name in names_to_try:
-            main = MainCategory.objects.filter(name__iexact=name).first()
-            if main:
-                return main.id
             name_lower = name.lower()
+            exact_mid = cmap["main_by_name"].get(name_lower)
+            if exact_mid:
+                return exact_mid
             stem = name_lower.rstrip("s")
-            for m in MainCategory.objects.all():
-                m_lower = m.name.lower()
+            for mid, m_name in cmap["mains"]:
+                m_lower = str(m_name or "").lower()
                 if name_lower in m_lower or m_lower in name_lower or (len(stem) >= 4 and stem in m_lower):
-                    return m.id
+                    return mid
                 for word in name_lower.split():
                     w_stem = word.rstrip("s")
                     if len(w_stem) >= 4 and (w_stem in m_lower or word in m_lower):
-                        return m.id
+                        return mid
 
         return None
 
@@ -2163,7 +2183,12 @@ class Product(models.Model):
     @property
     def cover_image(self):
         images = self.get_ordered_images()
-        return images[0] if images else None
+        if not images:
+            return None
+        for img in images:
+            if not getattr(img, "is_video", False):
+                return img
+        return images[0]
 
     @property
     def cover_image_url(self):
@@ -2272,10 +2297,19 @@ class Product(models.Model):
     @property
     def formatted_vendor_id(self):
         if self.vendor:
-            from .models import AdminDetails
-            admin_match = AdminDetails.objects.filter(email__iexact=self.vendor.email).first()
-            if admin_match:
-                return f"ADM-{admin_match.id:04d}"
+            from django.core.cache import cache
+            admin_map = cache.get("admin_email_id_map_v1")
+            if admin_map is None:
+                from .models import AdminDetails
+                admin_map = {
+                    (e or "").strip().lower(): aid
+                    for aid, e in AdminDetails.objects.values_list("id", "email")
+                    if e
+                }
+                cache.set("admin_email_id_map_v1", admin_map, timeout=300)
+            v_email = (self.vendor.email or "").strip().lower()
+            if v_email and v_email in admin_map:
+                return f"ADM-{admin_map[v_email]:04d}"
             return self.vendor.user_id
         if self.vendor_id:
             return f"USR-{self.vendor_id:04d}"
@@ -2353,10 +2387,37 @@ class ProductImage(models.Model):
 
     @property
     def url(self):
+        from django.conf import settings as _dj_settings
+
+        use_remote_storage = bool(getattr(_dj_settings, "USE_R2", False) or getattr(_dj_settings, "USE_S3", False))
         if self.image_url:
             url_str = str(self.image_url).strip()
-            if url_str.startswith("http://") or url_str.startswith("https://") or url_str.startswith("/"):
+            is_presigned_or_s3 = any(
+                k in url_str
+                for k in ("X-Amz-Algorithm", "X-Amz-Credential", "r2.cloudflarestorage.com", "amazonaws.com")
+            )
+            if is_presigned_or_s3:
+                if self.image and use_remote_storage:
+                    try:
+                        return self.image.url
+                    except Exception:
+                        pass
+                from .utils import resolve_media_url
+                return resolve_media_url(url_str)
+            if url_str.startswith("http://") or url_str.startswith("https://"):
                 return url_str
+            if url_str.startswith("/"):
+                if use_remote_storage and self.image:
+                    try:
+                        return self.image.url
+                    except Exception:
+                        pass
+                return url_str
+            if self.image:
+                try:
+                    return self.image.url
+                except Exception:
+                    pass
             return f"/media/products/images/gallery/{url_str}"
         if self.image:
             try:

@@ -872,9 +872,13 @@
                     <tr>
                         <td>
                             <div class="d-flex align-items-center gap-3">
-                                {% with product.images.first as img %}
-                                    {% if img and img.image_url %}
-                                        <img src="{{ img.image_url }}" alt="{{ product.product_name }}" class="product-thumb">
+                                {% with product.cover_image_url as img_url %}
+                                    {% if img_url %}
+                                        <img src="{{ img_url }}" alt="{{ product.product_name }}" class="product-thumb" loading="lazy"
+                                             onerror="this.onerror=null; this.style.display='none'; var ph=this.nextElementSibling; if(ph){ph.style.display='flex';}">
+                                        <div class="product-thumb-placeholder" style="display: none;">
+                                            <i class="bi bi-box"></i>
+                                        </div>
                                     {% else %}
                                         <div class="product-thumb-placeholder">
                                             <i class="bi bi-box"></i>

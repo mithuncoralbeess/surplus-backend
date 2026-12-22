@@ -325,9 +325,10 @@
         <!-- Target Product Summary -->
         <div class="d-flex flex-wrap align-items-center gap-3 bg-white p-3 rounded-3 border mb-3">
             <div class="prod-thumb-box" style="width: 54px; height: 54px;">
-                {% with target_product.images.first as img %}
-                    {% if img and img.image_url %}
-                        <img src="{{ img.image_url }}" alt="{{ target_product.product_name }}" loading="lazy" onerror="this.onerror=null; this.src='https://placehold.co/100x100?text=Product';">
+                {% with target_product.cover_image_url as img_url %}
+                    {% if img_url %}
+                        <img src="{{ img_url }}" alt="{{ target_product.product_name }}" loading="lazy" onerror="this.onerror=null; this.style.display='none'; var ph=this.nextElementSibling; if(ph){ph.style.display='inline-block';}">
+                        <i class="bi bi-box-seam text-secondary fs-4" style="display: none;"></i>
                     {% else %}
                         <i class="bi bi-box-seam text-secondary fs-4"></i>
                     {% endif %}
@@ -383,9 +384,10 @@
                         <td>
                             <div class="d-flex align-items-center gap-2.5">
                                 <div class="prod-thumb-box">
-                                    {% with item.images.first as img %}
-                                        {% if img and img.image_url %}
-                                            <img src="{{ img.image_url }}" alt="{{ item.product_name }}" loading="lazy" onerror="this.onerror=null; this.src='https://placehold.co/100x100?text=Product';">
+                                    {% with item.cover_image_url as img_url %}
+                                        {% if img_url %}
+                                            <img src="{{ img_url }}" alt="{{ item.product_name }}" loading="lazy" onerror="this.onerror=null; this.style.display='none'; var ph=this.nextElementSibling; if(ph){ph.style.display='inline-block';}">
+                                            <i class="bi bi-box-seam text-secondary fs-5" style="display: none;"></i>
                                         {% else %}
                                             <i class="bi bi-box-seam text-secondary fs-5"></i>
                                         {% endif %}
@@ -601,9 +603,10 @@
                                     <td>
                                         <div class="d-flex align-items-center gap-3">
                                             <div class="prod-thumb-box">
-                                                {% with product.images.first as img %}
-                                                    {% if img and img.image_url %}
-                                                        <img src="{{ img.image_url }}" alt="{{ product.product_name }}" loading="lazy" onerror="this.onerror=null; this.src='https://placehold.co/100x100?text=Product';">
+                                                {% with product.cover_image_url as img_url %}
+                                                    {% if img_url %}
+                                                        <img src="{{ img_url }}" alt="{{ product.product_name }}" loading="lazy" onerror="this.onerror=null; this.style.display='none'; var ph=this.nextElementSibling; if(ph){ph.style.display='inline-block';}">
+                                                        <i class="bi bi-box-seam text-secondary fs-5" style="display: none;"></i>
                                                     {% else %}
                                                         <i class="bi bi-box-seam text-secondary fs-5"></i>
                                                     {% endif %}

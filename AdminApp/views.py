@@ -740,9 +740,180 @@ def adminDashBoard(request):
             staff_list = list(AdminDetails.objects.all().order_by("-created_at"))
             cache.set(staff_list_key, staff_list, timeout=900)
 
-    # Cached KPI metrics & stats (300s / 5 minutes)
+    # Cached KPI metrics & chart analytics (900s / 15 minutes; invalidated on Product/Lot mutations)
     stats_cache_key = "admin_dashboard_stats_v8"
+    chart_cache_key = "admin_dashboard_charts_v2"
     stats = cache.get(stats_cache_key)
+    chart_data = cache.get(chart_cache_key)
+
+    if (stats is None or chart_data is None) and connection.vendor == "postgresql":
+        try:
+            from datetime import timedelta
+            now = timezone.now()
+            six_months_ago = now - timedelta(days=180)
+            months_labels = [
+                (now - timedelta(days=i * 30)).strftime("%b %Y")
+                for i in range(5, -1, -1)
+            ]
+            tz_name = str(timezone.get_current_timezone() or "UTC")
+
+            with connection.cursor() as cur:
+                cur.execute(
+                    """
+                    WITH prod_agg AS (
+                        SELECT
+                            COUNT(*) AS total_products,
+                            COALESCE(SUM(quantity) FILTER (WHERE is_active = true), 0) AS active_qty
+                        FROM products
+                    ),
+                    vendor_agg AS (
+                        SELECT
+                            COUNT(*) AS registered_users,
+                            COUNT(*) FILTER (WHERE UPPER(user_type) IN ('BUYER', 'BOTH')) AS buyers_count,
+                            COUNT(*) FILTER (WHERE UPPER(user_type) IN ('SELLER', 'BOTH')) AS sellers_count,
+                            COUNT(*) FILTER (WHERE UPPER(user_type) = 'BUYER') AS only_buyers,
+                            COUNT(*) FILTER (WHERE UPPER(user_type) = 'SELLER') AS only_sellers,
+                            COUNT(*) FILTER (WHERE UPPER(user_type) = 'BOTH') AS dual_users,
+                            COUNT(DISTINCT company_name) FILTER (
+                                WHERE company_name IS NOT NULL AND company_name != ''
+                                  AND LOWER(company_name) NOT IN ('n/a', 'none')
+                            ) AS distinct_companies,
+                            COUNT(*) FILTER (WHERE company_name IS NOT NULL AND company_name != '') AS non_empty_companies
+                        FROM vendor_details
+                    ),
+                    admin_agg AS (
+                        SELECT
+                            COUNT(*) AS total_admins,
+                            COUNT(*) FILTER (WHERE status = true) AS active_admins,
+                            COUNT(*) FILTER (WHERE status = false) AS pending_admins
+                        FROM admin_details
+                    )
+                    SELECT json_build_object(
+                        'stats', json_build_object(
+                            'products', (SELECT total_products FROM prod_agg),
+                            'active_products_qty', (SELECT active_qty FROM prod_agg),
+                            'lot_listings', (SELECT COUNT(*) FROM lots),
+                            'registered_users', (SELECT registered_users FROM vendor_agg),
+                            'buyers', (SELECT buyers_count FROM vendor_agg),
+                            'sellers', (SELECT sellers_count FROM vendor_agg),
+                            'companies', (SELECT distinct_companies FROM vendor_agg),
+                            'total_admins', (SELECT total_admins FROM admin_agg),
+                            'active_admins', (SELECT active_admins FROM admin_agg),
+                            'pending_admins', (SELECT pending_admins FROM admin_agg),
+                            'rfq_requests', (SELECT COUNT(*) FROM rfq_enquiries),
+                            'categories', (SELECT COUNT(*) FROM main_categories),
+                            'subcategories', (SELECT COUNT(*) FROM sub_categories)
+                        ),
+                        'prod_monthly', COALESCE((
+                            SELECT json_object_agg(m_key, cnt) FROM (
+                                SELECT TO_CHAR(DATE_TRUNC('month', created_at AT TIME ZONE %s), 'FMMon YYYY') AS m_key, COUNT(*) AS cnt
+                                FROM products WHERE created_at >= %s
+                                GROUP BY 1
+                            ) pm
+                        ), '{}'::json),
+                        'lot_monthly', COALESCE((
+                            SELECT json_object_agg(m_key, cnt) FROM (
+                                SELECT TO_CHAR(DATE_TRUNC('month', created_at AT TIME ZONE %s), 'FMMon YYYY') AS m_key, COUNT(*) AS cnt
+                                FROM lots WHERE created_at >= %s
+                                GROUP BY 1
+                            ) lm
+                        ), '{}'::json),
+                        'cats', COALESCE((
+                            SELECT json_agg(t) FROM (
+                                SELECT mc.name AS name, COUNT(*) AS cnt
+                                FROM products p JOIN main_categories mc ON p.category_id = mc.id
+                                GROUP BY mc.name ORDER BY cnt DESC LIMIT 6
+                            ) t
+                        ), '[]'::json),
+                        'geos', COALESCE((
+                            SELECT json_agg(t) FROM (
+                                SELECT inventory_country AS country, COUNT(*) AS cnt
+                                FROM products
+                                WHERE inventory_country IS NOT NULL AND inventory_country != ''
+                                GROUP BY inventory_country ORDER BY cnt DESC LIMIT 6
+                            ) t
+                        ), '[]'::json),
+                        'users', (
+                            SELECT json_build_object(
+                                'buyers', only_buyers,
+                                'sellers', only_sellers,
+                                'both', dual_users,
+                                'companies', non_empty_companies
+                            ) FROM vendor_agg
+                        )
+                    )
+                    """,
+                    [tz_name, six_months_ago, tz_name, six_months_ago],
+                )
+                payload = cur.fetchone()[0] or {}
+                if isinstance(payload, str):
+                    import json as _json
+                    payload = _json.loads(payload)
+
+            s_raw = payload.get("stats") or {}
+            products_count = int(s_raw.get("products") or 0)
+            lot_listings_count = int(s_raw.get("lot_listings") or 0)
+            registered_users = int(s_raw.get("registered_users") or 0)
+            buyers_count = int(s_raw.get("buyers") or 0)
+            sellers_count = int(s_raw.get("sellers") or 0)
+            companies_count = int(s_raw.get("companies") or 0)
+            total_admins = int(s_raw.get("total_admins") or 0)
+            active_admins = int(s_raw.get("active_admins") or 0)
+            pending_admins = int(s_raw.get("pending_admins") or 0)
+            rfq_requests_count = int(s_raw.get("rfq_requests") or 0)
+            categories_count = int(s_raw.get("categories") or 0)
+            subcategories_count = int(s_raw.get("subcategories") or 0)
+            active_products_qty = int(s_raw.get("active_products_qty") or 0)
+
+            stats = {
+                "currency": "USD",
+                "total_admins": total_admins,
+                "active_admins": active_admins,
+                "pending_admins": pending_admins,
+                "total_sales_due": "0.00",
+                "total_sales_amount": "0.00",
+                "active_products_qty": f"{active_products_qty:,}" if active_products_qty else "0",
+                "buyers": buyers_count,
+                "sellers": sellers_count,
+                "companies": companies_count,
+                "lot_listings": lot_listings_count,
+                "rfq_requests": rfq_requests_count,
+                "products": products_count,
+                "categories": categories_count,
+                "subcategories": subcategories_count,
+                "registered_users": registered_users,
+                # Backward compatibility aliases
+                "custom_landing_users": buyers_count,
+                "purchase_invoices": lot_listings_count,
+                "sales_invoices": rfq_requests_count,
+            }
+            cache.set(stats_cache_key, stats, timeout=900)
+
+            prod_monthly = payload.get("prod_monthly") or {}
+            lot_monthly = payload.get("lot_monthly") or {}
+            cat_list = payload.get("cats") or []
+            geo_list = payload.get("geos") or []
+            user_agg = payload.get("users") or {}
+
+            chart_data = {
+                "trend_labels": months_labels,
+                "trend_products": [int(prod_monthly.get(lbl, 0) or 0) for lbl in months_labels],
+                "trend_lots": [int(lot_monthly.get(lbl, 0) or 0) for lbl in months_labels],
+                "cat_labels": [c["name"] for c in cat_list],
+                "cat_counts": [int(c["cnt"] or 0) for c in cat_list],
+                "geo_labels": [g["country"] for g in geo_list],
+                "geo_counts": [int(g["cnt"] or 0) for g in geo_list],
+                "user_labels": ["Sellers", "Buyers", "Dual (Buyer+Seller)"],
+                "user_counts": [
+                    int(user_agg.get("sellers") or 0),
+                    int(user_agg.get("buyers") or 0),
+                    int(user_agg.get("both") or 0),
+                ],
+                "user_companies": int(user_agg.get("companies") or 0),
+            }
+            cache.set(chart_cache_key, chart_data, timeout=900)
+        except Exception as e:
+            logger.exception("Failed to query consolidated dashboard metrics: %s", e)
 
     if stats is None:
         query_success = False
@@ -819,10 +990,18 @@ def adminDashBoard(request):
     recent_products = cache.get("admin_dashboard_recent_products")
     if recent_products is None:
         try:
-            from .models import Product
+            from django.db.models import Prefetch
+            from .models import Product, ProductImage
             recent_products = list(
                 Product.objects.select_related("category")
-                .prefetch_related("images")
+                .prefetch_related(
+                    Prefetch(
+                        "images",
+                        queryset=ProductImage.objects.only(
+                            "id", "product_id", "image", "image_url", "is_cover", "is_real_photo", "uploaded_at"
+                        ),
+                    )
+                )
                 .only(
                     "id", "product_id", "product_name", "brand_name",
                     "current_price", "liquidating_price", "currency", "quantity", "is_active",
@@ -835,9 +1014,6 @@ def adminDashBoard(request):
             logger.debug("Failed to fetch recent products for dashboard: %s", e)
             recent_products = []
 
-    # Real-Time Chart Analytics (cached for 900s / 15 minutes; invalidated on Product/Lot mutations)
-    chart_cache_key = "admin_dashboard_charts_v2"
-    chart_data = cache.get(chart_cache_key)
     if chart_data is None:
         try:
             from datetime import timedelta
@@ -850,128 +1026,53 @@ def adminDashBoard(request):
                 m_date = now - timedelta(days=i * 30)
                 months_labels.append(m_date.strftime("%b %Y"))
 
-            if connection.vendor == "postgresql":
-                tz_name = str(timezone.get_current_timezone() or "UTC")
-                with connection.cursor() as cur:
-                    cur.execute(
-                        """
-                        SELECT json_build_object(
-                            'prod_monthly', COALESCE((
-                                SELECT json_object_agg(m_key, cnt) FROM (
-                                    SELECT TO_CHAR(DATE_TRUNC('month', created_at AT TIME ZONE %s), 'FMMon YYYY') AS m_key, COUNT(*) AS cnt
-                                    FROM products WHERE created_at >= %s
-                                    GROUP BY 1
-                                ) pm
-                            ), '{}'::json),
-                            'lot_monthly', COALESCE((
-                                SELECT json_object_agg(m_key, cnt) FROM (
-                                    SELECT TO_CHAR(DATE_TRUNC('month', created_at AT TIME ZONE %s), 'FMMon YYYY') AS m_key, COUNT(*) AS cnt
-                                    FROM lots WHERE created_at >= %s
-                                    GROUP BY 1
-                                ) lm
-                            ), '{}'::json),
-                            'cats', COALESCE((
-                                SELECT json_agg(t) FROM (
-                                    SELECT mc.name AS name, COUNT(*) AS cnt
-                                    FROM products p JOIN main_categories mc ON p.category_id = mc.id
-                                    GROUP BY mc.name ORDER BY cnt DESC LIMIT 6
-                                ) t
-                            ), '[]'::json),
-                            'geos', COALESCE((
-                                SELECT json_agg(t) FROM (
-                                    SELECT inventory_country AS country, COUNT(*) AS cnt
-                                    FROM products
-                                    WHERE inventory_country IS NOT NULL AND inventory_country != ''
-                                    GROUP BY inventory_country ORDER BY cnt DESC LIMIT 6
-                                ) t
-                            ), '[]'::json),
-                            'users', (
-                                SELECT json_build_object(
-                                    'buyers', COUNT(*) FILTER (WHERE UPPER(user_type) = 'BUYER'),
-                                    'sellers', COUNT(*) FILTER (WHERE UPPER(user_type) = 'SELLER'),
-                                    'both', COUNT(*) FILTER (WHERE UPPER(user_type) = 'BOTH'),
-                                    'companies', COUNT(*) FILTER (WHERE company_name IS NOT NULL AND company_name != '')
-                                ) FROM vendor_details
-                            )
-                        )
-                        """,
-                        [tz_name, six_months_ago, tz_name, six_months_ago],
-                    )
-                    payload = cur.fetchone()[0] or {}
-                    if isinstance(payload, str):
-                        import json as _json
-                        payload = _json.loads(payload)
-
-                prod_monthly = payload.get("prod_monthly") or {}
-                lot_monthly = payload.get("lot_monthly") or {}
-                cat_list = payload.get("cats") or []
-                geo_list = payload.get("geos") or []
-                user_agg = payload.get("users") or {}
-
-                chart_data = {
-                    "trend_labels": months_labels,
-                    "trend_products": [int(prod_monthly.get(lbl, 0) or 0) for lbl in months_labels],
-                    "trend_lots": [int(lot_monthly.get(lbl, 0) or 0) for lbl in months_labels],
-                    "cat_labels": [c["name"] for c in cat_list],
-                    "cat_counts": [int(c["cnt"] or 0) for c in cat_list],
-                    "geo_labels": [g["country"] for g in geo_list],
-                    "geo_counts": [int(g["cnt"] or 0) for g in geo_list],
-                    "user_labels": ["Sellers", "Buyers", "Dual (Buyer+Seller)"],
-                    "user_counts": [
-                        int(user_agg.get("sellers") or 0),
-                        int(user_agg.get("buyers") or 0),
-                        int(user_agg.get("both") or 0),
-                    ],
-                    "user_companies": int(user_agg.get("companies") or 0),
-                }
-            else:
-                prod_monthly = {
-                    p["month"].strftime("%b %Y"): p["cnt"]
-                    for p in Product.objects.filter(created_at__gte=six_months_ago)
-                    .annotate(month=TruncMonth("created_at"))
-                    .values("month")
-                    .annotate(cnt=Count("id"))
-                }
-                lot_monthly = {
-                    l["month"].strftime("%b %Y"): l["cnt"]
-                    for l in Lot.objects.filter(created_at__gte=six_months_ago)
-                    .annotate(month=TruncMonth("created_at"))
-                    .values("month")
-                    .annotate(cnt=Count("id"))
-                }
-                trend_products = [prod_monthly.get(lbl, 0) for lbl in months_labels]
-                trend_lots = [lot_monthly.get(lbl, 0) for lbl in months_labels]
-                cat_qs = list(
-                    Product.objects.filter(category__isnull=False)
-                    .values("category__name")
-                    .annotate(cnt=Count("id"))
-                    .order_by("-cnt")[:6]
-                )
-                geo_qs = list(
-                    Product.objects.exclude(inventory_country="")
-                    .exclude(inventory_country__isnull=True)
-                    .values("inventory_country")
-                    .annotate(cnt=Count("id"))
-                    .order_by("-cnt")[:6]
-                )
-                user_agg = VendorDetails.objects.aggregate(
-                    buyers=Count("id", filter=Q(user_type__iexact="BUYER")),
-                    sellers=Count("id", filter=Q(user_type__iexact="SELLER")),
-                    both=Count("id", filter=Q(user_type__iexact="BOTH")),
-                    companies=Count("id", filter=~Q(company_name="") & ~Q(company_name__isnull=True)),
-                )
-                chart_data = {
-                    "trend_labels": months_labels,
-                    "trend_products": trend_products,
-                    "trend_lots": trend_lots,
-                    "cat_labels": [c["category__name"] for c in cat_qs],
-                    "cat_counts": [c["cnt"] for c in cat_qs],
-                    "geo_labels": [g["inventory_country"] for g in geo_qs],
-                    "geo_counts": [g["cnt"] for g in geo_qs],
-                    "user_labels": ["Sellers", "Buyers", "Dual (Buyer+Seller)"],
-                    "user_counts": [user_agg["sellers"] or 0, user_agg["buyers"] or 0, user_agg["both"] or 0],
-                    "user_companies": user_agg["companies"] or 0,
-                }
+            prod_monthly = {
+                p["month"].strftime("%b %Y"): p["cnt"]
+                for p in Product.objects.filter(created_at__gte=six_months_ago)
+                .annotate(month=TruncMonth("created_at"))
+                .values("month")
+                .annotate(cnt=Count("id"))
+            }
+            lot_monthly = {
+                l["month"].strftime("%b %Y"): l["cnt"]
+                for l in Lot.objects.filter(created_at__gte=six_months_ago)
+                .annotate(month=TruncMonth("created_at"))
+                .values("month")
+                .annotate(cnt=Count("id"))
+            }
+            trend_products = [prod_monthly.get(lbl, 0) for lbl in months_labels]
+            trend_lots = [lot_monthly.get(lbl, 0) for lbl in months_labels]
+            cat_qs = list(
+                Product.objects.filter(category__isnull=False)
+                .values("category__name")
+                .annotate(cnt=Count("id"))
+                .order_by("-cnt")[:6]
+            )
+            geo_qs = list(
+                Product.objects.exclude(inventory_country="")
+                .exclude(inventory_country__isnull=True)
+                .values("inventory_country")
+                .annotate(cnt=Count("id"))
+                .order_by("-cnt")[:6]
+            )
+            user_agg = VendorDetails.objects.aggregate(
+                buyers=Count("id", filter=Q(user_type__iexact="BUYER")),
+                sellers=Count("id", filter=Q(user_type__iexact="SELLER")),
+                both=Count("id", filter=Q(user_type__iexact="BOTH")),
+                companies=Count("id", filter=~Q(company_name="") & ~Q(company_name__isnull=True)),
+            )
+            chart_data = {
+                "trend_labels": months_labels,
+                "trend_products": trend_products,
+                "trend_lots": trend_lots,
+                "cat_labels": [c["category__name"] for c in cat_qs],
+                "cat_counts": [c["cnt"] for c in cat_qs],
+                "geo_labels": [g["inventory_country"] for g in geo_qs],
+                "geo_counts": [g["cnt"] for g in geo_qs],
+                "user_labels": ["Sellers", "Buyers", "Dual (Buyer+Seller)"],
+                "user_counts": [user_agg["sellers"] or 0, user_agg["buyers"] or 0, user_agg["both"] or 0],
+                "user_companies": user_agg["companies"] or 0,
+            }
             cache.set(chart_cache_key, chart_data, timeout=900)
         except Exception as e:
             logger.exception("Failed to build dashboard charts data: %s", e)
@@ -4128,8 +4229,19 @@ def lot_enquiry_detail_view(request, enquiry_id):
     vendor_is_admin_acct = False
     if vendor and vendor.email:
         v_email_low = vendor.email.strip().lower()
-        if v_email_low in admin_emails_set or AdminDetails.objects.filter(email__iexact=v_email_low).exists():
+        if v_email_low in admin_emails_set:
             vendor_is_admin_acct = True
+        else:
+            admin_map = cache.get("admin_email_id_map_v1")
+            if admin_map is None:
+                admin_map = {
+                    (e or "").strip().lower(): aid
+                    for aid, e in AdminDetails.objects.values_list("id", "email")
+                    if e
+                }
+                cache.set("admin_email_id_map_v1", admin_map, timeout=300)
+            if v_email_low in admin_map:
+                vendor_is_admin_acct = True
 
     raw_seller_name = _clean_val(combined_raw.get("seller_name") or combined_raw.get("contact_person"))
     raw_seller_phone = _clean_val(combined_raw.get("seller_phone"))
@@ -5637,13 +5749,24 @@ def newsletter_enquiries_view(request):
 
     filtered_qs = filtered_qs.order_by("-created_at")
 
-    # Map latest sent issue and total unique blogs sent per subscriber using lightweight tuples
+    # Map latest sent issue, sent blogs count, and current issue metadata in ONE single query
+    local_now = timezone.localtime()
+    issue_month_key = local_now.strftime("%Y-%m")
+    issue_month_label = local_now.strftime("%B %Y").upper()
+    existing_issue = None
+    prior_months_set = set()
+
     dispatch_stats = {}
     for sub_id, raw_email, issue_num, issue_month, blog_ids in (
         NewsletterDispatchLog.objects.filter(status="SENT")
         .order_by("-sent_at")
         .values_list("subscriber_id", "email", "issue_number", "issue_month", "blog_ids")
     ):
+        if issue_month == issue_month_key and issue_num and int(issue_num) > 0 and existing_issue is None:
+            existing_issue = int(issue_num)
+        elif issue_month and issue_month != issue_month_key:
+            prior_months_set.add(issue_month)
+
         norm_email = (raw_email or "").strip().lower()
         if not norm_email or sub_id is None:
             continue
@@ -5655,6 +5778,14 @@ def newsletter_enquiries_view(request):
             }
         if isinstance(blog_ids, list):
             dispatch_stats[stat_key]["blog_ids"].update(blog_ids)
+
+    issue_num_int = existing_issue if existing_issue else (len(prior_months_set) + 1)
+    current_issue_meta = {
+        "issue_number": f"{issue_num_int:03d}",
+        "issue_number_int": issue_num_int,
+        "issue_month_key": issue_month_key,
+        "issue_month_label": issue_month_label,
+    }
 
     subscribers_list = []
     for item in filtered_qs:
@@ -5686,8 +5817,6 @@ def newsletter_enquiries_view(request):
             "time": timezone.localtime(item.created_at).strftime("%I:%M %p").lower() if item.created_at else "",
             "created_at": item.created_at,
         })
-
-    current_issue_meta = EmailService.get_newsletter_issue_metadata()
 
     context = {
         "admin": admin_user,
@@ -6263,8 +6392,8 @@ def whatsapp_command_center_view(request):
     active_tab = request.GET.get("tab", "broadcast").strip().lower()
     preselected_lot_id = request.GET.get("lot_id", "").strip()
 
-    # Active Lots available for broadcast (defer massive JSON blobs to avoid multi-MB wire transfers)
-    deferred_lot_fields = ("raw_data", "third_party_documents", "excluded_export_countries")
+    # Active Lots available for broadcast (defer massive JSON/text blobs to avoid multi-MB wire transfers)
+    deferred_lot_fields = ("raw_data", "third_party_documents", "excluded_export_countries", "description")
     active_lots = list(
         Lot.objects.filter(is_active=True)
         .defer(*deferred_lot_fields)
@@ -6324,19 +6453,31 @@ def whatsapp_command_center_view(request):
     inbound_qs = list(WhatsAppInboundMessage.objects.all().order_by("-created_at")[:60])
     recent_broadcasts = list(WhatsAppBroadcast.objects.all().order_by("-created_at")[:30])
 
-    # API Configuration
-    config = WhatsAppApiConfig.get_config()
+    # API Configuration (cached 5m)
+    config = cache.get("wa_api_config_v1")
+    if config is None:
+        config = WhatsAppApiConfig.get_config()
+        cache.set("wa_api_config_v1", config, timeout=300)
 
-    # Consolidate 4 KPI count queries into a single DB roundtrip
-    with connection.cursor() as cur:
-        cur.execute("""
-            SELECT
-                (SELECT COUNT(*) FROM whatsapp_alert_subscribers),
-                (SELECT COUNT(*) FROM whatsapp_alert_subscribers WHERE is_active = true),
-                (SELECT COUNT(*) FROM whatsapp_broadcasts),
-                (SELECT COUNT(*) FROM whatsapp_inbound_messages WHERE status = 'NEW')
-        """)
-        wa_row = cur.fetchone() or (0, 0, 0, 0)
+    # Consolidate 4 KPI count queries into a single DB roundtrip (cached 60s)
+    wa_stats = cache.get("wa_dashboard_stats_v1")
+    if wa_stats is None:
+        with connection.cursor() as cur:
+            cur.execute("""
+                SELECT
+                    (SELECT COUNT(*) FROM whatsapp_alert_subscribers),
+                    (SELECT COUNT(*) FROM whatsapp_alert_subscribers WHERE is_active = true),
+                    (SELECT COUNT(*) FROM whatsapp_broadcasts),
+                    (SELECT COUNT(*) FROM whatsapp_inbound_messages WHERE status = 'NEW')
+            """)
+            wa_row = cur.fetchone() or (0, 0, 0, 0)
+        wa_stats = {
+            "total_subscribers": wa_row[0] or 0,
+            "active_subscribers": wa_row[1] or 0,
+            "total_broadcasts": wa_row[2] or 0,
+            "pending_inbound": wa_row[3] or 0,
+        }
+        cache.set("wa_dashboard_stats_v1", wa_stats, timeout=60)
 
     # Standard Categories list
     standard_categories = [
@@ -6366,12 +6507,7 @@ def whatsapp_command_center_view(request):
         "recent_broadcasts": recent_broadcasts,
         "config": config,
         "standard_categories": standard_categories,
-        "stats": {
-            "total_subscribers": wa_row[0] or 0,
-            "active_subscribers": wa_row[1] or 0,
-            "total_broadcasts": wa_row[2] or 0,
-            "pending_inbound": wa_row[3] or 0,
-        },
+        "stats": wa_stats,
         "page_title": "WhatsApp Liquidation Command Center",
         "page_subtitle": "Two-Way Deal Broadcasts, Assisted Seller Intake & Buyer Alert Dispatcher",
     }
@@ -6654,6 +6790,7 @@ def whatsapp_subscriber_toggle_api(request, sub_id):
     sub = get_object_or_404(WhatsAppAlertSubscriber, id=sub_id)
     sub.is_active = not sub.is_active
     sub.save(update_fields=["is_active", "updated_at"])
+    cache.delete("wa_dashboard_stats_v1")
     return JsonResponse({"success": True, "is_active": sub.is_active})
 
 
@@ -6667,6 +6804,7 @@ def whatsapp_subscriber_delete_api(request, sub_id):
     from .models import WhatsAppAlertSubscriber
     sub = get_object_or_404(WhatsAppAlertSubscriber, id=sub_id)
     sub.delete()
+    cache.delete("wa_dashboard_stats_v1")
     return JsonResponse({"success": True, "message": "Subscriber removed."})
 
 
@@ -6754,6 +6892,7 @@ def whatsapp_config_update_api(request):
     cfg.webhook_verify_token = data.get("webhook_verify_token", "").strip() or cfg.webhook_verify_token
     cfg.default_business_phone = data.get("default_business_phone", "").strip() or cfg.default_business_phone
     cfg.save()
+    cache.delete("wa_api_config_v1")
 
     return JsonResponse({
         "success": True,
@@ -7326,13 +7465,23 @@ def expired_products_view(request):
                 pass
         products_qs = products_qs.filter(prod_filter)
 
-    # Global KPI counts across all products
-    counts = {
-        "expired": Product.objects.filter(expiry_date__lt=today).count(),
-        "soon": Product.objects.filter(expiry_date__gte=today, expiry_date__lte=today + datetime.timedelta(days=30)).count(),
-        "active_expired": Product.objects.filter(expiry_date__lt=today, is_active=True).count(),
-        "total_monitored": Product.objects.filter(expiry_date__isnull=False).count(),
-    }
+    # Global KPI counts across all products (single aggregate query, cached 5m)
+    counts = cache.get("expired_products_kpis_v1")
+    if counts is None:
+        soon_cutoff = today + datetime.timedelta(days=30)
+        exp_agg = Product.objects.aggregate(
+            expired=Count("id", filter=Q(expiry_date__lt=today)),
+            soon=Count("id", filter=Q(expiry_date__gte=today, expiry_date__lte=soon_cutoff)),
+            active_expired=Count("id", filter=Q(expiry_date__lt=today, is_active=True)),
+            total_monitored=Count("id", filter=Q(expiry_date__isnull=False)),
+        )
+        counts = {
+            "expired": exp_agg["expired"] or 0,
+            "soon": exp_agg["soon"] or 0,
+            "active_expired": exp_agg["active_expired"] or 0,
+            "total_monitored": exp_agg["total_monitored"] or 0,
+        }
+        cache.set("expired_products_kpis_v1", counts, timeout=300)
 
     paginator = Paginator(products_qs, 25)
     try:
@@ -7481,49 +7630,44 @@ def similar_products_view(request):
             target_product = None
             similar_matches = []
 
-    # KPI counts across catalog
-    dupe_model_groups_count = (
-        Product.objects.exclude(model_no="")
-        .exclude(model_no__isnull=True)
-        .values("model_no")
-        .annotate(c=Count("id"))
-        .filter(c__gt=1)
-        .count()
-    )
+    # KPI counts across catalog (consolidated & cached 5m; invalidated on Product mutations)
+    counts = cache.get("similar_products_kpis_v1")
+    if counts is None:
+        model_dupe_rows = list(
+            Product.objects.exclude(model_no="")
+            .exclude(model_no__isnull=True)
+            .values("model_no")
+            .annotate(c=Count("id"), min_p=Min("liquidating_price"), max_p=Max("liquidating_price"))
+            .filter(c__gt=1)
+        )
+        dupe_model_groups_count = len(model_dupe_rows)
+        dupe_model_items_count = sum(r["c"] for r in model_dupe_rows)
+        variance_groups_count = sum(
+            1 for r in model_dupe_rows
+            if r["min_p"] is not None and r["max_p"] is not None and r["min_p"] < r["max_p"]
+        )
+        brand_clusters_count = (
+            Product.objects.exclude(brand_name="")
+            .exclude(brand_name__isnull=True)
+            .values("brand_name", "category")
+            .annotate(c=Count("id"))
+            .filter(c__gt=1)
+            .count()
+        )
+        counts = {
+            "dupe_groups": dupe_model_groups_count,
+            "dupe_items": dupe_model_items_count,
+            "variance_groups": variance_groups_count,
+            "brand_clusters": brand_clusters_count,
+        }
+        cache.set("similar_products_kpis_v1", counts, timeout=300)
 
-    dupe_model_items_count = sum(
-        Product.objects.exclude(model_no="")
-        .exclude(model_no__isnull=True)
-        .values("model_no")
-        .annotate(c=Count("id"))
-        .filter(c__gt=1)
-        .values_list("c", flat=True)
+    from django.db.models import Prefetch
+    from .models import ProductImage
+    img_prefetch = Prefetch(
+        "images",
+        queryset=ProductImage.objects.only("id", "product_id", "image", "image_url", "is_cover", "is_real_photo", "uploaded_at"),
     )
-
-    variance_groups_count = (
-        Product.objects.exclude(model_no="")
-        .exclude(model_no__isnull=True)
-        .values("model_no")
-        .annotate(c=Count("id"), min_p=Min("liquidating_price"), max_p=Max("liquidating_price"))
-        .filter(c__gt=1, min_p__lt=F("max_p"))
-        .count()
-    )
-
-    brand_clusters_count = (
-        Product.objects.exclude(brand_name="")
-        .exclude(brand_name__isnull=True)
-        .values("brand_name", "category")
-        .annotate(c=Count("id"))
-        .filter(c__gt=1)
-        .count()
-    )
-
-    counts = {
-        "dupe_groups": dupe_model_groups_count,
-        "dupe_items": dupe_model_items_count,
-        "variance_groups": variance_groups_count,
-        "brand_clusters": brand_clusters_count,
-    }
 
     cluster_list = []
 
@@ -7554,15 +7698,29 @@ def similar_products_view(request):
         except EmptyPage:
             page_obj = paginator.page(paginator.num_pages)
 
-        for g in page_obj:
+        page_groups = list(page_obj)
+        grouped_prods = {}
+        if page_groups:
+            pair_q = Q()
+            for g in page_groups:
+                pair_q |= Q(brand_name__iexact=g["brand_name"], category_id=g["category_id"])
+            batch_prods = (
+                Product.objects.filter(pair_q)
+                .select_related("vendor", "category", "admin")
+                .prefetch_related(img_prefetch)
+                .defer("description", "warranty_attachment", "third_party_documents")
+                .order_by("-created_at")
+            )
+            for p in batch_prods:
+                k = ((p.brand_name or "").strip().lower(), p.category_id)
+                bucket = grouped_prods.setdefault(k, [])
+                if len(bucket) < 10:
+                    bucket.append(p)
+
+        for g in page_groups:
             b_name = g["brand_name"]
             c_name = g["category__name"]
-            prods = list(
-                Product.objects.filter(brand_name__iexact=b_name, category_id=g["category_id"])
-                .select_related("vendor", "category", "admin")
-                .prefetch_related("images")
-                .order_by("-created_at")[:10]
-            )
+            prods = grouped_prods.get(((b_name or "").strip().lower(), g["category_id"]), [])
             cluster_list.append({
                 "type": "brand_cluster",
                 "title": f"{b_name} ({c_name or 'Uncategorized'})",
@@ -7604,14 +7762,26 @@ def similar_products_view(request):
         except EmptyPage:
             page_obj = paginator.page(paginator.num_pages)
 
-        for g in page_obj:
-            m_no = g["model_no"]
-            prods = list(
-                Product.objects.filter(model_no__iexact=m_no)
+        page_groups = list(page_obj)
+        grouped_prods = {}
+        if page_groups:
+            model_q = Q()
+            for g in page_groups:
+                model_q |= Q(model_no__iexact=g["model_no"])
+            batch_prods = (
+                Product.objects.filter(model_q)
                 .select_related("vendor", "category", "admin")
-                .prefetch_related("images")
+                .prefetch_related(img_prefetch)
+                .defer("description", "warranty_attachment", "third_party_documents")
                 .order_by("liquidating_price")
             )
+            for p in batch_prods:
+                k = (p.model_no or "").strip().lower()
+                grouped_prods.setdefault(k, []).append(p)
+
+        for g in page_groups:
+            m_no = g["model_no"]
+            prods = grouped_prods.get((m_no or "").strip().lower(), [])
             cluster_list.append({
                 "type": "model_variance",
                 "title": f"Model: {m_no}",
@@ -7654,14 +7824,26 @@ def similar_products_view(request):
         except EmptyPage:
             page_obj = paginator.page(paginator.num_pages)
 
-        for g in page_obj:
-            m_no = g["model_no"]
-            prods = list(
-                Product.objects.filter(model_no__iexact=m_no)
+        page_groups = list(page_obj)
+        grouped_prods = {}
+        if page_groups:
+            model_q = Q()
+            for g in page_groups:
+                model_q |= Q(model_no__iexact=g["model_no"])
+            batch_prods = (
+                Product.objects.filter(model_q)
                 .select_related("vendor", "category", "admin")
-                .prefetch_related("images")
+                .prefetch_related(img_prefetch)
+                .defer("description", "warranty_attachment", "third_party_documents")
                 .order_by("liquidating_price", "-created_at")
             )
+            for p in batch_prods:
+                k = (p.model_no or "").strip().lower()
+                grouped_prods.setdefault(k, []).append(p)
+
+        for g in page_groups:
+            m_no = g["model_no"]
+            prods = grouped_prods.get((m_no or "").strip().lower(), [])
             cluster_list.append({
                 "type": "model_duplicate",
                 "title": f"Model: {m_no}",
@@ -7676,9 +7858,11 @@ def similar_products_view(request):
                 "products": prods,
             })
 
-    all_categories = (
-        MainCategory.objects.filter(is_active=True).values_list("name", flat=True).distinct()
-    )
+    cached_cats = cache.get("main_categories_with_subcats")
+    if cached_cats is None:
+        cached_cats = list(MainCategory.objects.prefetch_related("subcategories").all())
+        cache.set("main_categories_with_subcats", cached_cats, timeout=900)
+    all_categories = sorted({c.name for c in cached_cats if getattr(c, "is_active", True) and c.name})
 
     context = {
         "admin": admin_user,
@@ -7688,7 +7872,7 @@ def similar_products_view(request):
         "counts": counts,
         "search_query": search_query,
         "category_filter": category_filter,
-        "categories": sorted(list(all_categories)),
+        "categories": all_categories,
         "target_product": target_product,
         "similar_matches": similar_matches,
         "page_title": "Similar & Duplicate Products",
@@ -7875,19 +8059,25 @@ def add_product_view(request):
 
     admin_uid = f"ADM-{admin_user.id:04d}"
 
-    main_categories = MainCategory.objects.filter(is_active=True).order_by("name")
-    subcategories_qs = SubCategory.objects.filter(is_active=True).select_related("main_category").order_by("name")
+    cached_cats = cache.get("main_categories_with_subcats")
+    if cached_cats is None:
+        cached_cats = list(MainCategory.objects.prefetch_related("subcategories").all())
+        cache.set("main_categories_with_subcats", cached_cats, timeout=900)
 
-    # Group subcategories by main_category_id for fast client-side cascading dropdown
+    main_categories = sorted(
+        [c for c in cached_cats if getattr(c, "is_active", True)],
+        key=lambda c: (c.name or "").lower(),
+    )
+
+    # Group active subcategories by main_category_id for fast client-side cascading dropdown
     subcategories_map = {}
-    for sub in subcategories_qs:
-        if sub.main_category_id:
-            if sub.main_category_id not in subcategories_map:
-                subcategories_map[sub.main_category_id] = []
-            subcategories_map[sub.main_category_id].append({
-                "id": sub.id,
-                "name": sub.name,
-            })
+    for mc in main_categories:
+        active_subs = sorted(
+            [s for s in mc.subcategories.all() if getattr(s, "is_active", True)],
+            key=lambda s: (s.name or "").lower(),
+        )
+        if active_subs:
+            subcategories_map[mc.id] = [{"id": s.id, "name": s.name} for s in active_subs]
     subcategories_json = json.dumps(subcategories_map)
 
     REASON_TO_SELL_OPTIONS = [
@@ -9547,12 +9737,13 @@ def brands_management_view(request):
             Q(name__icontains=search_query) | Q(alt_text__icontains=search_query) | Q(redirect_link__icontains=search_query)
         )
 
-    total_brands_count = Brand.objects.count()
+    brands_list = list(brands_qs)
+    total_brands_count = Brand.objects.count() if search_query else len(brands_list)
 
     context = {
         "admin": admin_user,
         "is_super_admin": admin_user.account_type == "SuperAdmin" or admin_user.email == "super@gmail.com",
-        "brands": brands_qs,
+        "brands": brands_list,
         "editing_brand": editing_brand,
         "search_query": search_query,
         "total_brands_count": total_brands_count,
@@ -10161,19 +10352,24 @@ def admin_auction_detail_view(request, auction_id):
     if not admin_user:
         return redirect("admin_login_page")
 
-    from .models import Auction
+    from django.db.models import Prefetch
+    from .models import Auction, AuctionBid
 
+    bids_prefetch = Prefetch(
+        "bids",
+        queryset=AuctionBid.objects.select_related("bidder").order_by("-created_at"),
+    )
     try:
         if str(auction_id).isdigit():
-            auction = Auction.objects.select_related("category", "vendor", "winner").prefetch_related("images", "bids").get(id=int(auction_id))
+            auction = Auction.objects.select_related("category", "vendor", "winner").prefetch_related("images", bids_prefetch).get(id=int(auction_id))
         else:
-            auction = Auction.objects.select_related("category", "vendor", "winner").prefetch_related("images", "bids").get(auction_id=auction_id)
+            auction = Auction.objects.select_related("category", "vendor", "winner").prefetch_related("images", bids_prefetch).get(auction_id=auction_id)
     except Auction.DoesNotExist:
         from django.http import Http404
         raise Http404("Auction listing not found")
 
     auction.sync_status()
-    bids = auction.bids.select_related("bidder").order_by("-created_at")
+    bids = list(auction.bids.all())
 
     context = {
         "admin": admin_user,
@@ -10248,31 +10444,40 @@ def product_collections_view(request):
     if not admin_user:
         return redirect("admin_login_page")
 
-    from .models import Product
-    from django.db.models import Case, When, Value, IntegerField
+    from .models import Product, ProductImage
+    from django.db.models import Prefetch
 
     deferred_prod_fields = ("description", "dimensions", "warranty_attachment", "third_party_documents")
+    img_prefetch = Prefetch(
+        "images",
+        queryset=ProductImage.objects.only("id", "product_id", "image", "image_url", "is_cover", "is_real_photo", "uploaded_at"),
+    )
     approved_base = (
         Product.objects.filter(enquiry_status__iexact="APPROVED")
         .select_related("category")
-        .prefetch_related("images")
+        .prefetch_related(img_prefetch)
         .defer(*deferred_prod_fields)
     )
 
-    def _ordered_collection(flag_name, order_field):
-        return list(
-            approved_base.filter(**{flag_name: True}).annotate(
-                order_priority=Case(
-                    When(**{order_field: 0}, then=Value(999999)),
-                    default=order_field,
-                    output_field=IntegerField(),
-                )
-            ).order_by("order_priority", "-created_at")
+    # Fetch all collection-tagged products in ONE query instead of 3 separate queries
+    tagged_products = list(
+        approved_base.filter(
+            Q(is_featured=True) | Q(is_best_selling=True) | Q(is_new_arrival=True)
+        )
+    )
+
+    def _sort_collection(items, order_field):
+        return sorted(
+            items,
+            key=lambda p: (
+                getattr(p, order_field, 0) or 999999,
+                -(p.created_at.timestamp() if p.created_at else 0),
+            ),
         )
 
-    featured_list = _ordered_collection("is_featured", "featured_order")
-    best_selling_list = _ordered_collection("is_best_selling", "best_selling_order")
-    new_arrivals_list = _ordered_collection("is_new_arrival", "new_arrival_order")
+    featured_list = _sort_collection([p for p in tagged_products if p.is_featured], "featured_order")
+    best_selling_list = _sort_collection([p for p in tagged_products if p.is_best_selling], "best_selling_order")
+    new_arrivals_list = _sort_collection([p for p in tagged_products if p.is_new_arrival], "new_arrival_order")
     all_catalog_list = list(approved_base.order_by("-created_at")[:100])
     total_approved_count = (
         len(all_catalog_list)

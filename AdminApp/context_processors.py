@@ -21,9 +21,11 @@ def _get_system_and_popup_settings():
             if not sys_settings:
                 sys_settings, _ = SystemSettings.objects.get_or_create(id=1)
 
-            popup_setting = PopupSetting.objects.filter(id=1).first()
-            if not popup_setting:
-                popup_setting, _ = PopupSetting.objects.get_or_create(id=1)
+            popup_setting = None
+            if sys_settings.is_maintenance_mode:
+                popup_setting = PopupSetting.objects.filter(id=1).first()
+                if not popup_setting:
+                    popup_setting, _ = PopupSetting.objects.get_or_create(id=1)
 
             data = {
                 "is_maintenance_mode": sys_settings.is_maintenance_mode,
@@ -52,14 +54,27 @@ def _get_global_pending_counts():
         try:
             with connection.cursor() as cur:
                 cur.execute("""
+                    WITH contact_counts AS (
+                        SELECT
+                            COUNT(*) FILTER (
+                                WHERE status IN ('pending', 'PENDING')
+                                  AND enquiry_type NOT ILIKE '%Newsletter%'
+                                  AND message NOT ILIKE '%Newsletter%'
+                            ) AS pending_general,
+                            COUNT(*) FILTER (
+                                WHERE enquiry_type ILIKE '%Newsletter%'
+                                   OR message ILIKE '%Newsletter%'
+                            ) AS total_newsletter
+                        FROM contact_us_enquiries
+                    )
                     SELECT 
                         (SELECT COUNT(*) FROM lots WHERE enquiry_status IN ('pending', 'PENDING')),
                         (SELECT COUNT(*) FROM products WHERE enquiry_status IN ('pending', 'PENDING')),
                         (SELECT COUNT(*) FROM rfq_enquiries WHERE status IN ('pending', 'PENDING')),
-                        (SELECT COUNT(*) FROM contact_us_enquiries WHERE status IN ('pending', 'PENDING') AND (enquiry_type NOT ILIKE '%Newsletter%' AND message NOT ILIKE '%Newsletter%')),
+                        (SELECT pending_general FROM contact_counts),
                         (SELECT COUNT(*) FROM sourcing_enquiries WHERE status IN ('pending', 'PENDING')),
                         (SELECT COUNT(*) FROM regional_enquiries WHERE status IN ('pending', 'PENDING')),
-                        (SELECT COUNT(*) FROM contact_us_enquiries WHERE enquiry_type ILIKE '%Newsletter%' OR message ILIKE '%Newsletter%'),
+                        (SELECT total_newsletter FROM contact_counts),
                         (SELECT COUNT(*) FROM assistance_enquiries WHERE status IN ('pending', 'PENDING'))
                 """)
                 row = cur.fetchone()

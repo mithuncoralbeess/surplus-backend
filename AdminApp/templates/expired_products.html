@@ -313,12 +313,12 @@
                     <label for="statusSelect" class="text-secondary small fw-semibold text-nowrap">Status:</label>
                     <select id="statusSelect" class="form-select form-select-sm" style="min-width: 140px;"
                         onchange="applyFilters()">
-                        <option value="all" {% if status_filter=='all' %}selected{% endif %}>All Statuses</option>
-                        <option value="approved" {% if status_filter=='approved' %}selected{% endif %}>Approved Only
+                        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Statuses</option>
+                        <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved Only
                         </option>
-                        <option value="pending" {% if status_filter=='pending' %}selected{% endif %}>Pending Only
+                        <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending Only
                         </option>
-                        <option value="declined" {% if status_filter=='declined' %}selected{% endif %}>Declined Only
+                        <option value="declined" {% if status_filter == 'declined' %}selected{% endif %}>Declined Only
                         </option>
                     </select>
                 </div>
@@ -397,11 +397,12 @@
                                 <td>
                                     <div class="d-flex align-items-center gap-3">
                                         <div class="prod-thumb-box">
-                                            {% with product.images.first as img %}
-                                            {% if img and img.image_url %}
-                                            <img src="{{ img.image_url }}" alt="{{ product.product_name }}"
+                                            {% with product.cover_image_url as img_url %}
+                                            {% if img_url %}
+                                            <img src="{{ img_url }}" alt="{{ product.product_name }}"
                                                 loading="lazy"
-                                                onerror="this.onerror=null; this.src='https://placehold.co/100x100?text=Product';">
+                                                onerror="this.onerror=null; this.style.display='none'; var ph=this.nextElementSibling; if(ph){ph.style.display='inline-block';}">
+                                            <i class="bi bi-box-seam text-secondary fs-5" style="display: none;"></i>
                                             {% else %}
                                             <i class="bi bi-box-seam text-secondary fs-5"></i>
                                             {% endif %}
@@ -638,9 +639,10 @@
                             {% endif %}
 
                             {% for p in page_obj.paginator.page_range %}
-                            {% if p >= page_obj.number|add:"-2" and p <= page_obj.number|add:"2" %} {% if
-                                p==page_obj.number %} <li class="page-item active">
-                                <span class="page-link rounded-circle fw-bold px-3 py-1">{{ p }}</span>
+                            {% if p >= page_obj.number|add:"-2" and p <= page_obj.number|add:"2" %}
+                                {% if p == page_obj.number %}
+                                <li class="page-item active">
+                                    <span class="page-link rounded-circle fw-bold px-3 py-1">{{ p }}</span>
                                 </li>
                                 {% else %}
                                 <li class="page-item">

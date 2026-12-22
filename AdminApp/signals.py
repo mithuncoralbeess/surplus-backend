@@ -46,6 +46,8 @@ def _invalidate_product_or_lot_caches(kind="all"):
             "all_products_categories_list",
             "all_products_countries_list",
             "price_control_brands",
+            "similar_products_kpis_v1",
+            "expired_products_kpis_v1",
             "rpt_prod_cats",
             "rpt_prod_countries",
             "rpt_tbl_stats_products_v1",
