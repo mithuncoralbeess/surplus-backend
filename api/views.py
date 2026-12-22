@@ -4556,9 +4556,17 @@ def get_public_products_list(request):
         qs = qs  # New Arrivals are determined by approved date (date_approved), not restricted to manual flag
         order_field = "new_arrival_order"
 
-    cat = request.GET.get("category")
-    if cat:
-        qs = qs.filter(Q(category__slug=cat) | Q(category__name__iexact=cat))
+    cat = (request.GET.get("category") or "").strip()
+    if cat and cat.lower() not in ("all", "all categories", "any"):
+        cat_q = (
+            Q(category__slug__iexact=cat)
+            | Q(category__name__iexact=cat)
+            | Q(subcategory__slug__iexact=cat)
+            | Q(subcategory__name__iexact=cat)
+        )
+        if cat.isdigit():
+            cat_q |= Q(category_id=int(cat)) | Q(subcategory_id=int(cat))
+        qs = qs.filter(cat_q)
 
     product_code_q = (request.GET.get("product_code") or request.GET.get("code") or "").strip()
     if product_code_q:
@@ -4638,12 +4646,48 @@ def get_public_products_list(request):
     except Exception:
         page_obj = paginator.page(1)
 
+    # Available active categories for the current collection (cached 60s, versioned)
+    available_categories = []
+    if not vendor_param:
+        cat_cache_key = f"api_pub_prod_cats_v1_{get_catalog_cache_version()}_{collection or 'all'}"
+        available_categories = cache.get(cat_cache_key)
+        if available_categories is None:
+            from django.db.models import Count as _Count
+            cat_base = Product.objects.filter(
+                is_active=True,
+                enquiry_status__iexact="APPROVED",
+                category__isnull=False,
+                category__is_active=True,
+            )
+            if collection in ("featured", "featured_deals", "featured-deals"):
+                cat_base = cat_base.filter(is_featured=True)
+            elif collection in ("best_selling", "best-selling", "bestseller", "best_seller"):
+                cat_base = cat_base.filter(is_best_selling=True)
+            cat_rows = (
+                cat_base.values("category__id", "category__name", "category__slug")
+                .annotate(count=_Count("id"))
+                .order_by("-count", "category__name")
+            )
+            available_categories = [
+                {
+                    "id": row["category__id"],
+                    "name": row["category__name"],
+                    "slug": row["category__slug"] or row["category__name"],
+                    "count": row["count"],
+                }
+                for row in cat_rows
+                if row.get("category__name")
+            ]
+            cache.set(cat_cache_key, available_categories, timeout=60)
+
     resp_data = {
         "success": True,
         "count": paginator.count,
         "total_pages": paginator.num_pages,
         "current_page": page_obj.number,
         "collection": collection or "all",
+        "category": cat or "all",
+        "available_categories": available_categories,
         "products": [_serialize_product_summary(p) for p in page_obj],
     }
     if cache_key:
@@ -4661,20 +4705,50 @@ def get_homepage_collections(request):
     """
     from django.core.cache import cache
     from AdminApp.utils import get_catalog_cache_version
-    cache_key = f"api_pub_homepage_collections_v5_{get_catalog_cache_version()}"
+    cat = (request.GET.get("category") or "").strip()
+    cat_key = cat.lower() if (cat and cat.lower() not in ("all", "all categories", "any")) else "all"
+    cache_key = f"api_pub_homepage_collections_v6_{get_catalog_cache_version()}_{cat_key}"
     cached = cache.get(cache_key)
     if cached is not None:
         return _no_cache_response(cached, status.HTTP_200_OK)
 
     from AdminApp.models import Product, ProductImage
-    from django.db.models import Case, When, Value, IntegerField, Prefetch
+    from django.db.models import Case, When, Value, IntegerField, Prefetch, Q, Count
     from django.db.models.functions import Coalesce
 
     ordered_images_prefetch = Prefetch(
         "images",
         queryset=ProductImage.objects.order_by("-is_cover", "-is_real_photo", "-uploaded_at", "id"),
     )
-    base_qs = Product.objects.filter(is_active=True, enquiry_status__iexact="APPROVED").select_related("category", "subcategory").prefetch_related(ordered_images_prefetch)
+    unfiltered_base = Product.objects.filter(is_active=True, enquiry_status__iexact="APPROVED")
+    cat_rows = (
+        unfiltered_base.filter(category__isnull=False, category__is_active=True)
+        .values("category__id", "category__name", "category__slug")
+        .annotate(count=Count("id"))
+        .order_by("-count", "category__name")
+    )
+    available_categories = [
+        {
+            "id": row["category__id"],
+            "name": row["category__name"],
+            "slug": row["category__slug"] or row["category__name"],
+            "count": row["count"],
+        }
+        for row in cat_rows
+        if row.get("category__name")
+    ]
+
+    base_qs = unfiltered_base.select_related("category", "subcategory").prefetch_related(ordered_images_prefetch)
+    if cat_key != "all":
+        cat_q = (
+            Q(category__slug__iexact=cat)
+            | Q(category__name__iexact=cat)
+            | Q(subcategory__slug__iexact=cat)
+            | Q(subcategory__name__iexact=cat)
+        )
+        if cat.isdigit():
+            cat_q |= Q(category_id=int(cat)) | Q(subcategory_id=int(cat))
+        base_qs = base_qs.filter(cat_q)
 
     feat_qs = base_qs.filter(is_featured=True).annotate(
         p=Case(When(featured_order=0, then=Value(999999)), default="featured_order", output_field=IntegerField())
@@ -4688,6 +4762,8 @@ def get_homepage_collections(request):
 
     resp_data = {
         "success": True,
+        "category": cat_key,
+        "available_categories": available_categories,
         "featured_deals": [_serialize_product_summary(p) for p in feat_qs],
         "best_selling": [_serialize_product_summary(p) for p in best_qs],
         "new_arrivals": [_serialize_product_summary(p) for p in new_qs],
