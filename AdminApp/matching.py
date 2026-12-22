@@ -394,7 +394,7 @@ def _collect_merged_buyers(opt_in_only: bool = False) -> List[Dict[str, Any]]:
         sub_emails = [str(s.email).strip().lower() for s in subs if s.email]
         if sub_emails:
             for v in VendorDetails.objects.filter(status=True, email__in=sub_emails).only(
-                "id", "email", "country", "business_location", "category_interested", "company_name", "full_name", "updated_at"
+                "id", "email", "mobile_number", "country", "business_location", "category_interested", "company_name", "full_name", "updated_at"
             ):
                 vendor_by_email[_norm(v.email)] = v
 

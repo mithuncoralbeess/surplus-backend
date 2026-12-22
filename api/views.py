@@ -3019,7 +3019,12 @@ def submit_product_request(request):
             vendor_obj = _resolve_vendor_from_param(vendor_param)
 
         if vendor_obj:
-            qs = Product.objects.filter(vendor=vendor_obj).order_by("-created_at")
+            qs = (
+                Product.objects.filter(vendor=vendor_obj)
+                .select_related("category", "subcategory")
+                .prefetch_related("images")
+                .order_by("-created_at")
+            )
         else:
             qs = Product.objects.none()
 
@@ -4217,7 +4222,7 @@ def get_vendor_notifications(request):
             "unread_count": 0
         }, status=status.HTTP_400_BAD_REQUEST)
 
-    qs = VendorNotification.objects.filter(vendor=vendor).order_by("-created_at")
+    qs = VendorNotification.objects.filter(vendor=vendor).select_related("vendor").order_by("-created_at")
 
     unread_filter = request.query_params.get("unread")
     if unread_filter is not None:
@@ -4974,7 +4979,7 @@ def _fallback_postgresql_search(query_text, entity_type, page, limit, category, 
 
     # 2. Lots
     if entity_type in ("all", "lot"):
-        base_l = Lot.objects.filter(is_active=True, enquiry_status__iexact="approved")
+        base_l = Lot.objects.filter(is_active=True, enquiry_status__iexact="approved").defer("raw_data")
 
         if brand:
             base_l = base_l.filter(key_brands_included__icontains=brand)
@@ -5430,7 +5435,7 @@ def typesense_suggestions_view(request):
         is_active=True, enquiry_status__iexact="APPROVED"
     ).filter(
         Q(product_name__icontains=q) | Q(brand_name__icontains=q)
-    ).prefetch_related("images")[:limit]
+    ).select_related("category").prefetch_related("images")[:limit]
 
     for p in p_qs:
         all_imgs = [img.url for img in p.get_ordered_images() if getattr(img, "url", None)]
@@ -5454,7 +5459,7 @@ def typesense_suggestions_view(request):
             is_active=True, enquiry_status__iexact="approved"
         ).filter(
             Q(title__icontains=q) | Q(key_brands_included__icontains=q)
-        )[:remaining]
+        ).defer("raw_data")[:remaining]
 
         for lot in l_qs:
             imgs = lot.get_ordered_warehouse_images()

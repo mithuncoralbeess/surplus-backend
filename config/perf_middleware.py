@@ -24,34 +24,28 @@ class RequestTimingMiddleware:
 
     def __call__(self, request):
         start = time.perf_counter()
-        track_queries = bool(getattr(settings, "DEBUG", False)) or (
-            os.getenv("PERF_TRACK_QUERIES", "False").lower() in ("true", "1", "t")
-        )
-        q_start = len(connection.queries) if track_queries else 0
+        query_counter = [0]
 
-        response = self.get_response(request)
+        def _count_queries(execute, sql, params, many, context):
+            query_counter[0] += 1
+            return execute(sql, params, many, context)
+
+        with connection.execute_wrapper(_count_queries):
+            response = self.get_response(request)
 
         elapsed_ms = (time.perf_counter() - start) * 1000.0
+        q_count = query_counter[0]
         response["X-Response-Time-Ms"] = f"{elapsed_ms:.1f}"
-        response["Server-Timing"] = f"app;dur={elapsed_ms:.1f}"
+        response["X-DB-Queries"] = str(q_count)
+        response["Server-Timing"] = f"app;dur={elapsed_ms:.1f}, db;desc=\"{q_count} queries\""
 
-        if track_queries:
-            q_count = max(0, len(connection.queries) - q_start)
-            response["X-DB-Queries"] = str(q_count)
-            if elapsed_ms >= self.slow_ms:
-                logger.warning(
-                    "SLOW REQUEST: %s %s took %.1fms (%d SQL queries)",
-                    request.method,
-                    request.path,
-                    elapsed_ms,
-                    q_count,
-                )
-        elif elapsed_ms >= self.slow_ms:
+        if elapsed_ms >= self.slow_ms:
             logger.warning(
-                "SLOW REQUEST: %s %s took %.1fms",
+                "SLOW REQUEST: %s %s took %.1fms (%d SQL queries)",
                 request.method,
                 request.path,
                 elapsed_ms,
+                q_count,
             )
 
         return response

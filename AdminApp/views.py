@@ -1378,7 +1378,7 @@ def content_pages_view(request):
 
     _seed_default_pages_if_empty(admin_user)
 
-    pages = list(ContentPage.objects.all().order_by("sort_order", "-updated_at"))
+    pages = list(ContentPage.objects.select_related("created_by").all().order_by("sort_order", "-updated_at"))
     
     context = {
         "admin": admin_user,
@@ -1457,7 +1457,7 @@ def content_pages_api(request, page_id=None):
         status_filter = request.GET.get("status")
         search = request.GET.get("search", "").strip()
 
-        qs = ContentPage.objects.all()
+        qs = ContentPage.objects.select_related("created_by").all()
         if category:
             qs = qs.filter(category=category)
         if status_filter:
@@ -5163,11 +5163,11 @@ def _get_admin_notifications_qs(admin_user):
     from .models import AdminNotification
     is_super = getattr(admin_user, "account_type", "") == "SuperAdmin" or getattr(admin_user, "email", "") == "super@gmail.com"
     if is_super:
-        return AdminNotification.objects.filter(
+        return AdminNotification.objects.select_related("admin").filter(
             Q(admin=admin_user) | Q(for_superadmins_only=True) | Q(admin__isnull=True)
         )
     else:
-        return AdminNotification.objects.filter(
+        return AdminNotification.objects.select_related("admin").filter(
             Q(admin=admin_user) | (Q(admin__isnull=True) & Q(for_superadmins_only=False))
         )
 
@@ -5569,8 +5569,18 @@ def contact_enquiries_view(request):
             Q(message__icontains=search_query)
         )
 
+    from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+    page_num = request.GET.get("page", 1)
+    paginator = Paginator(db_contacts, 25)
+    try:
+        page_obj = paginator.page(page_num)
+    except PageNotAnInteger:
+        page_obj = paginator.page(1)
+    except EmptyPage:
+        page_obj = paginator.page(paginator.num_pages)
+
     contacts_list = []
-    for item in db_contacts:
+    for item in page_obj.object_list:
         contacts_list.append({
             "id": item.id,
             "name": item.full_name,
@@ -5590,6 +5600,8 @@ def contact_enquiries_view(request):
     context = {
         "admin": admin_user,
         "contacts": contacts_list,
+        "page_obj": page_obj,
+        "total_contacts_count": paginator.count,
         "search_query": search_query,
         "page_title": "Contact Us",
         "page_subtitle": "All Contact Enquiries"
@@ -5749,46 +5761,46 @@ def newsletter_enquiries_view(request):
 
     filtered_qs = filtered_qs.order_by("-created_at")
 
-    # Map latest sent issue, sent blogs count, and current issue metadata in ONE single query
-    local_now = timezone.localtime()
-    issue_month_key = local_now.strftime("%Y-%m")
-    issue_month_label = local_now.strftime("%B %Y").upper()
-    existing_issue = None
-    prior_months_set = set()
+    from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+    page_num = request.GET.get("page", 1)
+    paginator = Paginator(filtered_qs, 25)
+    try:
+        page_obj = paginator.page(page_num)
+    except PageNotAnInteger:
+        page_obj = paginator.page(1)
+    except EmptyPage:
+        page_obj = paginator.page(paginator.num_pages)
 
+    page_items = list(page_obj.object_list)
+    page_ids = [item.id for item in page_items]
+
+    # Query dispatch logs ONLY for subscribers on the current page (never full-table scan)
     dispatch_stats = {}
-    for sub_id, raw_email, issue_num, issue_month, blog_ids in (
-        NewsletterDispatchLog.objects.filter(status="SENT")
-        .order_by("-sent_at")
-        .values_list("subscriber_id", "email", "issue_number", "issue_month", "blog_ids")
-    ):
-        if issue_month == issue_month_key and issue_num and int(issue_num) > 0 and existing_issue is None:
-            existing_issue = int(issue_num)
-        elif issue_month and issue_month != issue_month_key:
-            prior_months_set.add(issue_month)
+    if page_ids:
+        for sub_id, raw_email, issue_num, issue_month, blog_ids in (
+            NewsletterDispatchLog.objects.filter(status="SENT", subscriber_id__in=page_ids)
+            .order_by("-sent_at")
+            .values_list("subscriber_id", "email", "issue_number", "issue_month", "blog_ids")
+        ):
+            norm_email = (raw_email or "").strip().lower()
+            if not norm_email or sub_id is None:
+                continue
+            stat_key = (sub_id, norm_email)
+            if stat_key not in dispatch_stats:
+                dispatch_stats[stat_key] = {
+                    "last_issue": f"Edition #{int(issue_num)} · {issue_month}" if issue_num else issue_month,
+                    "blog_ids": set(),
+                }
+            if isinstance(blog_ids, list):
+                dispatch_stats[stat_key]["blog_ids"].update(blog_ids)
 
-        norm_email = (raw_email or "").strip().lower()
-        if not norm_email or sub_id is None:
-            continue
-        stat_key = (sub_id, norm_email)
-        if stat_key not in dispatch_stats:
-            dispatch_stats[stat_key] = {
-                "last_issue": f"Edition #{int(issue_num)} · {issue_month}" if issue_num else issue_month,
-                "blog_ids": set(),
-            }
-        if isinstance(blog_ids, list):
-            dispatch_stats[stat_key]["blog_ids"].update(blog_ids)
-
-    issue_num_int = existing_issue if existing_issue else (len(prior_months_set) + 1)
-    current_issue_meta = {
-        "issue_number": f"{issue_num_int:03d}",
-        "issue_number_int": issue_num_int,
-        "issue_month_key": issue_month_key,
-        "issue_month_label": issue_month_label,
-    }
+    current_issue_meta = cache.get("newsletter_issue_meta_v1")
+    if current_issue_meta is None:
+        current_issue_meta = EmailService.get_newsletter_issue_metadata()
+        cache.set("newsletter_issue_meta_v1", current_issue_meta, timeout=60)
 
     subscribers_list = []
-    for item in filtered_qs:
+    for item in page_items:
         # Extract source channel from message if present (e.g. "via Footer Newsletter")
         source_label = "Website"
         if item.message:
@@ -5821,6 +5833,7 @@ def newsletter_enquiries_view(request):
     context = {
         "admin": admin_user,
         "subscribers": subscribers_list,
+        "page_obj": page_obj,
         "search_query": search_query,
         "status_filter": status_filter,
         "total_count": total_count,
@@ -7414,10 +7427,12 @@ def expired_products_view(request):
     search_query = request.GET.get("q", "").strip()
     page_num = request.GET.get("page", 1)
 
-    # Base Queryset with relations
+    # Base Queryset with relations (defer heavy unused text/document columns)
     products_qs = Product.objects.select_related(
         "category", "subcategory", "vendor", "admin"
-    ).prefetch_related("images")
+    ).prefetch_related("images").defer(
+        "description", "reason_to_sell", "warranty_attachment", "third_party_documents"
+    )
 
     # Timeframe filter
     if filter_type == "soon":
@@ -10562,10 +10577,16 @@ def update_product_collection_api(request):
     ])
     cache.delete("pub_homepage_collections_v3")
 
-    featured_count = Product.objects.filter(is_featured=True, enquiry_status__iexact="APPROVED").count()
-    best_selling_count = Product.objects.filter(is_best_selling=True, enquiry_status__iexact="APPROVED").count()
-    new_arrivals_count = Product.objects.filter(is_new_arrival=True, enquiry_status__iexact="APPROVED").count()
-    total_approved_count = Product.objects.filter(enquiry_status__iexact="APPROVED").count()
+    coll_agg = Product.objects.filter(enquiry_status__iexact="APPROVED").aggregate(
+        total_approved_count=Count("id"),
+        featured_count=Count("id", filter=Q(is_featured=True)),
+        best_selling_count=Count("id", filter=Q(is_best_selling=True)),
+        new_arrivals_count=Count("id", filter=Q(is_new_arrival=True)),
+    )
+    featured_count = coll_agg["featured_count"] or 0
+    best_selling_count = coll_agg["best_selling_count"] or 0
+    new_arrivals_count = coll_agg["new_arrivals_count"] or 0
+    total_approved_count = coll_agg["total_approved_count"] or 0
 
     return Response({
         "success": True,
@@ -10602,7 +10623,12 @@ def search_products_api(request):
     from django.db.models import Q
 
     query = request.GET.get("q", "").strip()
-    qs = Product.objects.filter(enquiry_status__iexact="APPROVED")
+    qs = (
+        Product.objects.filter(enquiry_status__iexact="APPROVED")
+        .select_related("category")
+        .prefetch_related("images")
+        .defer("description", "reason_to_sell", "warranty_attachment", "third_party_documents")
+    )
     if query:
         qs = qs.filter(
             Q(product_name__icontains=query) |
@@ -10613,7 +10639,8 @@ def search_products_api(request):
 
     results = []
     for p in qs[:25]:
-        img_url = p.images.first().url if p.images.exists() else ""
+        imgs = p.get_ordered_images()
+        img_url = imgs[0].url if imgs else ""
         results.append({
             "id": p.id,
             "product_id": p.product_id,

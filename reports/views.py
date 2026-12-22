@@ -221,7 +221,14 @@ class LotsReportView(ReportListView):
     ]
 
     def base_qs(self):
-        return Lot.objects.select_related("vendor").defer("raw_data", "category_allocations")
+        return Lot.objects.select_related("vendor").defer(
+            "raw_data",
+            "category_allocations",
+            "description",
+            "key_brands_included",
+            "warehouse_images",
+            "third_party_documents",
+        )
 
 
 class LotItemsDrilldownView(ListAPIView):
@@ -704,25 +711,21 @@ class EnquiriesReportView(APIView):
         for seg_key, qs_list in branches_by_segment.items():
             if not segment_flags[seg_key]:
                 continue
-            seg_total = sum(q.count() for q in qs_list)
-            segment_counts[seg_key] = seg_total
-            segment_counts["all"] += seg_total
             for q in qs_list:
                 fq = q.filter(filter_q) if has_facet_filter else q
                 active_branches.append(fq.values(*value_cols))
 
         if not active_branches:
+            union_qs = None
             ordered_qs = None
-            total = 0
         elif len(active_branches) == 1:
+            union_qs = active_branches[0]
             ordered_qs = active_branches[0].order_by("-_created", "-_raw_id")
-            total = ordered_qs.count() if has_facet_filter else segment_counts["all"]
         else:
             union_qs = active_branches[0].union(*active_branches[1:], all=True)
             ordered_qs = union_qs.order_by("-_created", "-_raw_id")
-            total = union_qs.count() if has_facet_filter else segment_counts["all"]
 
-        # Handle export (chunked streaming without materializing all rows)
+        # Handle export BEFORE running segment/total COUNT queries (exports stream directly)
         export_type = (request.query_params.get("export") or "").lower().strip()
         if export_type in ("csv", "xlsx", "excel"):
             headers = ["ID", "Type", "Name / Company", "Email", "Value", "Status", "Country", "Category", "Created"]
@@ -778,6 +781,31 @@ class EnquiriesReportView(APIView):
                     return resp
                 except ImportError:
                     pass
+
+        # Compute/cache segment & filtered counts (30s TTL keyed by filter inputs)
+        import hashlib
+        count_key_raw = "|".join([
+            type_filter, search, status_filter, country_filter, category_filter, is_blocked_filter,
+            date_from.isoformat() if date_from else "",
+            date_to.isoformat() if date_to else "",
+        ])
+        count_cache_key = "rpt_enq_counts_v1_" + hashlib.md5(count_key_raw.encode("utf-8")).hexdigest()
+        cached_counts = cache.get(count_cache_key)
+        if cached_counts is not None:
+            segment_counts, total = cached_counts
+        else:
+            for seg_key, qs_list in branches_by_segment.items():
+                if not segment_flags[seg_key]:
+                    continue
+                seg_total = sum(q.count() for q in qs_list)
+                segment_counts[seg_key] = seg_total
+                segment_counts["all"] += seg_total
+
+            if union_qs is None:
+                total = 0
+            else:
+                total = union_qs.count() if has_facet_filter else segment_counts["all"]
+            cache.set(count_cache_key, (segment_counts, total), timeout=30)
 
         # SQL-level Pagination
         try:
