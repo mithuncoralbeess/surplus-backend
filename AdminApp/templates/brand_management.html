@@ -201,12 +201,12 @@
                         {% if editing_brand and editing_brand.image %}
                         <div class="mt-2 small text-muted d-flex align-items-center gap-2">
                             <span>Current Logo:</span>
-                            <img src="{{ editing_brand.image.url }}" class="brand-logo-preview">
+                            <img src="{{ editing_brand.image.url }}" class="brand-logo-preview" loading="lazy" decoding="async">
                         </div>
                         {% elif editing_brand and editing_brand.image_url %}
                         <div class="mt-2 small text-muted d-flex align-items-center gap-2">
                             <span>Current Logo:</span>
-                            <img src="{{ editing_brand.image_url }}" class="brand-logo-preview">
+                            <img src="{{ editing_brand.image_url }}" class="brand-logo-preview" loading="lazy" decoding="async">
                         </div>
                         {% endif %}
                     </div>
@@ -298,9 +298,9 @@
                         </td>
                         <td>
                             {% if brand.image %}
-                            <img src="{{ brand.image.url }}" class="brand-logo-preview" alt="{{ brand.alt_text|default:brand.name }}">
+                            <img src="{{ brand.image.url }}" class="brand-logo-preview" alt="{{ brand.alt_text|default:brand.name }}" loading="lazy" decoding="async">
                             {% elif brand.image_url %}
-                            <img src="{{ brand.image_url }}" class="brand-logo-preview" alt="{{ brand.alt_text|default:brand.name }}" onerror="this.onerror=null; this.outerHTML='<div class=\'brand-logo-fallback\'>{{ brand.name|slice:':4' }}</div>';">
+                            <img src="{{ brand.image_url }}" class="brand-logo-preview" alt="{{ brand.alt_text|default:brand.name }}" onerror="this.onerror=null; this.outerHTML='<div class=\'brand-logo-fallback\' loading="lazy" decoding="async">{{ brand.name|slice:':4' }}</div>';">
                             {% else %}
                             <div class="brand-logo-fallback">
                                 {{ brand.name|slice:":4" }}

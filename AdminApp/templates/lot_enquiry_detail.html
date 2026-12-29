@@ -959,7 +959,7 @@
                                      alt="{{ first_lot_media.name|default:'Warehouse Image' }}"
                                      class="img-fluid rounded"
                                      style="max-height: 360px; object-fit: contain; width: 100%; background: #fff;"
-                                     onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&q=80';">
+                                     onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&q=80';" loading="lazy" decoding="async">
                             </div>
 
                             <!-- Main Video Wrapper -->
@@ -990,7 +990,7 @@
                                      onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=200&q=80';"
                                      class="rounded border p-1 bg-white shadow-sm {% if img.is_cover %}border-warning border-2{% else %}opacity-75{% endif %}"
                                      style="width: 64px; height: 64px; object-fit: cover; cursor: pointer;"
-                                     title="{% if img.is_cover %}Cover Image (Shown first on frontend){% else %}Click to preview{% endif %}">
+                                     title="{% if img.is_cover %}Cover Image (Shown first on frontend){% else %}Click to preview{% endif %}" loading="lazy" decoding="async">
                                 {% if img.is_cover %}
                                 <span class="badge bg-warning text-dark w-100 mt-1" style="font-size: 9px;" title="Shown first on frontend">
                                     <i class="bi bi-star-fill me-1"></i>Cover
@@ -1020,7 +1020,7 @@
                     {% elif batch_data.media %}
                         <div class="position-relative media-image-container">
                             <img src="{{ batch_data.media }}" alt="Batch Media" class="img-fluid rounded" style="max-height: 400px; object-fit: contain; width: 100%;"
-                                 onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('d-none');">
+                                 onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('d-none');" loading="lazy" decoding="async">
                             <div class="d-none p-4 text-center text-muted bg-white border rounded">
                                 <i class="bi bi-image text-muted opacity-50 mb-2 d-block" style="font-size: 2.5rem;"></i>
                                 <p class="small fw-semibold mb-0 text-dark">Media preview not available</p>

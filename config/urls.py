@@ -75,6 +75,13 @@ from django.views.static import serve
 from django.urls import re_path
 from django.http import Http404
 
+def _with_media_cache(resp):
+    """Attach long-lived browser cache headers so repeat visits don't re-download media on slow internet."""
+    if resp is not None and not resp.has_header("Cache-Control"):
+        resp["Cache-Control"] = "public, max-age=604800, stale-while-revalidate=86400"
+    return resp
+
+
 def robust_media_serve(request, path, document_root=None, show_indexes=False):
     """
     Serves media files while gracefully handling differences in:
@@ -104,7 +111,7 @@ def robust_media_serve(request, path, document_root=None, show_indexes=False):
 
     for cand in candidates:
         try:
-            return serve(request, cand, document_root=document_root, show_indexes=show_indexes)
+            return _with_media_cache(serve(request, cand, document_root=document_root, show_indexes=show_indexes))
         except Http404:
             continue
 
@@ -123,10 +130,10 @@ def robust_media_serve(request, path, document_root=None, show_indexes=False):
                     entry_lower = entry.lower()
                     if entry_lower == file_lower or entry_lower.replace(" ", "_") == file_lower.replace(" ", "_"):
                         rel = os.path.join(dir_part, entry).replace("\\", "/")
-                        return serve(request, rel, document_root=document_root, show_indexes=show_indexes)
+                        return _with_media_cache(serve(request, rel, document_root=document_root, show_indexes=show_indexes))
                     if prefix and entry_lower.startswith(prefix):
                         rel = os.path.join(dir_part, entry).replace("\\", "/")
-                        return serve(request, rel, document_root=document_root, show_indexes=show_indexes)
+                        return _with_media_cache(serve(request, rel, document_root=document_root, show_indexes=show_indexes))
             except Exception:
                 pass
 

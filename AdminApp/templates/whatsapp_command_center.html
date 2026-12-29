@@ -271,12 +271,12 @@
                                 <div class="wa-selected-lot-card p-3 rounded-3 border bg-light mb-3 d-flex align-items-center gap-3" id="selectedLotChip">
                                     <div class="wa-lot-thumbnail rounded-3 border bg-white d-flex align-items-center justify-content-center overflow-hidden position-relative flex-shrink-0" style="width: 72px; height: 72px;">
                                         {% if selected_lot_details and selected_lot_details.image_url %}
-                                        <img src="{{ selected_lot_details.image_url }}" alt="Lot Image" class="w-100 h-100 object-fit-cover" id="chipLotImage">
+                                        <img src="{{ selected_lot_details.image_url }}" alt="Lot Image" class="w-100 h-100 object-fit-cover" id="chipLotImage" loading="lazy" decoding="async">
                                         {% else %}
                                         <div class="d-flex align-items-center justify-content-center w-100 h-100 text-muted" id="chipLotPlaceholder">
                                             <i class="bi bi-box-seam fs-3"></i>
                                         </div>
-                                        <img src="" alt="Lot Image" class="w-100 h-100 object-fit-cover d-none" id="chipLotImage">
+                                        <img src="" alt="Lot Image" class="w-100 h-100 object-fit-cover d-none" id="chipLotImage" loading="lazy" decoding="async">
                                         {% endif %}
                                     </div>
                                     <div class="flex-grow-1 min-w-0">
@@ -458,7 +458,7 @@
                                         
                                         <!-- Visual Image Card in Message (if image exists) -->
                                         <div class="wa-bubble-image-box rounded-2 overflow-hidden mb-2 border d-none" id="bubbleImageBox">
-                                            <img src="" alt="Deal Preview" class="w-100 object-fit-cover" id="bubbleLotImage" style="max-height: 140px;">
+                                            <img src="" alt="Deal Preview" class="w-100 object-fit-cover" id="bubbleLotImage" style="max-height: 140px;" loading="lazy" decoding="async">
                                             <div class="p-1.5 bg-dark text-white d-flex align-items-center justify-content-between" style="font-size: 10px;">
                                                 <span class="font-monospace fw-bold" id="bubbleLotTag">LOT-PREVIEW</span>
                                                 <span class="text-warning fw-bold" id="bubbleDiscountTag">HOT DEAL</span>

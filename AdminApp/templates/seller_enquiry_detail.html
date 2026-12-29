@@ -565,11 +565,11 @@
                             <!-- Main Image Wrapper -->
                             <div id="seller-main-image-wrapper" class="w-100 {% if first_media and first_media.is_video %}d-none{% endif %}">
                                 {% if first_media and not first_media.is_video %}
-                                <img id="enquiry-main-image" src="{{ first_media.url }}" alt="Product Media" class="img-fluid rounded shadow-sm" style="max-height: 400px; object-fit: contain; width: 100%;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&q=80';">
+                                <img id="enquiry-main-image" src="{{ first_media.url }}" alt="Product Media" class="img-fluid rounded shadow-sm" style="max-height: 400px; object-fit: contain; width: 100%;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&q=80';" loading="lazy" decoding="async">
                                 {% elif enquiry.image %}
-                                <img id="enquiry-main-image" src="{{ enquiry.image.url }}" alt="Product Media" class="img-fluid rounded shadow-sm" style="max-height: 400px; object-fit: contain; width: 100%;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&q=80';">
+                                <img id="enquiry-main-image" src="{{ enquiry.image.url }}" alt="Product Media" class="img-fluid rounded shadow-sm" style="max-height: 400px; object-fit: contain; width: 100%;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&q=80';" loading="lazy" decoding="async">
                                 {% elif raw_data_dict.featured_image_url %}
-                                <img id="enquiry-main-image" src="{{ raw_data_dict.featured_image_url }}" alt="Product Media" class="img-fluid rounded shadow-sm" style="max-height: 400px; object-fit: contain; width: 100%;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&q=80';">
+                                <img id="enquiry-main-image" src="{{ raw_data_dict.featured_image_url }}" alt="Product Media" class="img-fluid rounded shadow-sm" style="max-height: 400px; object-fit: contain; width: 100%;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&q=80';" loading="lazy" decoding="async">
                                 {% else %}
                                 <div class="p-4 text-muted fst-italic">
                                     <i class="bi bi-image text-muted opacity-50 mb-2 d-block" style="font-size: 2.5rem;"></i>
@@ -612,7 +612,7 @@
                                      class="rounded border p-1 bg-white shadow-sm gallery-thumb {% if img_obj.id == cover_media_id %}border-warning border-2{% elif img_obj.is_real_photo %}border-success opacity-75{% else %}opacity-75{% endif %}"
                                      style="width: 62px; height: 62px; object-fit: cover; cursor: pointer;"
                                      alt="Gallery Thumbnail"
-                                     title="{% if img_obj.id == cover_media_id %}Cover Image (Shown first on frontend){% else %}Click to view full image{% endif %}">
+                                     title="{% if img_obj.id == cover_media_id %}Cover Image (Shown first on frontend){% else %}Click to view full image{% endif %}" loading="lazy" decoding="async">
                                 {% if img_obj.id == cover_media_id %}
                                 <span class="badge bg-warning text-dark w-100 mt-1" style="font-size: 9px;" title="Shown first on frontend">
                                     <i class="bi bi-star-fill me-1"></i>Cover

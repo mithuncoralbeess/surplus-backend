@@ -267,7 +267,7 @@
                     <div class="row g-2">
                         {% for img in auction.images.all %}
                         <div class="col-4">
-                            <img src="{{ img.url }}" class="img-fluid rounded-3 border" alt="Auction photo" style="aspect-ratio: 1; object-fit: cover;">
+                            <img src="{{ img.url }}" class="img-fluid rounded-3 border" alt="Auction photo" style="aspect-ratio: 1; object-fit: cover;" loading="lazy" decoding="async">
                         </div>
                         {% endfor %}
                     </div>

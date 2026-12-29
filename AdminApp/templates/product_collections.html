@@ -702,7 +702,7 @@
                                     <td>
                                         <div class="d-flex align-items-center gap-3">
                                             {% if p.image %}
-                                            <img src="{{ p.image.url }}" alt="{{ p.product_name }}" class="product-cell-thumb" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=100&q=80';">
+                                            <img src="{{ p.image.url }}" alt="{{ p.product_name }}" class="product-cell-thumb" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=100&q=80';" loading="lazy" decoding="async">
                                             {% else %}
                                             <div class="product-cell-thumb d-flex align-items-center justify-content-center text-muted">
                                                 <i class="bi bi-box fs-5"></i>
@@ -795,7 +795,7 @@
                                     <td>
                                         <div class="d-flex align-items-center gap-3">
                                             {% if p.image %}
-                                            <img src="{{ p.image.url }}" alt="{{ p.product_name }}" class="product-cell-thumb" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=100&q=80';">
+                                            <img src="{{ p.image.url }}" alt="{{ p.product_name }}" class="product-cell-thumb" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=100&q=80';" loading="lazy" decoding="async">
                                             {% else %}
                                             <div class="product-cell-thumb d-flex align-items-center justify-content-center text-muted">
                                                 <i class="bi bi-box fs-5"></i>
@@ -888,7 +888,7 @@
                                     <td>
                                         <div class="d-flex align-items-center gap-3">
                                             {% if p.image %}
-                                            <img src="{{ p.image.url }}" alt="{{ p.product_name }}" class="product-cell-thumb" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=100&q=80';">
+                                            <img src="{{ p.image.url }}" alt="{{ p.product_name }}" class="product-cell-thumb" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=100&q=80';" loading="lazy" decoding="async">
                                             {% else %}
                                             <div class="product-cell-thumb d-flex align-items-center justify-content-center text-muted">
                                                 <i class="bi bi-box fs-5"></i>
@@ -979,7 +979,7 @@
                                     <td>
                                         <div class="d-flex align-items-center gap-3">
                                             {% if p.image %}
-                                            <img src="{{ p.image.url }}" alt="{{ p.product_name }}" class="product-cell-thumb" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=100&q=80';">
+                                            <img src="{{ p.image.url }}" alt="{{ p.product_name }}" class="product-cell-thumb" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=100&q=80';" loading="lazy" decoding="async">
                                             {% else %}
                                             <div class="product-cell-thumb d-flex align-items-center justify-content-center text-muted">
                                                 <i class="bi bi-box fs-5"></i>
@@ -1290,7 +1290,7 @@ async function searchModalProducts() {
         let html = '<div class="list-group list-group-flush border rounded-3 overflow-hidden">';
         data.results.forEach(p => {
             const imgHtml = p.image 
-                ? `<img src="${p.image}" class="rounded-3 border" style="width: 44px; height: 44px; object-fit: cover;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=100&q=80';">`
+                ? `<img src="${p.image}" class="rounded-3 border" style="width: 44px; height: 44px; object-fit: cover;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=100&q=80';" loading="lazy" decoding="async">`
                 : `<div class="rounded-3 bg-light border d-flex align-items-center justify-content-center text-muted" style="width: 44px; height: 44px;"><i class="bi bi-box fs-5"></i></div>`;
 
             html += `

@@ -198,7 +198,7 @@
                                 {% if main_cat.image %}
                                 <img src="{{ main_cat.image.url }}" alt="{{ main_cat.name }}"
                                     class="rounded-3 shadow-sm border"
-                                    style="width: 44px; height: 44px; object-fit: cover;">
+                                    style="width: 44px; height: 44px; object-fit: cover;" loading="lazy" decoding="async">
                                 {% else %}
                                 <div class="rounded-3 bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center fw-bold shadow-sm"
                                     style="width: 44px; height: 44px; min-width: 44px;">
@@ -474,7 +474,7 @@
                     <div class="mb-3">
                         <label class="form-label fw-semibold text-body small">Category Icon Image</label>
                         <div class="d-flex align-items-center gap-2 mb-2 d-none" id="sharedEditMainImgWrap">
-                            <img id="sharedEditMainImgPreview" src="" class="rounded-2 border" style="width: 40px; height: 40px; object-fit: cover;">
+                            <img id="sharedEditMainImgPreview" src="" class="rounded-2 border" style="width: 40px; height: 40px; object-fit: cover;" loading="lazy" decoding="async">
                             <span class="small text-secondary">Current Image</span>
                         </div>
                         <input type="file" class="form-control rounded-3" name="image" accept="image/*">

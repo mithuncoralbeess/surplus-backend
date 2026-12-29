@@ -1592,8 +1592,7 @@ textarea.form-control-custom {
 
 </div>
 
-<!-- SheetJS (XLSX) for Instant Client-Side Manifest Parsing -->
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<!-- SheetJS (XLSX) lazy-loaded only when user attaches an Excel/CSV manifest (saves ~880 KB on low internet) -->
 
 
 <script>
@@ -2704,7 +2703,15 @@ document.addEventListener('DOMContentLoaded', function () {
             manifestFileName.innerHTML = `<i class="bi bi-file-earmark-spreadsheet-fill text-success me-1"></i> ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
 
             if (typeof XLSX === 'undefined') {
-                console.warn('SheetJS XLSX library is not loaded');
+                manifestFileName.innerHTML = `<span class="spinner-border spinner-border-sm text-success me-1"></span> Loading spreadsheet parser...`;
+                const s = document.createElement('script');
+                s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+                s.onload = () => manifestFileInput.dispatchEvent(new Event('change'));
+                s.onerror = () => {
+                    manifestFileName.innerHTML = `<i class="bi bi-file-earmark-spreadsheet-fill text-success me-1"></i> ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+                    console.warn('Failed to load SheetJS XLSX library — server-side validation will run on submit.');
+                };
+                document.head.appendChild(s);
                 return;
             }
 

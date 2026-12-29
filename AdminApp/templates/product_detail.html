@@ -553,19 +553,19 @@
                     <span id="product-cover-badge" class="badge bg-warning text-dark position-absolute top-0 start-0 m-2 shadow-sm" style="z-index: 5; font-size: 0.7rem;">
                         <i class="bi bi-star-fill me-1"></i>Cover Image
                     </span>
-                    <img id="main-showcase-image" src="{{ first_media.url }}" alt="{{ product.product_name }}" class="img-fluid rounded shadow-sm" style="max-height: 320px; object-fit: contain;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&q=80';">
+                    <img id="main-showcase-image" src="{{ first_media.url }}" alt="{{ product.product_name }}" class="img-fluid rounded shadow-sm" style="max-height: 320px; object-fit: contain;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&q=80';" loading="lazy" decoding="async">
                     <video id="main-showcase-video" controls playsinline preload="metadata" class="w-100 rounded shadow-sm d-none" style="max-height: 320px; background: #000;"></video>
                     {% elif first_media and first_media.is_video %}
                     <span id="product-cover-badge" class="badge bg-warning text-dark position-absolute top-0 start-0 m-2 shadow-sm d-none" style="z-index: 5; font-size: 0.7rem;">
                         <i class="bi bi-star-fill me-1"></i>Cover Image
                     </span>
-                    <img id="main-showcase-image" src="" alt="{{ product.product_name }}" class="img-fluid rounded shadow-sm d-none" style="max-height: 320px; object-fit: contain;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&q=80';">
+                    <img id="main-showcase-image" src="" alt="{{ product.product_name }}" class="img-fluid rounded shadow-sm d-none" style="max-height: 320px; object-fit: contain;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&q=80';" loading="lazy" decoding="async">
                     <video id="main-showcase-video" controls playsinline preload="metadata" class="w-100 rounded shadow-sm" style="max-height: 320px; background: #000;" src="{{ first_media.url }}"></video>
                     {% elif product.image %}
                     <span id="product-cover-badge" class="badge bg-warning text-dark position-absolute top-0 start-0 m-2 shadow-sm" style="z-index: 5; font-size: 0.7rem;">
                         <i class="bi bi-star-fill me-1"></i>Cover Image
                     </span>
-                    <img id="main-showcase-image" src="{{ product.image.url }}" alt="{{ product.product_name }}" class="img-fluid rounded shadow-sm" style="max-height: 320px; object-fit: contain;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&q=80';">
+                    <img id="main-showcase-image" src="{{ product.image.url }}" alt="{{ product.product_name }}" class="img-fluid rounded shadow-sm" style="max-height: 320px; object-fit: contain;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&q=80';" loading="lazy" decoding="async">
                     {% else %}
                     <div class="text-center py-4 text-muted">
                         <i class="bi bi-image text-muted opacity-50 mb-2 d-block" style="font-size: 3rem;"></i>
@@ -596,7 +596,7 @@
                              class="rounded border p-1 bg-white shadow-sm gallery-thumb {% if img_obj.id == cover_media_id %}border-warning border-2{% elif img_obj.is_real_photo %}border-success opacity-75{% else %}opacity-75{% endif %}"
                              style="width: 64px; height: 64px; object-fit: cover; cursor: pointer;"
                              alt="Gallery Thumbnail"
-                             title="{% if img_obj.id == cover_media_id %}Cover Image (Shown first on frontend){% elif img_obj.is_real_photo %}Verified Real Photo{% else %}Catalog/Stock Image{% endif %}">
+                             title="{% if img_obj.id == cover_media_id %}Cover Image (Shown first on frontend){% elif img_obj.is_real_photo %}Verified Real Photo{% else %}Catalog/Stock Image{% endif %}" loading="lazy" decoding="async">
                         {% if img_obj.id == cover_media_id %}
                         <span class="badge bg-warning text-dark w-100 mt-1" style="font-size: 9px;" title="Shown first on frontend">
                             <i class="bi bi-star-fill me-1"></i>Cover

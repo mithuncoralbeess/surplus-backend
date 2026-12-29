@@ -617,9 +617,9 @@
                         <td>
                             <div class="d-flex align-items-center gap-2.5">
                                 {% if blog.featured_image_url %}
-                                <img src="{{ blog.featured_image_url }}" class="blog-thumb-img" alt="Blog cover" onerror="this.onerror=null; this.outerHTML='<div class=\'blog-thumb-placeholder\'>{{ blog.title|slice:':1'|upper }}</div>';">
+                                <img src="{{ blog.featured_image_url }}" class="blog-thumb-img" alt="Blog cover" onerror="this.onerror=null; this.outerHTML='<div class=\'blog-thumb-placeholder\' loading="lazy" decoding="async">{{ blog.title|slice:':1'|upper }}</div>';">
                                 {% elif blog.image %}
-                                <img src="{{ blog.image.url }}" class="blog-thumb-img" alt="Blog cover" onerror="this.onerror=null; this.outerHTML='<div class=\'blog-thumb-placeholder\'>{{ blog.title|slice:':1'|upper }}</div>';">
+                                <img src="{{ blog.image.url }}" class="blog-thumb-img" alt="Blog cover" onerror="this.onerror=null; this.outerHTML='<div class=\'blog-thumb-placeholder\' loading="lazy" decoding="async">{{ blog.title|slice:':1'|upper }}</div>';">
                                 {% else %}
                                 <div class="blog-thumb-placeholder">
                                     {{ blog.title|slice:":1"|upper }}
