@@ -4,8 +4,9 @@
 {% block title %}{% if is_edit %}Edit Blog: {{ blog.title }}{% else %}Create New Blog Post{% endif %} - Surplus Admin{% endblock %}
 
 {% block content %}
-<!-- Quill 2.0 CSS (with native Table module support) -->
+<!-- Quill 2.0 CSS + quill-table-better CSS (robust tables with merge, resize, multi-line cells & clean paste) -->
 <link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/quill-table-better@1.2.3/dist/quill-table-better.css" rel="stylesheet">
 <style>
     /* Shopeers Theme Variables */
     :root {
@@ -175,25 +176,39 @@
         margin-bottom: 0.75rem;
     }
 
-    /* Rich WYSIWYG Table Styling */
+    /* Rich WYSIWYG Table Styling (compatible with quill-table-better) */
+    .ql-editor .ql-table-better-wrapper,
+    .ql-editor table {
+        max-width: 100%;
+    }
     .ql-editor table {
         width: 100%;
         border-collapse: collapse;
         margin: 1rem 0;
-        table-layout: fixed;
         background-color: #ffffff;
     }
     .ql-editor table td,
     .ql-editor table th {
         border: 1px solid #cbd5e1;
-        padding: 0.55rem 0.75rem;
-        min-width: 60px;
+        padding: 0.6rem 0.8rem;
+        min-width: 80px;
         vertical-align: top;
-        word-break: break-word;
+        white-space: normal;
+        overflow-wrap: break-word;
+        word-break: normal;
     }
+    .ql-editor table td p,
+    .ql-editor table th p {
+        margin-bottom: 0.25rem;
+    }
+    .ql-editor table td p:last-child,
+    .ql-editor table th p:last-child {
+        margin-bottom: 0;
+    }
+    .ql-editor table thead th,
     .ql-editor table tr:first-child td,
     .ql-editor table th {
-        background-color: #f8fafc;
+        background-color: #f1f7f4;
         font-weight: 600;
     }
     [data-bs-theme="dark"] .ql-editor table {
@@ -204,9 +219,14 @@
         border-color: #475569;
         color: #f8fafc;
     }
+    [data-bs-theme="dark"] .ql-editor table thead th,
     [data-bs-theme="dark"] .ql-editor table tr:first-child td,
     [data-bs-theme="dark"] .ql-editor table th {
         background-color: #1e293b;
+    }
+    .ql-table-menus-container,
+    .ql-table-properties-form {
+        z-index: 1050 !important;
     }
 
     /* Table Toolbar Dropdown & Interactive Grid Picker */
@@ -513,17 +533,7 @@
                             </span>
                         </div>
 
-                        <!-- Contextual Table Controls Bar (auto-shown when editing inside a table) -->
-                        <div class="table-context-bar" id="tableContextBar">
-                            <span class="fw-bold text-success me-1"><i class="bi bi-table me-1"></i>Table:</span>
-                            <button type="button" class="btn btn-light border" data-table-action="insertRowAbove" title="Insert Row Above"><i class="bi bi-arrow-bar-up me-1"></i>+ Row Above</button>
-                            <button type="button" class="btn btn-light border" data-table-action="insertRowBelow" title="Insert Row Below"><i class="bi bi-arrow-bar-down me-1"></i>+ Row Below</button>
-                            <button type="button" class="btn btn-light border" data-table-action="insertColumnLeft" title="Insert Column Left"><i class="bi bi-arrow-bar-left me-1"></i>+ Col Left</button>
-                            <button type="button" class="btn btn-light border" data-table-action="insertColumnRight" title="Insert Column Right"><i class="bi bi-arrow-bar-right me-1"></i>+ Col Right</button>
-                            <button type="button" class="btn btn-outline-danger" data-table-action="deleteRow" title="Delete Current Row"><i class="bi bi-dash-square me-1"></i>Del Row</button>
-                            <button type="button" class="btn btn-outline-danger" data-table-action="deleteColumn" title="Delete Current Column"><i class="bi bi-dash-square me-1"></i>Del Col</button>
-                            <button type="button" class="btn btn-danger" data-table-action="deleteTable" title="Delete Entire Table"><i class="bi bi-trash me-1"></i>Delete Table</button>
-                        </div>
+                        <!-- quill-table-better provides floating row/column/merge/cell/table menus automatically -->
                     </div>
 
                     <!-- Quill Visual Rich Text Container -->
@@ -926,6 +936,7 @@
 {% block extra_js %}
 <!-- Quill 2.0 JS CDN (native Table module support) -->
 <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/quill-table-better@1.2.3/dist/quill-table-better.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     // -------------------------------------------------------------
@@ -1021,38 +1032,90 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
 
-    // Initialize Quill 2.0 Rich Text Editor with Native Table Support & Custom WebP-Enabled Image Handler
+    // Register quill-table-better (replaces Quill 2's fragile native table module)
+    const hasTableBetter = typeof window.QuillTableBetter !== 'undefined';
+    if (hasTableBetter) {
+        Quill.register({ 'modules/table-better': window.QuillTableBetter }, true);
+    }
+
+    // Initialize Quill 2.0 Rich Text Editor with quill-table-better & Custom WebP-Enabled Image Handler
+    const quillModules = {
+        table: hasTableBetter ? false : true,
+        toolbar: {
+            container: '#quillToolbar',
+            handlers: {
+                image: selectWYSIWYGImage
+            }
+        }
+    };
+    if (hasTableBetter) {
+        quillModules['table-better'] = {
+            language: 'en_US',
+            menus: ['column', 'row', 'merge', 'table', 'cell', 'wrap', 'copy', 'delete'],
+            toolbarTable: false
+        };
+        quillModules.keyboard = {
+            bindings: window.QuillTableBetter.keyboardBindings
+        };
+    }
+
     const quill = new Quill('#quillEditorContainer', {
         theme: 'snow',
         placeholder: 'Write your rich blog post article content here...',
-        modules: {
-            table: true,
-            toolbar: {
-                container: '#quillToolbar',
-                handlers: {
-                    image: selectWYSIWYGImage
-                }
-            }
-        }
+        modules: quillModules
     });
 
-    const tableModule = quill.getModule('table');
+    const tableModule = hasTableBetter ? quill.getModule('table-better') : quill.getModule('table');
+
+    function normalizeIncomingTableHtml(htmlStr) {
+        if (!htmlStr) return '';
+        return htmlStr.replace(/<table\b[^>]*>[\s\S]*?<\/table>/gi, (tbl) =>
+            tbl.replace(/(<(?:td|th)\b[^>]*>)([\s\S]*?)(<\/(?:td|th)>)/gi, (_, open, inner, close) =>
+                `${open}${inner.replace(/&nbsp;|\u00a0/gi, ' ')}${close}`
+            )
+        );
+    }
 
     function getCleanQuillHtml() {
-        if (typeof quill.getSemanticHTML === 'function') {
-            return quill.getSemanticHTML();
+        if (hasTableBetter && tableModule) {
+            if (typeof tableModule.deleteTableTemporary === 'function') {
+                tableModule.deleteTableTemporary();
+            }
+            if (typeof tableModule.hideTools === 'function') {
+                tableModule.hideTools();
+            }
         }
-        return quill.root.innerHTML || '';
+        let html = typeof quill.getSemanticHTML === 'function'
+            ? quill.getSemanticHTML()
+            : (quill.root.innerHTML || '');
+        // Strip non-breaking spaces inside table cells so text wraps cleanly on frontend
+        html = normalizeIncomingTableHtml(html);
+        // Remove any temporary editor-only attributes/wrappers if present
+        html = html
+            .replace(/<div[^>]*class="[^"]*ql-table-temporary[^"]*"[^>]*>[\s\S]*?<\/div>/gi, '')
+            .replace(/\s+contenteditable="(?:true|false)"/gi, '');
+        return html;
     }
 
     function loadHtmlIntoQuill(htmlStr) {
-        const clean = (htmlStr || '').trim();
+        const clean = normalizeIncomingTableHtml((htmlStr || '').trim());
         if (!clean) {
-            quill.setText('');
+            quill.setText('', 'silent');
             return;
         }
-        if (quill.clipboard && typeof quill.clipboard.dangerouslyPasteHTML === 'function') {
-            quill.setText('');
+        if (hasTableBetter && quill.clipboard && typeof quill.clipboard.convert === 'function') {
+            quill.setText('', 'silent');
+            const delta = quill.clipboard.convert({ html: clean });
+            quill.updateContents(delta, Quill.sources.USER);
+            quill.setSelection(Math.max(0, delta.length()), 0, Quill.sources.SILENT);
+            if (quill.history && typeof quill.history.clear === 'function') {
+                quill.history.clear();
+            }
+            if (tableModule && typeof tableModule.hideTools === 'function') {
+                tableModule.hideTools();
+            }
+        } else if (quill.clipboard && typeof quill.clipboard.dangerouslyPasteHTML === 'function') {
+            quill.setText('', 'silent');
             quill.clipboard.dangerouslyPasteHTML(0, clean, 'silent');
         } else {
             quill.root.innerHTML = clean;
@@ -1101,7 +1164,9 @@ document.addEventListener('DOMContentLoaded', () => {
             tableModule.insertTable(safeRows, safeCols);
         }
         updateTableContextBar();
-        syncContentInput();
+        if (typeof syncContentInput === 'function') {
+            setTimeout(syncContentInput, 0);
+        }
     }
 
     if (qlTableGrid) {
@@ -1147,7 +1212,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updateTableContextBar() {
-        if (!tableContextBar || !tableModule) return;
+        if (!tableContextBar || !tableModule || hasTableBetter) return;
         let inTable = false;
         try {
             const range = quill.getSelection();
