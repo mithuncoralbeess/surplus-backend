@@ -14,6 +14,110 @@ NODE_ID = os.getenv("NODE_ID") or socket.gethostname() or "surplus-node-1"
 
 _SCHEMA_LOCK = threading.Lock()
 _PRODUCT_CODE_SCHEMA_VERIFIED = False
+_BLOG_AUTHOR_SCHEMA_VERIFIED = False
+
+_BLOG_AUTHOR_COLUMNS = (
+    ("author_avatar_url", "varchar(500) NOT NULL DEFAULT ''"),
+    ("author_bio", "text NOT NULL DEFAULT ''"),
+    ("author_facebook", "varchar(500) NOT NULL DEFAULT ''"),
+    ("author_image", "varchar(100) NULL"),
+    ("author_instagram", "varchar(500) NOT NULL DEFAULT ''"),
+    ("author_linkedin", "varchar(500) NOT NULL DEFAULT ''"),
+    ("author_role", "varchar(150) NOT NULL DEFAULT ''"),
+    ("author_twitter", "varchar(500) NOT NULL DEFAULT ''"),
+    ("author_website", "varchar(500) NOT NULL DEFAULT ''"),
+    ("author_youtube", "varchar(500) NOT NULL DEFAULT ''"),
+)
+
+
+def _blog_posts_missing_author_cols(connection):
+    try:
+        with connection.cursor() as cursor:
+            cols = {
+                col.name.lower()
+                for col in connection.introspection.get_table_description(cursor, "blog_posts")
+            }
+        return [
+            (col_name, col_def)
+            for col_name, col_def in _BLOG_AUTHOR_COLUMNS
+            if col_name.lower() not in cols
+        ]
+    except Exception:
+        return []
+
+
+def _repair_blog_author_columns(connection, missing_cols):
+    """
+    Idempotent column repair for migration 0092 (blog_posts author_* columns)
+    when code is deployed via FTP without running `manage.py migrate`.
+    """
+    from django.db.migrations.recorder import MigrationRecorder
+
+    with connection.cursor() as cursor:
+        for col_name, col_def in missing_cols:
+            if connection.vendor == "postgresql":
+                cursor.execute(
+                    f"ALTER TABLE blog_posts ADD COLUMN IF NOT EXISTS {col_name} {col_def};"
+                )
+            else:
+                cursor.execute(
+                    f"ALTER TABLE blog_posts ADD COLUMN {col_name} {col_def};"
+                )
+
+    try:
+        recorder = MigrationRecorder(connection)
+        recorder.ensure_schema()
+        mig_name = "0092_blogpost_author_avatar_url_blogpost_author_bio_and_more"
+        if not recorder.migration_qs.filter(app="AdminApp", name=mig_name).exists():
+            recorder.record_applied("AdminApp", mig_name)
+    except Exception as rec_exc:
+        logger.warning(f"[DatabaseFailoverMiddleware] Could not record 0092 migration: {rec_exc}")
+
+
+def _ensure_blog_author_schema():
+    """
+    One-time, post-fork, non-blocking check on the first HTTP request.
+    Ensures migration 0092's author_* columns exist on `blog_posts` so
+    /admin/content/blogs/ and blog APIs never fail with ProgrammingError after FTP deploys.
+    """
+    global _BLOG_AUTHOR_SCHEMA_VERIFIED
+    if _BLOG_AUTHOR_SCHEMA_VERIFIED:
+        return
+
+    with _SCHEMA_LOCK:
+        if _BLOG_AUTHOR_SCHEMA_VERIFIED:
+            return
+        try:
+            conn = connections["default"]
+            missing = _blog_posts_missing_author_cols(conn)
+            if not missing:
+                _BLOG_AUTHOR_SCHEMA_VERIFIED = True
+                return
+
+            if conn.vendor == "postgresql":
+                locked = False
+                with conn.cursor() as cursor:
+                    cursor.execute("SELECT pg_try_advisory_lock(770092);")
+                    locked = bool(cursor.fetchone()[0])
+                if not locked:
+                    return
+                try:
+                    missing = _blog_posts_missing_author_cols(conn)
+                    if missing:
+                        _repair_blog_author_columns(conn, missing)
+                finally:
+                    try:
+                        with conn.cursor() as cursor:
+                            cursor.execute("SELECT pg_advisory_unlock(770092);")
+                    except Exception:
+                        pass
+            else:
+                _repair_blog_author_columns(conn, missing)
+
+            if not _blog_posts_missing_author_cols(conn):
+                _BLOG_AUTHOR_SCHEMA_VERIFIED = True
+        except Exception as exc:
+            logger.error(f"[DatabaseFailoverMiddleware] blog_posts 0092 check failed: {exc}")
 
 
 def _products_has_product_code(connection) -> bool:
@@ -190,6 +294,8 @@ class DatabaseFailoverMiddleware:
     def __call__(self, request):
         if not _PRODUCT_CODE_SCHEMA_VERIFIED:
             _ensure_product_code_schema()
+        if not _BLOG_AUTHOR_SCHEMA_VERIFIED:
+            _ensure_blog_author_schema()
 
         failover_triggered = False
         try:
