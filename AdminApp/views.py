@@ -1729,6 +1729,7 @@ def content_blog_editor_view(request, blog_id=None):
         blog.slug = slug
         blog.blog_code = blog_code
         blog.author = str(request.POST.get("author") or "Admin").strip()
+        _save_blog_author_details(blog, request.POST, request.FILES)
         blog.category_name = str(request.POST.get("category_name") or "General").strip()
         blog.excerpt = str(request.POST.get("excerpt") or "").strip()
         blog.content = str(request.POST.get("content") or "").strip()
@@ -1791,16 +1792,73 @@ def content_blog_editor_view(request, blog_id=None):
             _sync_blog_image_to_frontends(blog.newsletter_image.name)
 
         blog.save()
+        _sync_author_details_to_matching_posts(blog, request.POST)
 
         return redirect("content_blogs_view")
 
+    existing_authors = sorted({
+        a.strip()
+        for a in BlogPost.objects.exclude(author="").values_list("author", flat=True).distinct()
+        if a and a.strip() and not a.strip().lower().startswith("guest_")
+    })
     context = {
         "admin": admin_user,
         "is_super_admin": admin_user.account_type == "SuperAdmin" or admin_user.email == "super@gmail.com",
         "blog": blog or BlogPost(),
         "is_edit": blog.id is not None if blog else False,
+        "existing_authors": existing_authors,
     }
     return render(request, "content_blog_form.html", context)
+
+
+def _save_blog_author_details(blog, data, files):
+    """Saves dynamic author metadata onto BlogPost and optionally syncs across all posts by the same author."""
+    blog.author_role = str(data.get("author_role") or "").strip()
+    blog.author_bio = str(data.get("author_bio") or "").strip()
+    blog.author_avatar_url = str(data.get("author_avatar_url") or "").strip()
+    blog.author_linkedin = str(data.get("author_linkedin") or "").strip()
+    blog.author_facebook = str(data.get("author_facebook") or "").strip()
+    blog.author_instagram = str(data.get("author_instagram") or "").strip()
+    blog.author_twitter = str(data.get("author_twitter") or "").strip()
+    blog.author_youtube = str(data.get("author_youtube") or "").strip()
+    blog.author_website = str(data.get("author_website") or "").strip()
+
+    if str(data.get("clear_author_image") or "").lower() in ("true", "1", "yes"):
+        if blog.author_image:
+            try:
+                blog.author_image.delete(save=False)
+            except Exception:
+                pass
+        blog.author_image = None
+        blog.author_avatar_url = ""
+
+    if files and "author_image" in files:
+        blog.author_image = files["author_image"]
+        blog.save()
+        if hasattr(blog.author_image, "url") and blog.author_image.url:
+            blog.author_avatar_url = blog.author_image.url
+            blog.save(update_fields=["author_avatar_url"])
+            _sync_blog_image_to_frontends(blog.author_image.name)
+
+
+def _sync_author_details_to_matching_posts(blog, data):
+    """If admin ticks apply_author_to_all, propagate author profile fields to all posts with the same author name."""
+    if str(data.get("apply_author_to_all") or "").lower() not in ("true", "1", "yes"):
+        return
+    if not blog.author or not blog.author.strip():
+        return
+    from .models import BlogPost
+    BlogPost.objects.filter(author__iexact=blog.author.strip()).exclude(id=blog.id).update(
+        author_role=blog.author_role,
+        author_bio=blog.author_bio,
+        author_avatar_url=blog.author_avatar_url,
+        author_linkedin=blog.author_linkedin,
+        author_facebook=blog.author_facebook,
+        author_instagram=blog.author_instagram,
+        author_twitter=blog.author_twitter,
+        author_youtube=blog.author_youtube,
+        author_website=blog.author_website,
+    )
 
 
 def _sync_blog_image_to_frontends(file_rel_or_abs):
@@ -1884,6 +1942,7 @@ def content_blogs_api(request, blog_id=None):
         blog.slug = slug
         blog.blog_code = blog_code
         blog.author = str(payload.get("author") or "Admin").strip()
+        _save_blog_author_details(blog, payload, request.FILES)
         blog.category_name = str(payload.get("category_name") or "General").strip()
         blog.excerpt = str(payload.get("excerpt") or "").strip()
         blog.content = str(payload.get("content") or "").strip()
@@ -1953,6 +2012,7 @@ def content_blogs_api(request, blog_id=None):
                 _sync_blog_image_to_frontends(blog.newsletter_image.name)
 
             blog.save()
+            _sync_author_details_to_matching_posts(blog, payload)
         except Exception as save_err:
             return Response({
                 "success": False,

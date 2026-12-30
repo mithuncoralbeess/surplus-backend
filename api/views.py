@@ -478,6 +478,57 @@ def _resolve_blog_image_url(b, request=None):
     return img_url or ""
 
 
+def _serialize_blog_author_fields(b, request=None):
+    """Returns dynamic author fields for public blog APIs while preserving string `author` for compatibility."""
+    avatar_url = ""
+    if getattr(b, "author_image", None):
+        try:
+            avatar_url = b.author_image.url
+        except Exception:
+            avatar_url = ""
+    if not avatar_url:
+        avatar_url = (getattr(b, "author_avatar_url", "") or "").strip()
+    if avatar_url and not avatar_url.startswith("http://") and not avatar_url.startswith("https://") and not avatar_url.startswith("/"):
+        avatar_url = f"/{avatar_url}"
+    abs_avatar = request.build_absolute_uri(avatar_url) if (avatar_url and request and avatar_url.startswith("/")) else avatar_url
+
+    name = (b.author or "").strip()
+    role = (getattr(b, "author_role", "") or "").strip()
+    bio = (getattr(b, "author_bio", "") or "").strip()
+    linkedin = (getattr(b, "author_linkedin", "") or "").strip()
+    facebook = (getattr(b, "author_facebook", "") or "").strip()
+    instagram = (getattr(b, "author_instagram", "") or "").strip()
+    twitter = (getattr(b, "author_twitter", "") or "").strip()
+    youtube = (getattr(b, "author_youtube", "") or "").strip()
+    website = (getattr(b, "author_website", "") or "").strip()
+
+    return {
+        "author": name,
+        "author_name": name,
+        "author_role": role,
+        "author_bio": bio,
+        "author_avatar": abs_avatar,
+        "author_linkedin": linkedin,
+        "author_facebook": facebook,
+        "author_instagram": instagram,
+        "author_twitter": twitter,
+        "author_youtube": youtube,
+        "author_website": website,
+        "author_details": {
+            "name": name,
+            "role": role,
+            "bio": bio,
+            "avatar": abs_avatar,
+            "linkedin": linkedin,
+            "facebook": facebook,
+            "instagram": instagram,
+            "twitter": twitter,
+            "youtube": youtube,
+            "website": website,
+        },
+    }
+
+
 @api_view(["GET"])
 def get_public_blogs_list(request):
     """
@@ -537,7 +588,7 @@ def get_public_blogs_list(request):
             "title": b.title,
             "slug": b.slug,
             "blog_code": b.blog_code,
-            "author": b.author,
+            **_serialize_blog_author_fields(b, request),
             "category": b.category_name,
             "excerpt": b.excerpt,
             "image": img_url,
@@ -611,7 +662,7 @@ def get_public_blog_detail(request, slug):
         "title": blog.title,
         "slug": blog.slug,
         "blog_code": blog.blog_code,
-        "author": blog.author,
+        **_serialize_blog_author_fields(blog, request),
         "category": blog.category_name,
         "excerpt": blog.excerpt,
         "content": blog.content,

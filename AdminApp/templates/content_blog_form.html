@@ -429,8 +429,90 @@
                         </div>
                         <div class="col-md-6">
                             <label for="blogAuthorInput" class="form-label fw-semibold text-dark small">Author Name</label>
-                            <input type="text" class="form-control form-control-sm" id="blogAuthorInput" name="author" placeholder="e.g. Admin" value="{{ blog.author|default:'Admin' }}">
+                            <input type="text" list="existingAuthorsList" class="form-control form-control-sm" id="blogAuthorInput" name="author" placeholder="e.g. Mazin Mohammed" value="{{ blog.author|default:'Admin' }}">
+                            <datalist id="existingAuthorsList">
+                                {% for name in existing_authors %}
+                                    <option value="{{ name }}"></option>
+                                {% endfor %}
+                            </datalist>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Dynamic Author Details Card (populates Blog Detail & Author Profile page) -->
+                <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white" id="authorDetailsCard">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                        <h6 class="fw-bold text-dark mb-0">
+                            <i class="bi bi-person-badge text-primary me-2"></i>Author Profile Details
+                        </h6>
+                        <span class="badge bg-success-subtle text-success small">Shown on Author Page &amp; Blog</span>
+                    </div>
+
+                    <input type="hidden" id="clearAuthorImageInput" name="clear_author_image" value="false">
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="blogAuthorRoleInput" class="form-label fw-semibold text-dark small">Role / Designation</label>
+                            <input type="text" class="form-control form-control-sm" id="blogAuthorRoleInput" name="author_role" placeholder="e.g. Founder &amp; CEO" value="{{ blog.author_role|default:'' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="blogAuthorAvatarUrlInput" class="form-label fw-semibold text-dark small">Author Photo URL <span class="text-muted fw-normal">(or upload below)</span></label>
+                            <input type="text" class="form-control form-control-sm" id="blogAuthorAvatarUrlInput" name="author_avatar_url" placeholder="https://..." value="{{ blog.author_avatar_url|default:'' }}">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="blogAuthorBioInput" class="form-label fw-semibold text-dark small">Author Bio</label>
+                        <textarea class="form-control form-control-sm" id="blogAuthorBioInput" name="author_bio" rows="3" placeholder="Short biography displayed on the author profile page and below articles...">{% if blog %}{{ blog.author_bio|default:'' }}{% endif %}</textarea>
+                    </div>
+
+                    <div class="row g-3 align-items-center mb-3">
+                        <div class="col-md-8">
+                            <label for="blogAuthorImageFileInput" class="form-label fw-semibold text-dark small">Upload Author Photo</label>
+                            <input type="file" class="form-control form-control-sm" id="blogAuthorImageFileInput" name="author_image" accept="image/webp,image/png,image/jpeg,image/jpg">
+                            <div class="form-text small">Square portrait photo recommended (e.g. 500&times;500px).</div>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-center gap-2">
+                            <img id="authorAvatarPreview"
+                                 src="{% if blog.author_image %}{{ blog.author_image.url }}{% else %}{{ blog.author_avatar_url|default:'' }}{% endif %}"
+                                 alt="Author preview"
+                                 class="rounded-3 border object-fit-cover"
+                                 style="width: 56px; height: 56px; {% if not blog.author_image and not blog.author_avatar_url %}display:none;{% endif %}">
+                            <button type="button" id="removeAuthorImageBtn" class="btn btn-sm btn-outline-danger" style="{% if not blog.author_image and not blog.author_avatar_url %}display:none;{% endif %}">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="border-top pt-3 mb-3">
+                        <div class="small fw-semibold text-dark mb-2"><i class="bi bi-share text-primary me-1"></i>Author Social Links <span class="text-muted fw-normal">(optional)</span></div>
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <input type="url" class="form-control form-control-sm" id="blogAuthorLinkedinInput" name="author_linkedin" placeholder="LinkedIn URL" value="{{ blog.author_linkedin|default:'' }}">
+                            </div>
+                            <div class="col-md-6">
+                                <input type="url" class="form-control form-control-sm" id="blogAuthorFacebookInput" name="author_facebook" placeholder="Facebook URL" value="{{ blog.author_facebook|default:'' }}">
+                            </div>
+                            <div class="col-md-6">
+                                <input type="url" class="form-control form-control-sm" id="blogAuthorInstagramInput" name="author_instagram" placeholder="Instagram URL" value="{{ blog.author_instagram|default:'' }}">
+                            </div>
+                            <div class="col-md-6">
+                                <input type="url" class="form-control form-control-sm" id="blogAuthorTwitterInput" name="author_twitter" placeholder="Twitter / X URL" value="{{ blog.author_twitter|default:'' }}">
+                            </div>
+                            <div class="col-md-6">
+                                <input type="url" class="form-control form-control-sm" id="blogAuthorYoutubeInput" name="author_youtube" placeholder="YouTube URL" value="{{ blog.author_youtube|default:'' }}">
+                            </div>
+                            <div class="col-md-6">
+                                <input type="url" class="form-control form-control-sm" id="blogAuthorWebsiteInput" name="author_website" placeholder="Website URL" value="{{ blog.author_website|default:'' }}">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="applyAuthorToAllInput" name="apply_author_to_all" value="true">
+                        <label class="form-check-label small fw-medium text-secondary" for="applyAuthorToAllInput">
+                            Apply these author details to all existing blog posts by this author name
+                        </label>
                     </div>
                 </div>
 
@@ -1780,6 +1862,55 @@ document.addEventListener('DOMContentLoaded', () => {
     // Initial SEO evaluation
     updateYoastSeoAnalysis();
 
+    // Author profile photo live preview & remove
+    const authorImgFileEl = document.getElementById('blogAuthorImageFileInput');
+    const authorImgUrlEl = document.getElementById('blogAuthorAvatarUrlInput');
+    const authorImgPreviewEl = document.getElementById('authorAvatarPreview');
+    const removeAuthorImgBtn = document.getElementById('removeAuthorImageBtn');
+    const clearAuthorImgInput = document.getElementById('clearAuthorImageInput');
+
+    function syncAuthorAvatarPreview(src) {
+        if (!authorImgPreviewEl || !removeAuthorImgBtn) return;
+        if (src) {
+            authorImgPreviewEl.src = src;
+            authorImgPreviewEl.style.display = 'block';
+            removeAuthorImgBtn.style.display = 'inline-flex';
+        } else {
+            authorImgPreviewEl.src = '';
+            authorImgPreviewEl.style.display = 'none';
+            removeAuthorImgBtn.style.display = 'none';
+        }
+    }
+
+    if (authorImgFileEl) {
+        authorImgFileEl.addEventListener('change', () => {
+            if (authorImgFileEl.files && authorImgFileEl.files[0]) {
+                if (clearAuthorImgInput) clearAuthorImgInput.value = 'false';
+                const reader = new FileReader();
+                reader.onload = (ev) => syncAuthorAvatarPreview(ev.target.result);
+                reader.readAsDataURL(authorImgFileEl.files[0]);
+            }
+        });
+    }
+
+    if (authorImgUrlEl) {
+        authorImgUrlEl.addEventListener('input', () => {
+            if (authorImgFileEl && authorImgFileEl.files && authorImgFileEl.files.length > 0) return;
+            const val = authorImgUrlEl.value.trim();
+            if (clearAuthorImgInput && val) clearAuthorImgInput.value = 'false';
+            syncAuthorAvatarPreview(val);
+        });
+    }
+
+    if (removeAuthorImgBtn) {
+        removeAuthorImgBtn.addEventListener('click', () => {
+            if (authorImgFileEl) authorImgFileEl.value = '';
+            if (authorImgUrlEl) authorImgUrlEl.value = '';
+            if (clearAuthorImgInput) clearAuthorImgInput.value = 'true';
+            syncAuthorAvatarPreview('');
+        });
+    }
+
     // Submit handler
     if (form) {
         form.addEventListener('submit', async (e) => {
@@ -1795,6 +1926,21 @@ document.addEventListener('DOMContentLoaded', () => {
             formData.set('slug', (document.getElementById('blogSlugInput')?.value || '').trim());
             formData.set('blog_code', (document.getElementById('blogCodeInput')?.value || '').trim());
             formData.set('author', (document.getElementById('blogAuthorInput')?.value || 'Admin').trim());
+            formData.set('author_role', (document.getElementById('blogAuthorRoleInput')?.value || '').trim());
+            formData.set('author_bio', (document.getElementById('blogAuthorBioInput')?.value || '').trim());
+            formData.set('author_avatar_url', (document.getElementById('blogAuthorAvatarUrlInput')?.value || '').trim());
+            formData.set('author_linkedin', (document.getElementById('blogAuthorLinkedinInput')?.value || '').trim());
+            formData.set('author_facebook', (document.getElementById('blogAuthorFacebookInput')?.value || '').trim());
+            formData.set('author_instagram', (document.getElementById('blogAuthorInstagramInput')?.value || '').trim());
+            formData.set('author_twitter', (document.getElementById('blogAuthorTwitterInput')?.value || '').trim());
+            formData.set('author_youtube', (document.getElementById('blogAuthorYoutubeInput')?.value || '').trim());
+            formData.set('author_website', (document.getElementById('blogAuthorWebsiteInput')?.value || '').trim());
+            formData.set('clear_author_image', document.getElementById('clearAuthorImageInput')?.value || 'false');
+            formData.set('apply_author_to_all', document.getElementById('applyAuthorToAllInput')?.checked ? 'true' : 'false');
+            const authorFileInput = document.getElementById('blogAuthorImageFileInput');
+            if (authorFileInput && authorFileInput.files && authorFileInput.files[0]) {
+                formData.set('author_image', authorFileInput.files[0]);
+            }
             formData.set('category_name', (document.getElementById('blogCategoryInput')?.value || 'General').trim());
             formData.set('excerpt', (document.getElementById('blogExcerptInput')?.value || '').trim());
             formData.set('content', finalContent);
