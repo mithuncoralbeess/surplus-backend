@@ -9941,6 +9941,18 @@ EMAIL_TEMPLATES_CATALOG = [
         "featured": True,
     },
     {
+        "id": "newyear-2027-newsletter",
+        "name": "Happy New Year 2027 Newsletter",
+        "category": "newsletter",
+        "category_label": "Marketing & Newsletter",
+        "badge_color": "amber",
+        "subject": "Happy New Year 2027 from Surplus Market ✨",
+        "recipient": "Subscribers, Buyers, Sellers & Partners",
+        "description": "Festive emerald-and-gold New Year greeting thanking partners for 2026 and spotlighting Q1 2027 sourcing goals, faster liquidation, and active wholesale lots.",
+        "template_path": "emails/newyear_2027_newsletter.html",
+        "featured": False,
+    },
+    {
         "id": "product-submitted",
         "name": "Seller Product Submitted",
         "category": "products",
@@ -10251,6 +10263,8 @@ def email_template_preview_raw(request, template_key):
 
     if template_key == "surplus-insider-001":
         mock_context.update(EmailService.get_newsletter_context())
+    elif template_key == "newyear-2027-newsletter":
+        mock_context.update(EmailService.get_newyear_newsletter_context())
 
     from django.template.loader import render_to_string
     from django.http import HttpResponse

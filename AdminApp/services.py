@@ -2857,6 +2857,68 @@ class EmailService:
         ok, _ = cls.dispatch_newsletter_to_subscriber(to_email, subject=subject, force=force)
         return ok
 
+    @classmethod
+    def get_newyear_newsletter_context(
+        cls,
+        to_email=None,
+        subject=None,
+        recipient_name=None,
+        year: int = 2027,
+    ) -> dict:
+        """Build template context for the Happy New Year newsletter email."""
+        backend_base = cls.get_backend_url()
+        frontend_base = cls.get_frontend_url()
+        sub = subject or f"Happy New Year {year} from Surplus Market ✨"
+
+        return {
+            "email": to_email or "subscriber@example.com",
+            "recipient_name": (recipient_name or "").strip(),
+            "year": year,
+            "subject": sub,
+            "logo_url": f"{backend_base}/static/images/surplus_main_logo_white.png",
+            "hero_bg_url": f"{backend_base}/static/images/newsletter_hero_bg.jpg",
+            "pallet_icon_url": f"{backend_base}/static/images/icon_pallet_white.png",
+            "icon_youtube_url": f"{backend_base}/static/images/icon_youtube.png",
+            "icon_linkedin_url": f"{backend_base}/static/images/icon_linkedin.png",
+            "icon_instagram_url": f"{backend_base}/static/images/icon_instagram.png",
+            "icon_facebook_url": f"{backend_base}/static/images/icon_facebook.png",
+            "frontend_url": frontend_base,
+            "inventory_url": f"{frontend_base}/buy/lot",
+            "contact_url": f"{frontend_base}/contact",
+            "blog_list_url": f"{frontend_base}/blog",
+            "unsubscribe_url": cls.build_newsletter_unsubscribe_url(to_email),
+        }
+
+    @classmethod
+    def send_newyear_newsletter_email(
+        cls,
+        to_email: str,
+        subject=None,
+        recipient_name=None,
+        year: int = 2027,
+    ) -> bool:
+        """Render and dispatch the New Year newsletter email with inline CID assets."""
+        clean_email = (str(to_email or "")).strip()
+        if not clean_email:
+            logger.warning("[EmailService] New Year newsletter skipped: empty recipient email.")
+            return False
+
+        context = cls.get_newyear_newsletter_context(
+            to_email=clean_email,
+            subject=subject,
+            recipient_name=recipient_name,
+            year=year,
+        )
+        send_ctx, inline_images = cls._prepare_newsletter_inline_assets(context)
+        html_content = render_to_string("emails/newyear_2027_newsletter.html", send_ctx)
+        return cls.send_email(
+            clean_email,
+            context["subject"],
+            html_content,
+            "NewYearNewsletter",
+            inline_images=inline_images or None,
+        )
+
 
 # Backwards compatibility alias
 EmailNotificationService = EmailService

@@ -1,0 +1,498 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="x-apple-disable-message-reformatting">
+    <meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+    <title>Happy New Year {{ year|default:"2027" }} &middot; Surplus Market</title>
+    <!--[if mso]>
+    <noscript>
+        <xml>
+            <o:OfficeDocumentSettings>
+                <o:PixelsPerInch>96</o:PixelsPerInch>
+            </o:OfficeDocumentSettings>
+        </xml>
+    </noscript>
+    <style>
+        table { border-collapse: collapse; }
+        * { font-family: 'Segoe UI', Arial, sans-serif !important; }
+    </style>
+    <![endif]-->
+    <style>
+        html, body {
+            margin: 0 auto !important;
+            padding: 0 !important;
+            height: 100% !important;
+            width: 100% !important;
+            background-color: #f0f2f5;
+            -webkit-text-size-adjust: 100%;
+            -ms-text-size-adjust: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        table, td {
+            mso-table-lspace: 0pt !important;
+            mso-table-rspace: 0pt !important;
+            border-collapse: collapse !important;
+        }
+
+        table {
+            border-spacing: 0 !important;
+            border-collapse: collapse !important;
+        }
+
+        .email-container {
+            margin: 0 auto !important;
+        }
+
+        img {
+            -ms-interpolation-mode: bicubic;
+            border: 0;
+            height: auto;
+            line-height: 100%;
+            outline: none;
+            text-decoration: none;
+            display: block;
+            max-width: 100%;
+        }
+
+        a {
+            text-decoration: none;
+            color: inherit;
+        }
+
+        @media only screen and (max-width: 600px) {
+            .email-container {
+                width: 100% !important;
+                max-width: 100% !important;
+                border-radius: 0 !important;
+            }
+            .mobile-pad {
+                padding-left: 20px !important;
+                padding-right: 20px !important;
+            }
+            .hero-year {
+                font-size: 46px !important;
+                line-height: 50px !important;
+            }
+            .hero-title {
+                font-size: 26px !important;
+                line-height: 32px !important;
+            }
+            .hero-sub {
+                font-size: 13.5px !important;
+                line-height: 20px !important;
+            }
+            .pillar-col {
+                display: block !important;
+                width: 100% !important;
+                padding-left: 0 !important;
+                padding-right: 0 !important;
+                padding-bottom: 14px !important;
+            }
+            .pillar-col-last {
+                display: block !important;
+                width: 100% !important;
+                padding-left: 0 !important;
+                padding-right: 0 !important;
+                padding-bottom: 0 !important;
+            }
+            .cta-btn-col {
+                display: block !important;
+                width: 100% !important;
+                padding: 0 0 10px 0 !important;
+                text-align: center !important;
+            }
+            .cta-btn-col-last {
+                display: block !important;
+                width: 100% !important;
+                padding: 0 !important;
+                text-align: center !important;
+            }
+            .cta-btn-link {
+                display: block !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+                text-align: center !important;
+            }
+        }
+    </style>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f0f2f5; -webkit-font-smoothing: antialiased;">
+
+    <!-- Hidden Preheader Text -->
+    <div style="display: none; font-size: 1px; line-height: 1px; max-height: 0px; max-width: 0px; opacity: 0; overflow: hidden; mso-hide: all;">
+        Wishing you a prosperous {{ year|default:"2027" }} from Surplus Market &mdash; fresh opportunities, faster liquidation, and stronger margins ahead.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;
+    </div>
+
+    <!-- Wrapper Canvas -->
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f0f2f5; table-layout: fixed;">
+        <tr>
+            <td align="center" style="padding: 24px 10px 40px 10px;">
+
+                <!-- Email Container (640px) -->
+                <!--[if (gte mso 9)|(IE)]>
+                <table role="presentation" align="center" border="0" cellpadding="0" cellspacing="0" width="640">
+                <tr>
+                <td>
+                <![endif]-->
+                <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" class="email-container" style="max-width: 640px; margin: 0 auto; background-color: #ffffff; border-radius: 10px; overflow: hidden; box-shadow: 0 6px 24px rgba(6, 45, 35, 0.08);">
+
+                    <!-- Festive Gold Top Accent Strip -->
+                    <tr>
+                        <td bgcolor="#d4a24c" style="background: linear-gradient(90deg, #b8872f 0%, #f5c563 50%, #b8872f 100%); height: 4px; font-size: 0; line-height: 0;">&nbsp;</td>
+                    </tr>
+
+                    <!-- ============================================================== -->
+                    <!-- 1. FESTIVE HERO HEADER                                         -->
+                    <!-- ============================================================== -->
+                    <tr>
+                        <td bgcolor="#062d23" background="{{ hero_bg_url|default:'https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg' }}" style="background-color: #062d23; background-image: url('{{ hero_bg_url|default:'https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg' }}'); background-position: center center; background-size: cover; background-repeat: no-repeat; padding: 0;">
+                            <!--[if gte mso 9]>
+                            <v:rect xmlns:v="urn:schemas-microsoft-com:vml" fill="true" fillcolor="#062d23" stroke="false" style="width:640px;height:330px;">
+                            <v:fill type="frame" src="{{ hero_bg_url|default:'https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg' }}" color="#062d23" opacity="0.35" />
+                            <v:textbox style="mso-fit-shape-to-text:true" inset="0,0,0,0">
+                            <![endif]-->
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+                                <tr>
+                                    <td style="background-color: rgba(6, 45, 35, 0.84); background: linear-gradient(155deg, rgba(6, 45, 35, 0.94) 0%, rgba(10, 92, 72, 0.86) 100%); padding: 32px 34px 40px 34px;" class="mobile-pad">
+
+                                        <!-- Top Brand Row -->
+                                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+                                            <tr>
+                                                <td align="left" valign="middle" style="padding-right: 12px;">
+                                                    <span style="display: inline-block; background-color: rgba(245, 197, 99, 0.16); border: 1px solid rgba(245, 197, 99, 0.5); border-radius: 50px; padding: 4px 12px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 10px; font-weight: 700; color: #fde68a; letter-spacing: 1px; text-transform: uppercase;">
+                                                        &#10022; NEW YEAR EDITION &middot; {{ year|default:"2027" }}
+                                                    </span>
+                                                </td>
+                                                <td align="right" valign="middle" width="150" style="width: 150px; white-space: nowrap;">
+                                                    <a href="{{ frontend_url|default:'https://surplusmarket.com' }}" target="_blank" style="text-decoration: none; display: inline-block;">
+                                                        <img src="{% if logo_url %}{% if 'http' in logo_url or 'cid:' in logo_url %}{{ logo_url }}{% else %}https://dev.surplusmarket.com{{ logo_url }}{% endif %}{% else %}https://dev.surplusmarket.com/static/images/surplus_main_logo_white.png{% endif %}" alt="Surplus Market" width="140" height="32" border="0" style="width: 140px; height: 32px; max-width: 140px; display: block; border: 0; outline: none; text-decoration: none; background: transparent;">
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        </table>
+
+                                        <!-- Centered Festive Year Display & Headline -->
+                                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-top: 30px;">
+                                            <tr>
+                                                <td align="center" style="text-align: center;">
+                                                    <!-- Subtle Sparkle Rule -->
+                                                    <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" style="margin: 0 auto 8px auto;">
+                                                        <tr>
+                                                            <td width="38" style="border-bottom: 1px solid rgba(245, 197, 99, 0.55); font-size: 0; line-height: 0;">&nbsp;</td>
+                                                            <td style="padding: 0 10px; font-size: 14px; color: #f5c563; line-height: 14px;">&#10022;</td>
+                                                            <td width="38" style="border-bottom: 1px solid rgba(245, 197, 99, 0.55); font-size: 0; line-height: 0;">&nbsp;</td>
+                                                        </tr>
+                                                    </table>
+
+                                                    <div class="hero-year" style="font-family: Georgia, 'Times New Roman', serif; font-size: 60px; line-height: 64px; font-weight: 700; color: #f5c563; letter-spacing: 3px; margin: 0 0 6px 0;">
+                                                        {{ year|default:"2027" }}
+                                                    </div>
+
+                                                    <h1 class="hero-title" style="margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 32px; line-height: 38px; font-weight: 800; color: #ffffff; letter-spacing: -0.5px;">
+                                                        Happy New Year.
+                                                    </h1>
+
+                                                    <div style="width: 52px; height: 3px; background-color: #10b981; margin: 16px auto 16px auto; border-radius: 2px;"></div>
+
+                                                    <p class="hero-sub" style="margin: 0 auto; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; line-height: 22px; color: #d1fae5; font-weight: 400; max-width: 460px;">
+                                                        Wishing you and your team a prosperous year ahead &mdash; built on smarter inventory moves, stronger margins, and fresh opportunities.
+                                                    </p>
+                                                </td>
+                                            </tr>
+                                        </table>
+
+                                    </td>
+                                </tr>
+                            </table>
+                            <!--[if gte mso 9]>
+                            </v:textbox>
+                            </v:rect>
+                            <![endif]-->
+                        </td>
+                    </tr>
+
+                    <!-- ============================================================== -->
+                    <!-- 2. EXECUTIVE NEW YEAR NOTE                                     -->
+                    <!-- ============================================================== -->
+                    <tr>
+                        <td style="padding: 34px 36px 26px 36px; background-color: #ffffff;" class="mobile-pad">
+                            <p style="margin: 0 0 10px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11px; font-weight: 800; color: #b8872f; letter-spacing: 1px; text-transform: uppercase;">
+                                A NOTE FROM OUR TEAM
+                            </p>
+                            <h2 style="margin: 0 0 14px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 21px; line-height: 28px; font-weight: 800; color: #0b1a2b; letter-spacing: -0.3px;">
+                                Thank you for making 2026 a landmark year.
+                            </h2>
+                            {% if recipient_name %}
+                            <p style="margin: 0 0 12px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; line-height: 22px; color: #334155;">
+                                Dear <strong>{{ recipient_name }}</strong>,
+                            </p>
+                            {% endif %}
+                            <p style="margin: 0 0 12px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; line-height: 22px; color: #475569;">
+                                As we step into {{ year|default:"2027" }}, we want to thank every buyer, seller, consignor, and partner who trusted <strong style="color: #062d23;">Surplus Market</strong> to turn excess inventory into measurable value.
+                            </p>
+                            <p style="margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; line-height: 22px; color: #475569;">
+                                The year ahead brings faster sourcing workflows, broader regional reach, and sharper market intelligence &mdash; helping you clear ageing stock earlier and capture high-margin bulk deals with confidence.
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Hairline Gold-Tinted Divider -->
+                    <tr>
+                        <td style="padding: 0 36px;" class="mobile-pad">
+                            <div style="border-top: 1px solid #e5e7eb; line-height: 0; font-size: 0;">&nbsp;</div>
+                        </td>
+                    </tr>
+
+                    <!-- ============================================================== -->
+                    <!-- 3. THREE PILLARS FOR 2027                                      -->
+                    <!-- ============================================================== -->
+                    <tr>
+                        <td style="padding: 28px 36px 28px 36px; background-color: #ffffff;" class="mobile-pad">
+                            <p style="margin: 0 0 18px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11px; font-weight: 800; color: #0a5c48; letter-spacing: 0.9px; text-transform: uppercase;">
+                                WHAT WE&rsquo;RE BUILDING FOR YOU IN {{ year|default:"2027" }}
+                            </p>
+
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+                                <tr>
+                                    <!-- Pillar 01 -->
+                                    <td valign="top" width="33.33%" class="pillar-col" style="width: 33.33%; padding-right: 10px;">
+                                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-top: 3px solid #0a5c48; border-radius: 8px;">
+                                            <tr>
+                                                <td style="padding: 16px 14px;">
+                                                    <div style="display: inline-block; background-color: #e8f5f1; color: #0a5c48; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 4px; margin-bottom: 10px;">01</div>
+                                                    <h3 style="margin: 0 0 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; line-height: 19px; font-weight: 800; color: #0b1a2b;">
+                                                        Faster Liquidation
+                                                    </h3>
+                                                    <p style="margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 12px; line-height: 18px; color: #64748b;">
+                                                        Convert stagnant and aged inventory into working capital with streamlined lot &amp; SKU listings.
+                                                    </p>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+
+                                    <!-- Pillar 02 -->
+                                    <td valign="top" width="33.33%" class="pillar-col" style="width: 33.33%; padding-left: 5px; padding-right: 5px;">
+                                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #fffdf5; border: 1px solid #f3e6c4; border-top: 3px solid #d4a24c; border-radius: 8px;">
+                                            <tr>
+                                                <td style="padding: 16px 14px;">
+                                                    <div style="display: inline-block; background-color: #fef3c7; color: #92631a; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 4px; margin-bottom: 10px;">02</div>
+                                                    <h3 style="margin: 0 0 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; line-height: 19px; font-weight: 800; color: #0b1a2b;">
+                                                        Verified Demand
+                                                    </h3>
+                                                    <p style="margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 12px; line-height: 18px; color: #64748b;">
+                                                        Direct access to qualified B2B buyers, active RFQs, and curated wholesale auctions.
+                                                    </p>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+
+                                    <!-- Pillar 03 -->
+                                    <td valign="top" width="33.33%" class="pillar-col-last" style="width: 33.33%; padding-left: 10px;">
+                                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-top: 3px solid #10b981; border-radius: 8px;">
+                                            <tr>
+                                                <td style="padding: 16px 14px;">
+                                                    <div style="display: inline-block; background-color: #d1fae5; color: #065f46; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 4px; margin-bottom: 10px;">03</div>
+                                                    <h3 style="margin: 0 0 6px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; line-height: 19px; font-weight: 800; color: #0b1a2b;">
+                                                        Smarter Insights
+                                                    </h3>
+                                                    <p style="margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 12px; line-height: 18px; color: #64748b;">
+                                                        Monthly <em>Surplus Market Bites</em> briefings with market trends, pricing clarity, and stock tips.
+                                                    </p>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- ============================================================== -->
+                    <!-- 4. Q1 CHECKLIST CARD                                           -->
+                    <!-- ============================================================== -->
+                    <tr>
+                        <td style="padding: 0 36px 28px 36px;" class="mobile-pad">
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f3faf7; border: 1px solid #cce7dc; border-left: 4px solid #0a5c48; border-radius: 8px;">
+                                <tr>
+                                    <td style="padding: 20px 22px;">
+                                        <p style="margin: 0 0 12px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11px; font-weight: 800; color: #0a5c48; letter-spacing: 0.8px; text-transform: uppercase;">
+                                            START Q1 {{ year|default:"2027" }} STRONG
+                                        </p>
+
+                                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+                                            <tr>
+                                                <td valign="top" width="24" style="width: 24px; padding: 0 0 10px 0; font-size: 13px; font-weight: 800; color: #0a5c48; line-height: 20px;">&#10003;</td>
+                                                <td valign="top" style="padding: 0 0 10px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 13px; line-height: 20px; color: #1e293b;">
+                                                    <strong>Audit excess Q4 stock</strong> early to prevent warehouse holding costs from compounding in Q1.
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td valign="top" width="24" style="width: 24px; padding: 0 0 10px 0; font-size: 13px; font-weight: 800; color: #0a5c48; line-height: 20px;">&#10003;</td>
+                                                <td valign="top" style="padding: 0 0 10px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 13px; line-height: 20px; color: #1e293b;">
+                                                    <strong>Lock in bulk wholesale lots</strong> with transparent manifests and competitive landed costs.
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td valign="top" width="24" style="width: 24px; padding: 0; font-size: 13px; font-weight: 800; color: #0a5c48; line-height: 20px;">&#10003;</td>
+                                                <td valign="top" style="padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 13px; line-height: 20px; color: #1e293b;">
+                                                    <strong>Share your sourcing brief or surplus list</strong> and let our trade desk match you with verified partners.
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- ============================================================== -->
+                    <!-- 5. FESTIVE DUAL-CTA BANNER CARD                                -->
+                    <!-- ============================================================== -->
+                    <tr>
+                        <td style="padding: 0 36px 28px 36px;" class="mobile-pad">
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" bgcolor="#062d23" style="background-color: #062d23; background: linear-gradient(135deg, #062d23 0%, #0a5c48 100%); border: 1px solid #d4a24c; border-radius: 10px;">
+                                <tr>
+                                    <td align="center" style="padding: 28px 26px; text-align: center;">
+                                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" style="margin: 0 auto 12px auto;">
+                                            <tr>
+                                                <td align="center">
+                                                    <img src="{{ pallet_icon_url|default:'https://dev.surplusmarket.com/static/images/icon_pallet_white.png' }}" alt="Surplus Market" width="34" height="34" style="display: block; width: 34px; height: 34px; border: 0; outline: none; margin: 0 auto;" />
+                                                </td>
+                                            </tr>
+                                        </table>
+
+                                        <h3 style="margin: 0 0 8px 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 19px; line-height: 25px; font-weight: 800; color: #ffffff; letter-spacing: -0.2px;">
+                                            Ready to make {{ year|default:"2027" }} your strongest year yet?
+                                        </h3>
+                                        <p style="margin: 0 auto 20px auto; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 13px; line-height: 19px; color: #d1fae5; max-width: 420px;">
+                                            Explore active wholesale lots or connect with our trade desk to move your excess inventory.
+                                        </p>
+
+                                        <!-- Dual CTA Buttons -->
+                                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" style="margin: 0 auto;">
+                                            <tr>
+                                                <td class="cta-btn-col" style="padding-right: 10px;">
+                                                    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+                                                        <tr>
+                                                            <td bgcolor="#f5c563" style="border-radius: 6px; background-color: #f5c563;">
+                                                                <a href="{{ inventory_url|default:'https://surplusmarket.com/buy/lot' }}" target="_blank" class="cta-btn-link" style="display: inline-block; padding: 12px 22px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11.5px; font-weight: 700; color: #062d23; text-decoration: none; letter-spacing: 0.5px; text-transform: uppercase; white-space: nowrap;">
+                                                                    BROWSE WHOLESALE LOTS &nbsp;&rarr;
+                                                                </a>
+                                                            </td>
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                                <td class="cta-btn-col-last">
+                                                    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+                                                        <tr>
+                                                            <td style="border-radius: 6px; border: 1px solid #a7f3d0;">
+                                                                <a href="{{ contact_url|default:'https://surplusmarket.com/contact' }}" target="_blank" class="cta-btn-link" style="display: inline-block; padding: 11px 22px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11.5px; font-weight: 600; color: #ffffff; text-decoration: none; letter-spacing: 0.5px; text-transform: uppercase; white-space: nowrap;">
+                                                                    CONNECT WITH US &nbsp;&rarr;
+                                                                </a>
+                                                            </td>
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- ============================================================== -->
+                    <!-- 6. WARM SIGN-OFF                                               -->
+                    <!-- ============================================================== -->
+                    <tr>
+                        <td align="center" style="padding: 4px 36px 26px 36px; text-align: center;" class="mobile-pad">
+                            <p style="margin: 0 0 6px 0; font-family: Georgia, 'Times New Roman', serif; font-size: 16px; line-height: 24px; font-style: italic; color: #062d23;">
+                                &ldquo;Cheers to a productive, profitable, and bright {{ year|default:"2027" }}.&rdquo;
+                            </p>
+                            <p style="margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 13px; line-height: 20px; color: #64748b;">
+                                Warm regards, <strong style="color: #0b1a2b;">The Surplus Market Team</strong>
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Hairline Divider -->
+                    <tr>
+                        <td style="padding: 0 36px;" class="mobile-pad">
+                            <div style="border-top: 1px solid #e5e7eb; line-height: 0; font-size: 0;">&nbsp;</div>
+                        </td>
+                    </tr>
+
+                    <!-- ============================================================== -->
+                    <!-- 7. BRANDED FOOTER                                              -->
+                    <!-- ============================================================== -->
+                    <tr>
+                        <td align="center" style="padding: 26px 34px 34px 34px; text-align: center; background-color: #ffffff;" class="mobile-pad">
+
+                            <!-- Social Media Icons -->
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" style="margin: 0 auto 18px auto;">
+                                <tr>
+                                    <td align="center" valign="middle" style="padding: 0 10px;">
+                                        <a href="https://www.youtube.com/@surplusmarket_com" target="_blank" rel="noopener noreferrer" style="text-decoration: none; display: inline-block;">
+                                            <img src="{{ icon_youtube_url|default:'https://dev.surplusmarket.com/static/images/icon_youtube.png' }}" alt="YouTube" width="22" height="22" style="display: block; width: 22px; height: 22px; border: 0; outline: none;" />
+                                        </a>
+                                    </td>
+                                    <td align="center" valign="middle" style="padding: 0 10px;">
+                                        <a href="https://www.linkedin.com/company/surplusmarket" target="_blank" rel="noopener noreferrer" style="text-decoration: none; display: inline-block;">
+                                            <img src="{{ icon_linkedin_url|default:'https://dev.surplusmarket.com/static/images/icon_linkedin.png' }}" alt="LinkedIn" width="22" height="22" style="display: block; width: 22px; height: 22px; border: 0; outline: none;" />
+                                        </a>
+                                    </td>
+                                    <td align="center" valign="middle" style="padding: 0 10px;">
+                                        <a href="https://www.instagram.com/surplusmarket_com/" target="_blank" rel="noopener noreferrer" style="text-decoration: none; display: inline-block;">
+                                            <img src="{{ icon_instagram_url|default:'https://dev.surplusmarket.com/static/images/icon_instagram.png' }}" alt="Instagram" width="22" height="22" style="display: block; width: 22px; height: 22px; border: 0; outline: none;" />
+                                        </a>
+                                    </td>
+                                    <td align="center" valign="middle" style="padding: 0 10px;">
+                                        <a href="https://www.facebook.com/hellosurplusmarket/" target="_blank" rel="noopener noreferrer" style="text-decoration: none; display: inline-block;">
+                                            <img src="{{ icon_facebook_url|default:'https://dev.surplusmarket.com/static/images/icon_facebook.png' }}" alt="Facebook" width="22" height="22" style="display: block; width: 22px; height: 22px; border: 0; outline: none;" />
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Navigation Links -->
+                            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 13px; line-height: 20px; color: #4b5563; margin-bottom: 12px;">
+                                <a href="{{ blog_list_url|default:'https://surplusmarket.com/blog' }}" target="_blank" style="color: #4b5563; text-decoration: underline; font-weight: 500;">The Surplus Blog</a>
+                                &nbsp;&nbsp;|&nbsp;&nbsp;
+                                <a href="{{ inventory_url|default:'https://surplusmarket.com/buy/lot' }}" target="_blank" style="color: #4b5563; text-decoration: underline; font-weight: 500;">Browse Wholesale Lots</a>
+                                &nbsp;&nbsp;|&nbsp;&nbsp;
+                                <a href="{{ contact_url|default:'https://surplusmarket.com/contact' }}" target="_blank" style="color: #4b5563; text-decoration: underline; font-weight: 500;">Contact Trade Desk</a>
+                            </div>
+
+                            <!-- Unsubscribe Link -->
+                            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; line-height: 18px; margin-bottom: 14px;">
+                                <a href="{{ unsubscribe_url|default:'https://dev.surplusmarket.com/api/newsletter/unsubscribe/' }}" target="_blank" style="color: #6b7280; text-decoration: underline;">Unsubscribe</a>
+                            </div>
+
+                            <!-- Copyright -->
+                            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; line-height: 18px; color: #64748b;">
+                                &copy; {{ year|default:"2027" }} Surplus Market &middot; Where inventory meets opportunity.
+                            </div>
+
+                        </td>
+                    </tr>
+
+                </table>
+                <!--[if (gte mso 9)|(IE)]>
+                </td>
+                </tr>
+                </table>
+                <![endif]-->
+
+            </td>
+        </tr>
+    </table>
+
+</body>
+</html>
