@@ -2919,6 +2919,105 @@ class EmailService:
             inline_images=inline_images or None,
         )
 
+    @classmethod
+    def get_eligible_newsletter_vendors(cls):
+        """
+        Returns deduplicated active VendorDetails rows with valid routable email addresses.
+        """
+        from .models import VendorDetails
+
+        excluded_emails = {"super@gmail.com", "mithun.coralbees@gmail.com"}
+        vendors_qs = VendorDetails.objects.filter(status=True).order_by("id")
+        eligible = []
+        seen_emails = set()
+
+        for vendor in vendors_qs:
+            clean_email = (getattr(vendor, "email", "") or "").strip().lower()
+            if (
+                not clean_email
+                or "@" not in clean_email
+                or clean_email.endswith(".local")
+                or clean_email in excluded_emails
+                or clean_email in seen_emails
+            ):
+                continue
+            seen_emails.add(clean_email)
+            eligible.append(vendor)
+
+        return eligible
+
+    @classmethod
+    def send_newyear_newsletter_to_vendors(
+        cls,
+        year: int = 2027,
+        subject=None,
+        delay: float = 0.15,
+        limit=None,
+        dry_run: bool = False,
+    ) -> dict:
+        """
+        Dispatches the New Year newsletter email to all eligible active vendors.
+        Returns a summary dict with counts and per-vendor outcomes.
+        """
+        import time
+
+        vendors = cls.get_eligible_newsletter_vendors()
+        if limit:
+            vendors = vendors[:limit]
+
+        summary = {
+            "year": year,
+            "total_eligible": len(vendors),
+            "sent_count": 0,
+            "dry_run_count": 0,
+            "failed_count": 0,
+            "results": [],
+        }
+
+        for idx, vendor in enumerate(vendors):
+            to_email = vendor.email.strip()
+            recipient_name = (
+                getattr(vendor, "full_name", "")
+                or getattr(vendor, "company_name", "")
+                or getattr(vendor, "username", "")
+                or ""
+            ).strip()
+
+            if dry_run:
+                summary["dry_run_count"] += 1
+                summary["results"].append({
+                    "email": to_email,
+                    "name": recipient_name,
+                    "status": "dry_run",
+                })
+                continue
+
+            ok = cls.send_newyear_newsletter_email(
+                to_email=to_email,
+                subject=subject,
+                recipient_name=recipient_name,
+                year=year,
+            )
+            if ok:
+                summary["sent_count"] += 1
+                summary["results"].append({
+                    "email": to_email,
+                    "name": recipient_name,
+                    "status": "sent",
+                })
+            else:
+                summary["failed_count"] += 1
+                summary["results"].append({
+                    "email": to_email,
+                    "name": recipient_name,
+                    "status": "failed",
+                })
+
+            if delay and idx < len(vendors) - 1:
+                time.sleep(delay)
+
+        return summary
+
 
 # Backwards compatibility alias
 EmailNotificationService = EmailService

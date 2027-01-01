@@ -10209,6 +10209,7 @@ def popup_view(request):
     }
 
     featured = next((t for t in EMAIL_TEMPLATES_CATALOG if t.get("featured")), EMAIL_TEMPLATES_CATALOG[0])
+    active_vendor_count = len(EmailService.get_eligible_newsletter_vendors())
 
     context = {
         "admin": admin_user,
@@ -10217,9 +10218,61 @@ def popup_view(request):
         "email_templates": EMAIL_TEMPLATES_CATALOG,
         "featured_template": featured,
         "counts": counts,
+        "active_vendor_count": active_vendor_count,
         "page_title": "Email Templates Gallery",
     }
     return render(request, "popup_settings.html", context)
+
+
+@require_http_methods(["POST"])
+def send_newyear_newsletter_vendors_api(request):
+    """AJAX endpoint to send the New Year 2027 newsletter to all active vendor emails."""
+    admin_user = _get_authenticated_admin(request)
+    if not admin_user:
+        return JsonResponse({"success": False, "message": "Unauthorized"}, status=401)
+
+    year = 2027
+    subject = None
+    if request.body:
+        try:
+            payload = json.loads(request.body)
+            if isinstance(payload, dict):
+                if payload.get("year"):
+                    year = int(payload["year"])
+                if payload.get("subject"):
+                    subject = str(payload["subject"]).strip() or None
+        except (ValueError, TypeError, json.JSONDecodeError):
+            pass
+
+    try:
+        summary = EmailService.send_newyear_newsletter_to_vendors(year=year, subject=subject)
+    except Exception as exc:
+        logger.exception("Failed dispatching New Year %s newsletter to vendors: %s", year, exc)
+        return JsonResponse(
+            {"success": False, "message": f"Error sending newsletter to vendors: {exc}"},
+            status=500,
+        )
+
+    total = summary["total_eligible"]
+    sent = summary["sent_count"]
+    failed = summary["failed_count"]
+
+    if total == 0:
+        return JsonResponse({
+            "success": False,
+            "message": "No active vendors with valid email addresses were found.",
+            "summary": summary,
+        })
+
+    msg = (
+        f"New Year {year} newsletter sent to {sent} of {total} vendor(s)"
+        + (f" ({failed} failed)." if failed else ".")
+    )
+    return JsonResponse({
+        "success": sent > 0 or failed == 0,
+        "message": msg,
+        "summary": summary,
+    })
 
 
 def email_template_preview_raw(request, template_key):

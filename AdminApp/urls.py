@@ -109,6 +109,7 @@ from .views import (
     toggle_maintenance_mode_api,
     popup_view,
     email_template_preview_raw,
+    send_newyear_newsletter_vendors_api,
     reports_dashboard_view,
     export_report_csv,
     admin_auctions_view,
@@ -158,6 +159,7 @@ urlpatterns = [
     path("popup/preview/<str:template_key>/", email_template_preview_raw, name="popup_email_preview_raw"),
     path("email-templates/", popup_view, name="email_templates_view"),
     path("email-templates/preview/<str:template_key>/", email_template_preview_raw, name="email_template_preview_raw"),
+    path("api/email-templates/newyear-2027/send-vendors/", send_newyear_newsletter_vendors_api, name="send_newyear_newsletter_vendors_api"),
 
     # Content Manager: Pages
     path("content/pages/", content_pages_view, name="content_pages_view"),
