@@ -10226,13 +10226,15 @@ def popup_view(request):
 
 @require_http_methods(["POST"])
 def send_newyear_newsletter_vendors_api(request):
-    """AJAX endpoint to send the New Year 2027 newsletter to all active vendor emails."""
+    """AJAX endpoint to send the New Year 2027 newsletter to a test email or all active vendor emails."""
     admin_user = _get_authenticated_admin(request)
     if not admin_user:
         return JsonResponse({"success": False, "message": "Unauthorized"}, status=401)
 
     year = 2027
     subject = None
+    test_email = ""
+    test_name = ""
     if request.body:
         try:
             payload = json.loads(request.body)
@@ -10241,8 +10243,50 @@ def send_newyear_newsletter_vendors_api(request):
                     year = int(payload["year"])
                 if payload.get("subject"):
                     subject = str(payload["subject"]).strip() or None
+                if payload.get("test_email"):
+                    test_email = str(payload["test_email"]).strip()
+                if payload.get("test_name"):
+                    test_name = str(payload["test_name"]).strip()
         except (ValueError, TypeError, json.JSONDecodeError):
             pass
+
+    if test_email:
+        from django.core.validators import validate_email
+        from django.core.exceptions import ValidationError
+
+        try:
+            validate_email(test_email)
+        except ValidationError:
+            return JsonResponse(
+                {"success": False, "message": "Please enter a valid test email address.", "mode": "test"},
+                status=400,
+            )
+
+        try:
+            ok = EmailService.send_newyear_newsletter_email(
+                to_email=test_email,
+                subject=subject,
+                recipient_name=test_name,
+                year=year,
+            )
+        except Exception as exc:
+            logger.exception("Failed sending test New Year %s newsletter to %s: %s", year, test_email, exc)
+            return JsonResponse(
+                {"success": False, "message": f"Error sending test email: {exc}", "mode": "test"},
+                status=500,
+            )
+
+        if ok:
+            return JsonResponse({
+                "success": True,
+                "message": f"Test New Year {year} newsletter sent to {test_email}.",
+                "mode": "test",
+            })
+        return JsonResponse({
+            "success": False,
+            "message": f"Failed to send test email to {test_email}. Check email provider logs.",
+            "mode": "test",
+        })
 
     try:
         summary = EmailService.send_newyear_newsletter_to_vendors(year=year, subject=subject)

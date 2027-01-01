@@ -961,6 +961,31 @@
                         <span id="sendVendorsSubject">Happy New Year 2027 from Surplus Market</span>
                     </div>
                 </div>
+
+                <!-- Single Test Email Section -->
+                <div class="rounded-3 p-3 mb-3" style="background: #fffbeb; border: 1px solid #fde68a;">
+                    <label for="testNewsletterEmail" class="form-label small fw-semibold text-dark mb-2">
+                        <i class="bi bi-envelope-check text-warning me-1"></i>Send Test Email First
+                    </label>
+                    <div class="row g-2 align-items-center">
+                        <div class="col-12 col-sm-7">
+                            <input type="email" id="testNewsletterEmail" class="form-control form-control-sm rounded-3"
+                                placeholder="name@example.com" autocomplete="email">
+                        </div>
+                        <div class="col-12 col-sm-5">
+                            <input type="text" id="testNewsletterName" class="form-control form-control-sm rounded-3"
+                                placeholder="Name (optional)">
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-end mt-2">
+                        <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold d-inline-flex align-items-center gap-1"
+                            id="sendTestEmailBtn" onclick="sendTestNewsletter();">
+                            <i class="bi bi-send"></i>
+                            <span>Send Test</span>
+                        </button>
+                    </div>
+                </div>
+
                 <div id="sendVendorsResultBox" class="alert small mb-0" style="display: none;"></div>
             </div>
             <div class="modal-footer border-top py-3 px-4 bg-white justify-content-end gap-2">
@@ -1078,10 +1103,15 @@
         }
 
         const confirmBtn = document.getElementById('confirmSendVendorsBtn');
+        const testBtn = document.getElementById('sendTestEmailBtn');
         const vendorCount = Number('{{ active_vendor_count|default:0 }}') || 0;
         if (confirmBtn) {
             confirmBtn.disabled = vendorCount <= 0;
             confirmBtn.innerHTML = `<i class="bi bi-send"></i> <span>Send to ${vendorCount} Vendor(s)</span>`;
+        }
+        if (testBtn) {
+            testBtn.disabled = false;
+            testBtn.innerHTML = '<i class="bi bi-send"></i> <span>Send Test</span>';
         }
 
         const modalEl = document.getElementById('sendVendorsModal');
@@ -1091,14 +1121,78 @@
         sendVendorsModalInstance.show();
     }
 
+    function sendTestNewsletter() {
+        const emailInput = document.getElementById('testNewsletterEmail');
+        const nameInput = document.getElementById('testNewsletterName');
+        const testBtn = document.getElementById('sendTestEmailBtn');
+        const confirmBtn = document.getElementById('confirmSendVendorsBtn');
+        const resultBox = document.getElementById('sendVendorsResultBox');
+        if (!emailInput || !testBtn) return;
+
+        const testEmail = emailInput.value.trim();
+        const testName = nameInput ? nameInput.value.trim() : '';
+        if (!testEmail || !testEmail.includes('@')) {
+            if (resultBox) {
+                resultBox.style.display = 'block';
+                resultBox.className = 'alert alert-warning small mb-0';
+                resultBox.textContent = 'Please enter a valid test email address.';
+            }
+            emailInput.focus();
+            return;
+        }
+
+        const originalHtml = testBtn.innerHTML;
+        const wasConfirmDisabled = confirmBtn ? confirmBtn.disabled : true;
+        testBtn.disabled = true;
+        if (confirmBtn) confirmBtn.disabled = true;
+        testBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> <span>Sending...</span>';
+        if (resultBox) resultBox.style.display = 'none';
+
+        fetch("{% url 'send_newyear_newsletter_vendors_api' %}", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCsrfToken(),
+                "X-Requested-With": "XMLHttpRequest"
+            },
+            body: JSON.stringify({ year: 2027, test_email: testEmail, test_name: testName })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (resultBox) {
+                resultBox.style.display = 'block';
+                resultBox.className = data.success
+                    ? 'alert alert-success small mb-0'
+                    : 'alert alert-danger small mb-0';
+                resultBox.textContent = data.message || (data.success ? 'Test email sent.' : 'Failed to send test email.');
+            }
+            showTemplateToast(data.message || (data.success ? 'Test email sent!' : 'Failed to send test email'), !data.success);
+        })
+        .catch(() => {
+            if (resultBox) {
+                resultBox.style.display = 'block';
+                resultBox.className = 'alert alert-danger small mb-0';
+                resultBox.textContent = 'Network error while sending test email.';
+            }
+            showTemplateToast('Network error while sending test email.', true);
+        })
+        .finally(() => {
+            testBtn.disabled = false;
+            testBtn.innerHTML = originalHtml;
+            if (confirmBtn) confirmBtn.disabled = wasConfirmDisabled;
+        });
+    }
+
     function confirmSendToVendors() {
         const confirmBtn = document.getElementById('confirmSendVendorsBtn');
+        const testBtn = document.getElementById('sendTestEmailBtn');
         const cancelBtn = document.getElementById('sendVendorsCancelBtn');
         const resultBox = document.getElementById('sendVendorsResultBox');
         if (!confirmBtn) return;
 
         const originalHtml = confirmBtn.innerHTML;
         confirmBtn.disabled = true;
+        if (testBtn) testBtn.disabled = true;
         if (cancelBtn) cancelBtn.disabled = true;
         confirmBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> <span>Sending...</span>';
         if (resultBox) resultBox.style.display = 'none';
@@ -1140,6 +1234,7 @@
             confirmBtn.innerHTML = originalHtml;
         })
         .finally(() => {
+            if (testBtn) testBtn.disabled = false;
             if (cancelBtn) cancelBtn.disabled = false;
         });
     }
