@@ -153,12 +153,12 @@
                         <td bgcolor="#062d23" background="{{ hero_bg_url|default:'https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg' }}" style="background-color: #062d23; background-image: url('{{ hero_bg_url|default:'https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg' }}'); background-position: center center; background-size: cover; background-repeat: no-repeat; padding: 0;">
                             <!--[if gte mso 9]>
                             <v:rect xmlns:v="urn:schemas-microsoft-com:vml" fill="true" fillcolor="#062d23" stroke="false" style="width:640px;height:330px;">
-                            <v:fill type="frame" src="{{ hero_bg_url|default:'https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg' }}" color="#062d23" opacity="0.35" />
+                            <v:fill type="frame" src="{{ hero_bg_url|default:'https://dev.surplusmarket.com/static/images/newsletter_hero_bg.jpg' }}" color="#062d23" opacity="0.45" />
                             <v:textbox style="mso-fit-shape-to-text:true" inset="0,0,0,0">
                             <![endif]-->
                             <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
                                 <tr>
-                                    <td style="background-color: rgba(6, 45, 35, 0.84); background: linear-gradient(155deg, rgba(6, 45, 35, 0.94) 0%, rgba(10, 92, 72, 0.86) 100%); padding: 32px 34px 40px 34px;" class="mobile-pad">
+                                    <td style="background-color: rgba(6, 45, 35, 0.68); padding: 32px 34px 40px 34px;" class="mobile-pad">
 
                                         <!-- Top Brand Row -->
                                         <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
@@ -168,10 +168,16 @@
                                                         &#10022; NEW YEAR EDITION &middot; {{ year|default:"2027" }}
                                                     </span>
                                                 </td>
-                                                <td align="right" valign="middle" width="150" style="width: 150px; white-space: nowrap;">
-                                                    <a href="{{ frontend_url|default:'https://surplusmarket.com' }}" target="_blank" style="text-decoration: none; display: inline-block;">
-                                                        <img src="{% if logo_url %}{% if 'http' in logo_url or 'cid:' in logo_url %}{{ logo_url }}{% else %}https://dev.surplusmarket.com{{ logo_url }}{% endif %}{% else %}https://dev.surplusmarket.com/static/images/surplus_main_logo_white.png{% endif %}" alt="Surplus Market" width="140" height="32" border="0" style="width: 140px; height: 32px; max-width: 140px; display: block; border: 0; outline: none; text-decoration: none; background: transparent;">
-                                                    </a>
+                                                <td align="right" valign="middle" width="168" style="width: 168px; white-space: nowrap;">
+                                                    <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="right" style="border-collapse: separate;">
+                                                        <tr>
+                                                            <td bgcolor="#ffffff" align="center" valign="middle" style="background-color: #ffffff; border-radius: 8px; padding: 7px 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);">
+                                                                <a href="{{ frontend_url|default:'https://surplusmarket.com' }}" target="_blank" style="text-decoration: none; display: inline-block;">
+                                                                    <img src="{% if logo_url %}{% if 'http' in logo_url %}{{ logo_url }}{% else %}https://dev.surplusmarket.com{{ logo_url }}{% endif %}{% else %}https://dev.surplusmarket.com/static/images/surplus_main_logo.png{% endif %}" alt="Surplus Market" width="140" height="32" border="0" style="width: 140px; height: 32px; max-width: 140px; display: block; border: 0; outline: none; text-decoration: none; background: transparent;">
+                                                                </a>
+                                                            </td>
+                                                        </tr>
+                                                    </table>
                                                 </td>
                                             </tr>
                                         </table>
@@ -363,7 +369,7 @@
                                         <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" style="margin: 0 auto 12px auto;">
                                             <tr>
                                                 <td align="center">
-                                                    <img src="{{ pallet_icon_url|default:'https://dev.surplusmarket.com/static/images/icon_pallet_white.png' }}" alt="Surplus Market" width="34" height="34" style="display: block; width: 34px; height: 34px; border: 0; outline: none; margin: 0 auto;" />
+                                                    <img src="{{ pallet_icon_url|default:'https://dev.surplusmarket.com/static/images/icon_pallet_white.png' }}" alt="" width="36" height="36" style="display: block; width: 36px; height: 36px; border: 0; outline: none; margin: 0 auto;" />
                                                 </td>
                                             </tr>
                                         </table>

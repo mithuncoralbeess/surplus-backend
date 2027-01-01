@@ -2875,7 +2875,7 @@ class EmailService:
             "recipient_name": (recipient_name or "").strip(),
             "year": year,
             "subject": sub,
-            "logo_url": f"{backend_base}/static/images/surplus_main_logo_white.png",
+            "logo_url": f"{backend_base}/static/images/surplus_main_logo.png",
             "hero_bg_url": f"{backend_base}/static/images/newsletter_hero_bg.jpg",
             "pallet_icon_url": f"{backend_base}/static/images/icon_pallet_white.png",
             "icon_youtube_url": f"{backend_base}/static/images/icon_youtube.png",
@@ -2897,7 +2897,7 @@ class EmailService:
         recipient_name=None,
         year: int = 2027,
     ) -> bool:
-        """Render and dispatch the New Year newsletter email with inline CID assets."""
+        """Render and dispatch the New Year newsletter email using direct HTTPS image URLs."""
         clean_email = (str(to_email or "")).strip()
         if not clean_email:
             logger.warning("[EmailService] New Year newsletter skipped: empty recipient email.")
@@ -2909,14 +2909,12 @@ class EmailService:
             recipient_name=recipient_name,
             year=year,
         )
-        send_ctx, inline_images = cls._prepare_newsletter_inline_assets(context)
-        html_content = render_to_string("emails/newyear_2027_newsletter.html", send_ctx)
+        html_content = render_to_string("emails/newyear_2027_newsletter.html", context)
         return cls.send_email(
             clean_email,
             context["subject"],
             html_content,
             "NewYearNewsletter",
-            inline_images=inline_images or None,
         )
 
     @classmethod
