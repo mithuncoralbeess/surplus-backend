@@ -159,6 +159,7 @@ urlpatterns = [
     path("popup/preview/<str:template_key>/", email_template_preview_raw, name="popup_email_preview_raw"),
     path("email-templates/", popup_view, name="email_templates_view"),
     path("email-templates/preview/<str:template_key>/", email_template_preview_raw, name="email_template_preview_raw"),
+    path("api/email-templates/newyear-2027/send-subscribers/", send_newyear_newsletter_vendors_api, name="send_newyear_newsletter_subscribers_api"),
     path("api/email-templates/newyear-2027/send-vendors/", send_newyear_newsletter_vendors_api, name="send_newyear_newsletter_vendors_api"),
 
     # Content Manager: Pages

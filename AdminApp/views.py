@@ -9947,7 +9947,7 @@ EMAIL_TEMPLATES_CATALOG = [
         "category_label": "Marketing & Newsletter",
         "badge_color": "amber",
         "subject": "Happy New Year 2027 from Surplus Market ✨",
-        "recipient": "Subscribers, Buyers, Sellers & Partners",
+        "recipient": "Newsletter Subscribers",
         "description": "Festive emerald-and-gold New Year greeting thanking partners for 2026 and spotlighting Q1 2027 sourcing goals, faster liquidation, and active wholesale lots.",
         "template_path": "emails/newyear_2027_newsletter.html",
         "featured": False,
@@ -10209,7 +10209,7 @@ def popup_view(request):
     }
 
     featured = next((t for t in EMAIL_TEMPLATES_CATALOG if t.get("featured")), EMAIL_TEMPLATES_CATALOG[0])
-    active_vendor_count = len(EmailService.get_eligible_newsletter_vendors())
+    active_subscriber_count = len(EmailService.get_eligible_newsletter_subscribers())
 
     context = {
         "admin": admin_user,
@@ -10218,7 +10218,7 @@ def popup_view(request):
         "email_templates": EMAIL_TEMPLATES_CATALOG,
         "featured_template": featured,
         "counts": counts,
-        "active_vendor_count": active_vendor_count,
+        "active_subscriber_count": active_subscriber_count,
         "page_title": "Email Templates Gallery",
     }
     return render(request, "popup_settings.html", context)
@@ -10226,7 +10226,7 @@ def popup_view(request):
 
 @require_http_methods(["POST"])
 def send_newyear_newsletter_vendors_api(request):
-    """AJAX endpoint to send the New Year 2027 newsletter to a test email or all active vendor emails."""
+    """AJAX endpoint to send the New Year 2027 newsletter to a test email or all active newsletter subscribers."""
     admin_user = _get_authenticated_admin(request)
     if not admin_user:
         return JsonResponse({"success": False, "message": "Unauthorized"}, status=401)
@@ -10289,11 +10289,11 @@ def send_newyear_newsletter_vendors_api(request):
         })
 
     try:
-        summary = EmailService.send_newyear_newsletter_to_vendors(year=year, subject=subject)
+        summary = EmailService.send_newyear_newsletter_to_subscribers(year=year, subject=subject)
     except Exception as exc:
-        logger.exception("Failed dispatching New Year %s newsletter to vendors: %s", year, exc)
+        logger.exception("Failed dispatching New Year %s newsletter to subscribers: %s", year, exc)
         return JsonResponse(
-            {"success": False, "message": f"Error sending newsletter to vendors: {exc}"},
+            {"success": False, "message": f"Error sending newsletter to subscribers: {exc}"},
             status=500,
         )
 
@@ -10304,12 +10304,12 @@ def send_newyear_newsletter_vendors_api(request):
     if total == 0:
         return JsonResponse({
             "success": False,
-            "message": "No active vendors with valid email addresses were found.",
+            "message": "No active newsletter subscribers with valid email addresses were found.",
             "summary": summary,
         })
 
     msg = (
-        f"New Year {year} newsletter sent to {sent} of {total} vendor(s)"
+        f"New Year {year} newsletter sent to {sent} of {total} subscriber(s)"
         + (f" ({failed} failed)." if failed else ".")
     )
     return JsonResponse({

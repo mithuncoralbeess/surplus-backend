@@ -2918,19 +2918,28 @@ class EmailService:
         )
 
     @classmethod
-    def get_eligible_newsletter_vendors(cls):
+    def get_eligible_newsletter_subscribers(cls):
         """
-        Returns deduplicated active VendorDetails rows with valid routable email addresses.
+        Returns deduplicated active (non-blocked / non-unsubscribed) newsletter subscribers
+        from ContactUsEnquiry with valid routable email addresses.
         """
-        from .models import VendorDetails
+        from django.db.models import Q
+        from .models import ContactUsEnquiry
 
         excluded_emails = {"super@gmail.com", "mithun.coralbees@gmail.com"}
-        vendors_qs = VendorDetails.objects.filter(status=True).order_by("id")
+        subscribers_qs = (
+            ContactUsEnquiry.objects.filter(
+                Q(enquiry_type__icontains="Newsletter") | Q(message__icontains="Newsletter")
+            )
+            .filter(is_blocked=False)
+            .exclude(status__iexact="BLOCKED")
+            .order_by("id")
+        )
         eligible = []
         seen_emails = set()
 
-        for vendor in vendors_qs:
-            clean_email = (getattr(vendor, "email", "") or "").strip().lower()
+        for sub in subscribers_qs:
+            clean_email = (getattr(sub, "email", "") or "").strip().lower()
             if (
                 not clean_email
                 or "@" not in clean_email
@@ -2940,12 +2949,12 @@ class EmailService:
             ):
                 continue
             seen_emails.add(clean_email)
-            eligible.append(vendor)
+            eligible.append(sub)
 
         return eligible
 
     @classmethod
-    def send_newyear_newsletter_to_vendors(
+    def send_newyear_newsletter_to_subscribers(
         cls,
         year: int = 2027,
         subject=None,
@@ -2954,32 +2963,27 @@ class EmailService:
         dry_run: bool = False,
     ) -> dict:
         """
-        Dispatches the New Year newsletter email to all eligible active vendors.
-        Returns a summary dict with counts and per-vendor outcomes.
+        Dispatches the New Year newsletter email to all eligible active newsletter subscribers.
+        Returns a summary dict with counts and per-subscriber outcomes.
         """
         import time
 
-        vendors = cls.get_eligible_newsletter_vendors()
+        subscribers = cls.get_eligible_newsletter_subscribers()
         if limit:
-            vendors = vendors[:limit]
+            subscribers = subscribers[:limit]
 
         summary = {
             "year": year,
-            "total_eligible": len(vendors),
+            "total_eligible": len(subscribers),
             "sent_count": 0,
             "dry_run_count": 0,
             "failed_count": 0,
             "results": [],
         }
 
-        for idx, vendor in enumerate(vendors):
-            to_email = vendor.email.strip()
-            recipient_name = (
-                getattr(vendor, "full_name", "")
-                or getattr(vendor, "company_name", "")
-                or getattr(vendor, "username", "")
-                or ""
-            ).strip()
+        for idx, sub in enumerate(subscribers):
+            to_email = sub.email.strip()
+            recipient_name = (getattr(sub, "full_name", "") or "").strip()
 
             if dry_run:
                 summary["dry_run_count"] += 1
@@ -3011,7 +3015,7 @@ class EmailService:
                     "status": "failed",
                 })
 
-            if delay and idx < len(vendors) - 1:
+            if delay and idx < len(subscribers) - 1:
                 time.sleep(delay)
 
         return summary

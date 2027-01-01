@@ -742,7 +742,7 @@
                             {% if tmpl.id == 'newyear-2027-newsletter' %}
                             <button type="button" class="btn-shopeers-send"
                                 onclick="openSendVendorsModal('{{ tmpl.id }}', '{{ tmpl.name|escapejs }}', '{{ tmpl.subject|escapejs }}');"
-                                title="Send to all active vendor emails ({{ active_vendor_count|default:0 }})">
+                                title="Send to all active newsletter subscribers ({{ active_subscriber_count|default:0 }})">
                                 <i class="bi bi-send"></i>
                                 <span>Send</span>
                             </button>
@@ -918,7 +918,7 @@
                     <button type="button" class="btn-shopeers-send" id="modalSendVendorsBtn" style="display: none;"
                         onclick="openSendVendorsFromPreview();">
                         <i class="bi bi-send"></i>
-                        <span>Send to Vendors</span>
+                        <span>Send to Subscribers</span>
                     </button>
                     <button type="button" class="btn btn-secondary rounded-pill px-4 btn-sm"
                         data-bs-dismiss="modal">Close</button>
@@ -938,7 +938,7 @@
                     <h5 class="modal-title fw-bold text-dark mb-0 d-flex align-items-center gap-2"
                         style="font-family: 'Outfit', sans-serif;">
                         <i class="bi bi-send-fill text-warning"></i>
-                        <span>Send Newsletter to Vendors</span>
+                        <span>Send Newsletter to Subscribers</span>
                     </h5>
                     <span class="text-secondary small" id="sendVendorsTemplateName">Happy New Year 2027 Newsletter</span>
                 </div>
@@ -947,13 +947,13 @@
             <div class="modal-body p-4 bg-white">
                 <p class="text-secondary small mb-3">
                     This will send the <strong class="text-dark">Happy New Year 2027 Newsletter</strong> to all
-                    active vendor email addresses registered on Surplus Market.
+                    active newsletter subscribers on Surplus Market (excluding unsubscribed and blocked emails).
                 </p>
                 <div class="rounded-3 p-3 mb-3" style="background: #f8fafc; border: 1px solid #e2e8f0;">
                     <div class="d-flex align-items-center justify-content-between mb-2">
                         <span class="text-muted small fw-semibold text-uppercase">Recipients</span>
                         <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle px-3 py-1">
-                            {{ active_vendor_count|default:0 }} Active Vendor(s)
+                            {{ active_subscriber_count|default:0 }} Active Subscriber(s)
                         </span>
                     </div>
                     <div class="small text-dark">
@@ -992,9 +992,9 @@
                 <button type="button" class="btn btn-outline-secondary rounded-pill px-4 btn-sm"
                     id="sendVendorsCancelBtn" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn-shopeers-send" id="confirmSendVendorsBtn"
-                    onclick="confirmSendToVendors();" {% if not active_vendor_count %}disabled{% endif %}>
+                    onclick="confirmSendToVendors();" {% if not active_subscriber_count %}disabled{% endif %}>
                     <i class="bi bi-send"></i>
-                    <span>Send to {{ active_vendor_count|default:0 }} Vendor(s)</span>
+                    <span>Send to {{ active_subscriber_count|default:0 }} Subscriber(s)</span>
                 </button>
             </div>
         </div>
@@ -1104,10 +1104,10 @@
 
         const confirmBtn = document.getElementById('confirmSendVendorsBtn');
         const testBtn = document.getElementById('sendTestEmailBtn');
-        const vendorCount = Number('{{ active_vendor_count|default:0 }}') || 0;
+        const subscriberCount = Number('{{ active_subscriber_count|default:0 }}') || 0;
         if (confirmBtn) {
-            confirmBtn.disabled = vendorCount <= 0;
-            confirmBtn.innerHTML = `<i class="bi bi-send"></i> <span>Send to ${vendorCount} Vendor(s)</span>`;
+            confirmBtn.disabled = subscriberCount <= 0;
+            confirmBtn.innerHTML = `<i class="bi bi-send"></i> <span>Send to ${subscriberCount} Subscriber(s)</span>`;
         }
         if (testBtn) {
             testBtn.disabled = false;
@@ -1148,7 +1148,7 @@
         testBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> <span>Sending...</span>';
         if (resultBox) resultBox.style.display = 'none';
 
-        fetch("{% url 'send_newyear_newsletter_vendors_api' %}", {
+        fetch("{% url 'send_newyear_newsletter_subscribers_api' %}", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -1197,7 +1197,7 @@
         confirmBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> <span>Sending...</span>';
         if (resultBox) resultBox.style.display = 'none';
 
-        fetch("{% url 'send_newyear_newsletter_vendors_api' %}", {
+        fetch("{% url 'send_newyear_newsletter_subscribers_api' %}", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -1213,7 +1213,7 @@
                 resultBox.className = data.success
                     ? 'alert alert-success small mb-0'
                     : 'alert alert-danger small mb-0';
-                resultBox.textContent = data.message || (data.success ? 'Newsletter sent to vendors.' : 'Failed to send newsletter.');
+                resultBox.textContent = data.message || (data.success ? 'Newsletter sent to subscribers.' : 'Failed to send newsletter.');
             }
             showTemplateToast(data.message || (data.success ? 'Newsletter sent!' : 'Failed to send newsletter'), !data.success);
             if (data.success) {
@@ -1227,9 +1227,9 @@
             if (resultBox) {
                 resultBox.style.display = 'block';
                 resultBox.className = 'alert alert-danger small mb-0';
-                resultBox.textContent = 'Network error while sending newsletter to vendors.';
+                resultBox.textContent = 'Network error while sending newsletter to subscribers.';
             }
-            showTemplateToast('Network error while sending newsletter to vendors.', true);
+            showTemplateToast('Network error while sending newsletter to subscribers.', true);
             confirmBtn.disabled = false;
             confirmBtn.innerHTML = originalHtml;
         })
